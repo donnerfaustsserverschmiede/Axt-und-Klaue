@@ -120,6 +120,13 @@ globalThis.AxtSceneKit=(function sceneKit(){
  function piecePose(s,p,land){if(!p)return null;if(p.boat){const ship=s.pieces.find(q=>q.id===p.boat);if(!ship)return null;const c=shipCrew(s,ship).find(c=>c.p.id===p.id);return c?{x:c.x,y:c.y,z:c.z,angle:c.angle,scale:c.scale}:null;}
  const ship=["longship","kingship"].includes(p.kind),long=p.kind==="longship";return {x:p.x+.5+(long&&!p.vertical?.5:0),y:p.y+.5+(long&&p.vertical?.5:0),z:(land(p.x,p.y)?.23:0)+.015,angle:ship?(p.vertical?PI/2:0):(p.side==="red"?PI:0),scale:1};}
  function setPose(from,to,t,ship=false){if(!from||!to)return to;const u=Math.max(0,Math.min(1,t)),ease=u*u*(3-2*u),lift=Math.sin(PI*u)*(ship?.055:.44);return {x:from.x+(to.x-from.x)*ease,y:from.y+(to.y-from.y)*ease,z:from.z+(to.z-from.z)*ease+lift,angle:from.angle+(to.angle-from.angle)*ease,scale:from.scale+(to.scale-from.scale)*ease};}
+ // Fill the phone's taller or wider viewport by default; 100% remains a full-board overview.
+ function screenZoom(angle,pitch,W,H){
+  const fit=fitProjection(angle,pitch,W,H),points=[];
+  for(const x of [-.275,15.275])for(const y of [-.275,15.275])for(const z of [-.35,2.35])points.push(fit.project([x,y,z]));
+  const w=Math.max(...points.map(p=>p[0]))-Math.min(...points.map(p=>p[0])),h=Math.max(...points.map(p=>p[1]))-Math.min(...points.map(p=>p[1]));
+  return Math.max(1,Math.min(3.2,Math.max((W-6)/w,(H-6)/h)));
+ }
  const zoomSteps=[1,1.5,2,2.5,3,4];
  function cameraView(angle,pitch,W,H,zoom=1,panX=0,panY=0){
   const fit=fitProjection(angle,pitch,W,H),z=Number.isFinite(zoom)?Math.max(1,Math.min(4,zoom)):1,points=[];
@@ -138,13 +145,14 @@ globalThis.AxtSceneKit=(function sceneKit(){
   const long=ship.kind==="longship",angle=ship.vertical?PI/2:0,x=ship.x+.5+(long&&!ship.vertical?.5:0),y=ship.y+.5+(long&&ship.vertical?.5:0);
   return passengers.map((p,i)=>{const offset=long?(passengers.length===1?.43:i===0?-.44:.44):0;return {p,x:x+Math.cos(angle)*offset,y:y+Math.sin(angle)*offset,z:.295,angle:angle+PI/2,scale:long?.38:.30};});
  }
- return {model,transform,projection,shade,hit,prism,face,team,stone,boardLayers,fitProjection,cameraView,zoomPan,zoomSteps,shipCrew,pieceSize,sizedMesh,piecePose,setPose};
+ return {model,transform,projection,shade,hit,prism,face,team,stone,boardLayers,fitProjection,cameraView,zoomPan,zoomSteps,shipCrew,pieceSize,sizedMesh,piecePose,setPose,screenZoom};
 })();
 if(typeof module!=='undefined')module.exports=globalThis.AxtSceneKit;
 if(typeof document!=='undefined'){(()=>{"use strict";
 const K=globalThis.AxtSceneKit, E=globalThis.AxtKlaue, canvas=document.getElementById("board3d"), board=document.getElementById("board"),ctx=canvas.getContext("2d");
 if(!ctx)return;
 let snapshot=null,angle=0,pitch=49*Math.PI/180,flat=false,picks=[],scheduled=false,zoom=1,panX=0,panY=0,drag=null,gesture=null;
+let automaticZoom=true;const flatViewport=document.getElementById("flatViewport"),boardViewport=document.getElementById("boardViewport");
 const pointers=new Map(),mode3d=document.getElementById("view3d"),mode2d=document.getElementById("view2d"),plus=document.getElementById("zoomIn"),minus=document.getElementById("zoomOut"),zoomControls=document.getElementById("zoomControls"),zoomLabel=document.getElementById("zoomLabel");
 const cache=new Map(),PI2=2*Math.PI;let motion=null;let targetHits=[];
 function model(kind,side,armed){const key=kind+":"+side+":"+armed;if(!cache.has(key))cache.set(key,K.sizedMesh(K.model(kind,side,armed),kind));return cache.get(key);}
@@ -172,6 +180,7 @@ function surface(f,project,scale){
 function paint(){
  if(!snapshot||flat||!canvas.clientWidth)return;const {s,selected,options}=snapshot;
  const W=canvas.clientWidth,H=canvas.clientHeight;if(!W||!H)return;const ratio=Math.min(2,window.devicePixelRatio||1);if(canvas.width!==Math.round(W*ratio)||canvas.height!==Math.round(H*ratio)){canvas.width=Math.round(W*ratio);canvas.height=Math.round(H*ratio);}ctx.setTransform(ratio,0,0,ratio,0,0);
+ if(automaticZoom){zoom=K.screenZoom(angle,pitch,W,H);panX=0;panY=0;controls();}
  const view=K.cameraView(angle,pitch,W,H,zoom,panX,panY),{scale,project}=view;panX=view.panX;panY=view.panY;
  const bg=ctx.createRadialGradient(W/2,H/2,10,W/2,H/2,W*.7);bg.addColorStop(0,"#263d4c");bg.addColorStop(1,"#0a1422");ctx.fillStyle=bg;ctx.fillRect(0,0,W,H);
  const models=[],landZ=.23;
@@ -211,19 +220,20 @@ function paint(){
   zoomControls.hidden=flat;plus.disabled=zoom>=4;minus.disabled=zoom<=1;
   zoomLabel.textContent=Math.round(zoom*100)+" %";canvas.classList.toggle("zoomed",zoom>1);
  }
+ function sizeFlat(center=false){if(!flat||!flatViewport.clientWidth||!flatViewport.clientHeight)return;const w=flatViewport.clientWidth,h=flatViewport.clientHeight,side=Math.max(w,h);board.style.width=side+"px";board.style.height=side+"px";if(center){flatViewport.scrollLeft=Math.max(0,(side-w)/2);flatViewport.scrollTop=Math.max(0,(side-h)/2);}}
  function setMode(twoD){
-  flat=twoD;motion=null;canvas.hidden=flat;board.classList.toggle("flat-board-hidden",!flat);
+  flat=twoD;motion=null;canvas.hidden=flat;flatViewport.hidden=!flat;board.classList.toggle("flat-board-hidden",!flat);if(flat)sizeFlat(true);
   pointers.clear();drag=null;gesture=null;controls();schedule();
  }
  function clampPan(){if(!canvas.clientWidth||!canvas.clientHeight)return;const view=K.cameraView(angle,pitch,canvas.clientWidth,canvas.clientHeight,zoom,panX,panY);panX=view.panX;panY=view.panY;}
  function setZoom(value,focusX=canvas.clientWidth/2,focusY=canvas.clientHeight/2){
-  const next=Math.max(1,Math.min(4,value));if(Math.abs(next-zoom)<.001)return;
+  const next=Math.max(1,Math.min(4,value));automaticZoom=false;if(Math.abs(next-zoom)<.001)return;
   [panX,panY]=K.zoomPan(panX,panY,zoom,next,canvas.clientWidth,canvas.clientHeight,focusX,focusY);
   zoom=next;clampPan();controls();schedule();
  }
  function stepZoom(direction){
   const steps=K.zoomSteps,next=direction>0?steps.find(v=>v>zoom+.001):[...steps].reverse().find(v=>v<zoom-.001);
-  if(next==null)return;
+  if(next==null)return;automaticZoom=false;
   const p=snapshot&&E.get(snapshot.s,snapshot.selected);
   const target=p&&(p.boat?E.get(snapshot.s,p.boat):p);
   if(direction>0&&target&&!target.boat&&Number.isFinite(target.x)&&Number.isFinite(target.y)){
@@ -253,7 +263,7 @@ function paint(){
   if(pointers.size===2&&gesture){const next=pair(),previous=gesture;setZoom(zoom*next.d/previous.d,previous.x,previous.y);panX+=next.x-previous.x;panY+=next.y-previous.y;clampPan();gesture=next;schedule();return;}
   if(!drag||drag.id!==ev.pointerId)return;
   if(Math.hypot(p.x-drag.start.x,p.y-drag.start.y)>6)drag.moved=true;
-  if(drag.moved&&zoom>1){panX+=p.x-drag.last.x;panY+=p.y-drag.last.y;clampPan();schedule();}
+  if(drag.moved&&zoom>1){automaticZoom=false;panX+=p.x-drag.last.x;panY+=p.y-drag.last.y;clampPan();schedule();}
   drag.last=p;
  });
  function finishPointer(ev,cancelled=false){if(!pointers.has(ev.pointerId))return;const p=point(ev),wasSingle=pointers.size===1&&drag?.id===ev.pointerId;const tap=wasSingle&&!cancelled&&!drag.moved&&Math.hypot(p.x-drag.start.x,p.y-drag.start.y)<=6;const held=tap&&performance.now()-drag.time>=450;pointers.delete(ev.pointerId);drag=null;gesture=null;if(pointers.size===2)gesture=pair();if(tap)pick(p,held);}
@@ -262,6 +272,6 @@ function paint(){
  canvas.addEventListener("wheel",ev=>{if(flat||!ev.ctrlKey&&!ev.metaKey)return;ev.preventDefault();const p=point(ev);setZoom(zoom*Math.exp(-ev.deltaY*.004),p.x,p.y)},{passive:false});
  mode3d.onclick=()=>setMode(false);mode2d.onclick=()=>setMode(true);plus.onclick=()=>stepZoom(1);minus.onclick=()=>stepZoom(-1);
  setMode(false);
- globalThis.AxtBoard3D={update(s,selected,options,transition){if(transition&&["move","sail","board","disembark","rotate"].includes(transition.action.type)&&!flat&&!window.matchMedia("(prefers-reduced-motion: reduce)").matches){motion={...transition,start:performance.now(),duration:330};}else motion=null;snapshot={s,selected,options};schedule()},refresh:schedule};
- if(typeof ResizeObserver!=="undefined")new ResizeObserver(schedule).observe(canvas);window.addEventListener("resize",schedule);
+ globalThis.AxtBoard3D={update(s,selected,options,transition){if(transition&&["move","sail","board","disembark","rotate"].includes(transition.action.type)&&!flat&&!window.matchMedia("(prefers-reduced-motion: reduce)").matches){motion={...transition,start:performance.now(),duration:330};}else motion=null;snapshot={s,selected,options};schedule()},refresh(){sizeFlat();schedule()}};
+ const resize=()=>{sizeFlat();schedule()};if(typeof ResizeObserver!=="undefined")new ResizeObserver(resize).observe(boardViewport);window.addEventListener("resize",resize);
 })();}

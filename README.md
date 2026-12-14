@@ -53,3 +53,6 @@ Entladen in 2D und 3D: eigenes Schiff mindestens 450 ms halten und loslassen, Fi
 
 ## Alpha 0.1.11
 Full-width board, terrain shading with procedural wave, shoreline foam, moss/rock texture and separate grid lines. Taller and wider stone meshes, full-board fit retained. Set animation for moves/boarding/disembark/rotation, sailing lift reduced, respects reduced motion. Special actions preview and explicit buttons, legal cell picking before overhanging meshes, ownership/axe feedback. Original neutral capture rule (Jarl + warrior, sacrifice) and axe pickup rule retained. No native change; device visual verification pending.
+
+## Alpha 0.1.12 – Vollbildpartie
+Die gesamte WebView steht dem Spielfeld zur Verfügung (kleine Kopfzeile mit Zug, 3D/2D und Hamburger-Menü, Fußzeile mit Zoom und Status). Standardkamera füllt den Bildschirm weitgehend und lässt sich verschieben; 100 % zeigt das vollständige Brett. 2D-Raster bleibt quadratisch und lässt sich in beide Richtungen scrollen. Spielverlauf, Aktionen, Besatzung, Spezialzüge, Regeln, Hauptmenü, neue Partie und Aufgabe/Remis in einem separaten seitlichen Dialog. Android-Zurück schließt zunächst den Dialog. Keine Spielregel- oder native Änderung.

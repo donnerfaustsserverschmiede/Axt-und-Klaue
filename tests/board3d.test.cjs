@@ -43,3 +43,11 @@ test("ship dialog and both input modes share the disembark controller",()=>{cons
 test("larger stone models preserve finite geometry and larger height",()=>{for(const kind of ["jarl","warrior","dragon","longship","kingship","axe"]){const a=K.model(kind,"blue"),b=K.sizedMesh(a,kind);assert.ok(Math.max(...b.flatMap(f=>f.points.map(p=>p[2])))>Math.max(...a.flatMap(f=>f.points.map(p=>p[2]))));assert.ok(b.every(f=>f.points.every(p=>p.every(Number.isFinite))));}});
 test("set animation raises the piece and lands exactly at destination",()=>{const a={x:1,y:2,z:.23,angle:0,scale:1},b={x:4,y:2,z:.23,angle:0,scale:1};assert.deepEqual(K.setPose(a,b,0),a);const m=K.setPose(a,b,.5);assert.equal(m.x,2.5);assert.ok(m.z>.6);const end=K.setPose(a,b,1);assert.ok(Math.abs(end.z-b.z)<1e-10);assert.equal(end.x,b.x);});
 test("ship and land poses include larger models while retaining game cells",()=>{const s=E.initial(),p=E.get(s,"blue-w0");const pos=K.piecePose(s,p,E.land);assert.equal(pos.x,p.x+.5);assert.equal(pos.y,p.y+.5);p.boat="blue-long";p.x=null;p.y=null;assert.ok(K.piecePose(s,p,E.land).scale<1);});
+
+test("portrait and landscape default camera uses full viewport while minus restores full board",()=>{
+ for(const [w,h] of [[360,720],[720,360],[400,400]]){const z=K.screenZoom(0,49*Math.PI/180,w,h);assert.ok(z>=1&&z<=3.2);if(w!==h)assert.ok(z>1.3);const full=K.cameraView(0,49*Math.PI/180,w,h,1,100,-100);assert.equal(full.panX,0);assert.equal(full.panY,0);const a=full.project([0,0,0]),b=full.project([15,15,0]);assert.ok(a[0]>=0&&a[1]>=0&&b[0]<=w&&b[1]<=h);}
+});
+test("match controls and history live in separate dialog, board remains independent",()=>{
+ const fs=require("node:fs"),path=require("node:path"),html=fs.readFileSync(path.join(__dirname,"../public/index.html"),"utf8"),game=html.match(/<main id="gameScreen"[\s\S]*?<\/main>/)[0],menu=html.match(/<dialog id="matchMenu"[\s\S]*?<\/dialog>/)[0];
+ assert.match(game,/id="matchMenuOpen"/);assert.match(game,/id="board3d"/);assert.match(game,/id="flatViewport"/);assert.doesNotMatch(game,/id="(?:log|crew|actions|specialMoves|home|resign)"/);for(const id of ["log","crew","actions","specialMoves","home","resign","rules"])assert.match(menu,new RegExp('id="'+id+'"'));
+});
