@@ -1,0 +1,8 @@
+(function(root){"use strict";const rewards=[{"id":"wanderer","level":1,"name":"Wanderer","kind":"title"},{"id":"raven","level":2,"name":"Rabenbanner","kind":"banner"},{"id":"shield","level":3,"name":"Schildträger","kind":"title"},{"id":"bronze","level":5,"name":"Bronzerahmen","kind":"frame"},{"id":"storm","level":8,"name":"Sturmfahrer","kind":"title"},{"id":"dragon","level":10,"name":"Drachenbanner","kind":"banner"},{"id":"gold","level":15,"name":"Goldrahmen","kind":"frame"},{"id":"jarl","level":20,"name":"Jarl der Nordsee","kind":"title"}];const points={blue:60,red:30,draw:45};
+function level(xp){return 1+Math.floor(Math.max(0,Number(xp)||0)/100)}
+function create(id,name){return {id,name,xp:0,wins:0,losses:0,draws:0,played:0,title:"wanderer",banner:"",frame:"",game:null,matchId:null,credited:null,history:[]}}
+function unlocked(p,id){return rewards.some(r=>r.id===id&&r.level<=level(p.xp))}
+function equip(p,id){const r=rewards.find(r=>r.id===id);if(!r||!unlocked(p,id))throw Error("Noch nicht freigeschaltet.");return {...p,[r.kind]:id}}
+function finish(p,s){if(!p.matchId||!Object.hasOwn(points,s.winner)||p.credited===p.matchId)return p;const xp=points[s.winner];return {...p,xp:p.xp+xp,played:p.played+1,wins:p.wins+(s.winner==="blue"?1:0),losses:p.losses+(s.winner==="red"?1:0),draws:p.draws+(s.winner==="draw"?1:0),credited:p.matchId,history:[{result:s.winner,xp,date:new Date().toISOString()},...(p.history||[])].slice(0,30)}}
+const api={rewards,points,level,create,unlocked,equip,finish};root.AxtProgress=api;if(typeof module!=="undefined")module.exports=api;
+})(globalThis);

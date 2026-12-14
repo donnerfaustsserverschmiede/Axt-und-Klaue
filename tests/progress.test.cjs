@@ -1,0 +1,4 @@
+const test=require("node:test"),assert=require("node:assert/strict"),P=require("../public/progress.js");
+test("match experience is awarded once, for all results",()=>{for(const [result,xp] of Object.entries(P.points)){const p={...P.create("p","Test"),matchId:"m1"};const done=P.finish(p,{winner:result});assert.equal(done.xp,xp);assert.equal(done.played,1);assert.deepEqual(P.finish(done,{winner:result}),done);assert.equal(P.finish(p,{winner:null}).xp,0);}});
+test("levels and rewards are cosmetic",()=>{const p={...P.create("p","Test"),xp:100};assert.equal(P.level(p.xp),2);assert.equal(P.equip(p,"raven").banner,"raven");assert.throws(()=>P.equip(p,"gold"));assert.equal(P.equip(p,"raven").xp,100);});
+test("new match can earn points separately",()=>{const p={...P.create("p","Test"),matchId:"one"};const q=P.finish(p,{winner:"blue"});const r=P.finish({...q,matchId:"two"},{winner:"draw"});assert.equal(r.xp,105);assert.equal(P.level(r.xp),2);assert.equal(r.played,2);});

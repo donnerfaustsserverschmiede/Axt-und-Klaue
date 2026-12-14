@@ -1,30 +1,40 @@
 (()=>{"use strict";
-const $=id=>document.getElementById(id);
-let screen="splash";
-const preferenceKey="axt-klaue-preferences-v1";
-let preferences={coordinates:true,highlights:true};
-try{const p=JSON.parse(localStorage.getItem(preferenceKey));if(p&&typeof p==="object"){preferences.coordinates=p.coordinates!==false;preferences.highlights=p.highlights!==false;}}catch{}
-function applyPreferences(){document.body.classList.toggle("hide-coordinates",!preferences.coordinates);document.body.classList.toggle("hide-highlights",!preferences.highlights);globalThis.AxtBoard3D?.refresh();}
-function store(){try{localStorage.setItem(preferenceKey,JSON.stringify(preferences));}catch{}applyPreferences();}
-function show(next){screen=next;$("mainMenu").hidden=next!=="menu";$("menuPanel").hidden=next!=="panel";$("gameScreen").hidden=next!=="game";window.scrollTo(0,0);globalThis.AxtBoard3D?.refresh();}
-function appendText(text){const p=document.createElement("p");p.textContent=text;$("panelContent").append(p);}
-function addButton(label,action){const b=document.createElement("button");b.type="button";b.textContent=label;b.onclick=action;$("panelContent").append(b);}
-function addSetting(label,key){const row=document.createElement("label");row.className="setting-row";const name=document.createElement("span");name.textContent=label;const input=document.createElement("input");input.type="checkbox";input.checked=preferences[key];input.onchange=()=>{preferences[key]=input.checked;store()};row.append(name,input);$("panelContent").append(row);}
-function panel(which){
- const titles={single:"Singleplayer",multi:"Multiplayer",private:"Private Partie",settings:"Einstellungen",credits:"Credits"};
- $("panelTitle").textContent=titles[which];$("panelContent").replaceChildren();
- switch(which){
- case "single":appendText("Der Computergegner befindet sich noch in Entwicklung. Dieser Modus ist in der aktuellen Alpha noch nicht spielbar.");break;
- case "multi":appendText("Online-Multiplayer befindet sich im Aufbau. Cloudflare D1 ist noch nicht verbunden. Die Spielersuche ist derzeit nicht verfügbar.");break;
- case "private":appendText("Spiele mit einem Freund am selben Gerät. Online-Einladungen und Partiecodelobbys sind noch nicht verfügbar.");addButton("Lokales Duell starten / fortsetzen",()=>show("game"));break;
- case "settings":addSetting("Feldkoordinaten anzeigen","coordinates");addSetting("Gültige Züge hervorheben","highlights");appendText("Die Einstellungen werden auf diesem Gerät gespeichert.");addButton("Standardeinstellungen wiederherstellen",()=>{preferences={coordinates:true,highlights:true};store();panel("settings")});break;
- case "credits":appendText("Axt & Klaue");appendText("Entwicklung und Veröffentlichung: Donnerfaust Interactive");appendText("Eigenständiges nordisches Strategiespiel, inspiriert von historischen Tafl-Spielen und fiktionalen Strategiebrettern.");appendText("Android Alpha 0.1.3");break;
- }
- show("panel");
-}
-document.querySelectorAll("[data-panel]").forEach(b=>b.onclick=()=>panel(b.dataset.panel));
-$("panelBack").onclick=()=>show("menu");$("home").onclick=()=>show("menu");
-globalThis.AxtMenuBack=()=>{if(screen==="game"||screen==="panel"){if($("help").open){$("help").close();return true}show("menu");return true}return screen==="splash";};
-applyPreferences();
-setTimeout(()=>{$("mtrw-content-warning").hidden=true;show("menu");},2400);
+const $=id=>document.getElementById(id),P=globalThis.AxtProgress, E=globalThis.AxtKlaue;
+let screen="splash",active=null,profiles=[],guest=null;const key="axt-klaue-profiles-v1",preferenceKey="axt-klaue-preferences-v1";
+let preferences={coordinates:true,highlights:true,lightning:true};
+try{const p=JSON.parse(localStorage.getItem(preferenceKey));if(p&&typeof p==="object")for(const k of Object.keys(preferences))preferences[k]=p[k]!==false;const rows=JSON.parse(localStorage.getItem(key));if(Array.isArray(rows))profiles=rows.filter(p=>p&&typeof p.id==="string"&&typeof p.name==="string"&&Number.isFinite(p.xp));}catch{}
+function uuid(){return globalThis.crypto?.randomUUID?.()||Date.now().toString(36)+Math.random().toString(36).slice(2)}
+function persist(){try{localStorage.setItem(key,JSON.stringify(profiles));return true}catch{return false}}
+function current(){return active==="guest"?guest:profiles.find(p=>p.id===active)}
+function update(p){if(active==="guest"){guest=p;return true}const i=profiles.findIndex(x=>x.id===active);if(i<0)return false;const prev=profiles[i];profiles[i]=p;if(!persist()){profiles[i]=prev;return false}return true}
+function applyPreferences(){document.body.classList.toggle("hide-coordinates",!preferences.coordinates);document.body.classList.toggle("hide-highlights",!preferences.highlights);document.body.classList.toggle("no-lightning",!preferences.lightning);globalThis.AxtBoard3D?.refresh()}
+function store(){try{localStorage.setItem(preferenceKey,JSON.stringify(preferences))}catch{}applyPreferences()}
+function show(next){screen=next;for(const [id,value] of [["loginScreen","login"],["mainMenu","menu"],["menuPanel","panel"],["gameScreen","game"]])$(id).hidden=next!==value;if(next==="menu")renderHome();if(next==="login")renderLogin();window.scrollTo(0,0);globalThis.AxtBoard3D?.refresh()}
+function btn(text,fn){const b=document.createElement("button");b.type="button";b.textContent=text;b.onclick=fn;return b}
+function node(tag,text,cls){const n=document.createElement(tag);if(text!=null)n.textContent=text;if(cls)n.className=cls;return n}
+function appendText(text){$("panelContent").append(node("p",text))}
+function addButton(label,action){$("panelContent").append(btn(label,action))}
+function addSetting(label,key){const row=node("label",null,"setting-row"),name=node("span",label),input=document.createElement("input");input.type="checkbox";input.checked=preferences[key];input.onchange=()=>{preferences[key]=input.checked;store()};row.append(name,input);$("panelContent").append(row)}
+function renderLogin(){const host=$("profilesList");host.replaceChildren();for(const p of profiles){const b=btn(p.name+" · Level "+P.level(p.xp),()=>login(p.id));b.className="profile-choice";host.append(b)}$("loginMessage").textContent=""}
+function login(id){active=id;const p=current();if(!p)return;if(!p.matchId){if(!update({...p,matchId:uuid(),game:E.initial()})){$("loginMessage").textContent="Profil konnte nicht gespeichert werden.";return}}globalThis.AxtLocalGame.load(current().game);show("menu")}
+$("createProfile").onsubmit=e=>{e.preventDefault();const name=$("profileName").value.trim();if(name.length<3||name.length>24||profiles.some(p=>p.name.toLowerCase()===name.toLowerCase())){$("loginMessage").textContent="Bitte einen eindeutigen Spielernamen mit 3–24 Zeichen wählen.";return}if(profiles.length>=20){$("loginMessage").textContent="Maximal 20 lokale Profile.";return}const p=P.create(uuid(),name);profiles.push(p);if(!persist()){profiles.pop();$("loginMessage").textContent="Speicher nicht verfügbar.";return}$("profileName").value="";login(p.id)};
+$("guestLogin").onclick=()=>{guest=P.create("guest","Gast");login("guest")};
+function leave(){active=null;guest=null;show("login")}
+$("logoutProfile").onclick=leave;$("profileSwitch").onclick=()=>panel("profile");
+function title(p){return P.rewards.find(r=>r.id===p.title)?.name||"Wanderer"}
+function renderHome(){const p=current();if(!p)return;const l=P.level(p.xp);$("chipLevel").textContent=l;$("chipName").textContent=p.name;$("playerName").textContent=p.name;$("playerTitle").textContent=title(p);$("playerLevel").textContent="Level "+l;$("xpText").textContent=(p.xp%100)+" / 100 EP";$("xpFill").style.width=(p.xp%100)+"%";const next=P.rewards.find(r=>r.level>l);$("nextReward").textContent=next?"Nächste Belohnung: "+next.name+" · Level "+next.level:"Alle aktuellen Belohnungen freigeschaltet";const host=$("homeStats");host.replaceChildren();for(const [label,value] of [["Partien",p.played],["Siege",p.wins],["Remis",p.draws]]){const box=node("div");box.append(node("strong",String(value)),node("small",label));host.append(box)}$("profileEmblem").className="profile-emblem "+(p.frame?"frame-"+p.frame:"")+" "+(p.banner?"banner-"+p.banner:"");$("profileEmblem").textContent=p.banner==="dragon"?"ᛞ":p.banner==="raven"?"ᚱ":"ᛟ"}
+globalThis.AxtProfileStore={newMatch(){const p=current();if(p)update({...p,matchId:uuid(),game:null,credited:null})},saveGame(s){const p=current();if(!p)return;const before=p.xp;const q=P.finish({...p,game:JSON.parse(JSON.stringify(s))},s);if(!update(q)){$("status").textContent="Spielstand konnte nicht gespeichert werden.";return}if(q.xp>before){const gained=q.xp-before;const status=$("status");setTimeout(()=>{if(screen==="game")status.textContent=s.reason+" · +"+gained+" EP für "+p.name},0)}}};
+function startLocal(){if(!current())return;show("game")}
+function panel(which){const p=current();if(!p)return;const titles={match:"Match starten",single:"Singleplayer",multi:"Multiplayer",private:"Private Partie",profile:"Mein Profil",collection:"Sammlung & Freischaltungen",settings:"Einstellungen",credits:"Credits"};$("panelTitle").textContent=titles[which];const host=$("panelContent");host.replaceChildren();switch(which){
+case "match":appendText("Wähle deine Herausforderung.");addButton("Singleplayer · gegen die KI",()=>panel("single"));addButton("Multiplayer · öffentliche Online-Partie",()=>panel("multi"));addButton("Private Partie · mit Freunden",()=>panel("private"));addButton("Lokales Duell · am selben Gerät",startLocal);break;
+case "single":appendText("KI-Gegner ist noch in Entwicklung.");addButton("Zur Spielmodus-Auswahl",()=>panel("match"));break;
+case "multi":appendText("Online-Spielersuche ist noch nicht angebunden.");addButton("Zur Spielmodus-Auswahl",()=>panel("match"));break;
+case "private":appendText("Online-Einladungscode folgt mit der Serveranbindung.");addButton("Lokales Duell starten / fortsetzen",startLocal);break;
+case "profile":appendText(p.name+" · "+title(p)+" · Level "+P.level(p.xp));appendText(p.xp+" EP insgesamt · "+p.played+" Partien · "+p.wins+" Siege · "+p.losses+" Niederlagen · "+p.draws+" Remis");appendText(active==="guest"?"Gastfortschritt verfällt beim Profilwechsel.":"Lokaler Fortschritt. Nicht serverseitig verifiziert.");host.append(node("h3","Letzte Partien"));for(const h of p.history||[])host.append(node("p",(h.result==="blue"?"Sieg":h.result==="red"?"Niederlage":"Remis")+" · +"+h.xp+" EP · "+new Date(h.date).toLocaleDateString("de-DE"),"history-row"));if(!p.history?.length)appendText("Noch keine abgeschlossene Partie.");addButton("Profil wechseln",leave);break;
+case "collection":appendText("Verdiene EP in abgeschlossenen Partien. 100 EP je Level. Alle Belohnungen sind rein kosmetisch.");for(const r of P.rewards){const unlocked=P.unlocked(p,r.id),b=btn(r.name+" · Level "+r.level+" · "+(p[r.kind]===r.id?"Ausgerüstet":unlocked?"Ausrüsten":"Gesperrt"),()=>{if(update(P.equip(current(),r.id)))panel("collection")});b.disabled=!unlocked||p[r.kind]===r.id;host.append(b)}break;
+case "settings":addSetting("Feldkoordinaten anzeigen","coordinates");addSetting("Gültige Züge hervorheben","highlights");addSetting("Blitze animieren","lightning");addButton("Standardeinstellungen wiederherstellen",()=>{preferences={coordinates:true,highlights:true,lightning:true};store();panel("settings")});break;
+case "credits":appendText("Axt & Klaue · Donnerfaust Interactive");appendText("Eigenständiges nordisches Strategiespiel.");appendText("Android Alpha 0.1.4");break;}show("panel")}
+document.querySelectorAll("[data-panel]").forEach(b=>b.onclick=()=>panel(b.dataset.panel));$("panelBack").onclick=()=>show("menu");$("home").onclick=()=>show("menu");
+globalThis.AxtMenuBack=()=>{if(screen==="game"||screen==="panel"){if($("help").open){$("help").close();return true}show("menu");return true}if(screen==="menu"){leave();return true}return screen==="splash"};
+applyPreferences();setTimeout(()=>{$("mtrw-content-warning").hidden=true;show("login")},2400);
 })();
