@@ -28,3 +28,12 @@ test("camera fits the complete board and piece height on portrait and landscape 
   }
  }
 });
+
+test("3D camera zoom is bounded and retains fitted view at 100 percent",()=>{
+ const fit=K.fitProjection(0,Math.PI/3,360,360),full=K.cameraView(0,Math.PI/3,360,360,1,100,-100);assert.equal(full.panX,0);assert.equal(full.panY,0);assert.deepEqual(full.project([7,7,0]),fit.project([7,7,0]));const v=K.cameraView(0,Math.PI/3,360,360,9,99999,-99999);assert.equal(v.zoom,4);assert.equal(v.scale,fit.scale*4);assert.equal(v.panX,v.limitX);assert.equal(v.panY,-v.limitY);
+});
+test("zoom keeps the tapped world position under the same screen point",()=>{
+ const before=K.cameraView(0,Math.PI/3,360,360,2,0,0),point=[8,8,0],screen=before.project(point),pan=K.zoomPan(0,0,2,3,360,360,screen[0],screen[1]),after=K.cameraView(0,Math.PI/3,360,360,3,...pan);const b=after.project(point);assert.ok(Math.abs(screen[0]-b[0])<1e-8);assert.ok(Math.abs(screen[1]-b[1])<1e-8);
+});
+test("embarked pieces have distinct world positions in horizontal and vertical ships",()=>{const s=E.initial(),ship=E.get(s,"blue-long");E.get(s,"blue-w0").boat=ship.id;E.get(s,"blue-w1").boat=ship.id;for(const vertical of [false,true]){ship.vertical=vertical;const crew=K.shipCrew(s,ship);assert.equal(crew.length,2);assert.ok(crew.every(c=>[c.x,c.y,c.z,c.scale].every(Number.isFinite)&&c.z>0&&c.scale>0));assert.notDeepEqual([crew[0].x,crew[0].y],[crew[1].x,crew[1].y]);assert.equal(vertical?crew[0].x:crew[0].y,vertical?crew[1].x:crew[1].y);}});
+test("board has exactly two view switches and zoom buttons attached to the 3D view",()=>{const fs=require("node:fs"),html=fs.readFileSync(require("node:path").join(__dirname,"../public/index.html"),"utf8");const camera=html.match(/<div class="camera-controls"[^>]*>([\s\S]*?)<\/div>/)[1];assert.equal((camera.match(/<button/g)||[]).length,2);assert.match(camera,/id="view3d"/);assert.match(camera,/id="view2d"/);assert.doesNotMatch(html,/id="(?:rotateLeft|rotateRight|tiltView|viewMode)"/);assert.match(html,/id="zoomIn"/);assert.match(html,/id="zoomOut"/);});
