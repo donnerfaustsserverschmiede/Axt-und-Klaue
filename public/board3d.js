@@ -37,36 +37,23 @@ globalThis.AxtSceneKit=(function sceneKit(){
  function axe(m,x,y,z,scale=1){const p=(a,b,d)=>v(x+a*scale,y+b*scale,z+d*scale);tube(m,p(0,0,0),p(0,0,.68),.028*scale,.025*scale,dark,"stone");let a=p(0,0,.57),b=p(.20,0,.70),c=p(.28,0,.65),d=p(.25,0,.39),e=p(.08,0,.45);const front=[a,b,c,d,e].map(t=>[t[0],t[1]-.035*scale,t[2]]),back=front.map(t=>[t[0],t[1]+.07*scale,t[2]]);face(m,front,light,"stone");face(m,[...back].reverse(),light,"stone");for(let i=0;i<front.length;i++){let j=(i+1)%front.length;face(m,[front[i],front[j],back[j],back[i]],metal,"stone");}}
  function base(m,side,mark=false){rings(m,[[0,0,0,.34,.34],[0,0,.055,.34,.34],[0,0,.1,.28,.28]],dark,"stone",12);if(mark)rings(m,[[0,0,.055,.343,.343],[0,0,.082,.343,.343]],team[side],"ownership",12)}
  function human(kind,side,armed=false){
-  const m=mesh(),c=team[side],j=kind==="jarl",t=kind==="traitor",a=kind==="accomplice",h=j?1.09:.94;
-  base(m,side);for(const x of [-.11,.11]){ell(m,x,-.048,.16,.081,.145,.065,dark,"stone",12);rings(m,[[x,0,.19,.075,.08],[x,0,.28,.066,.071],[x,.012,.39,.083,.086]],stone,"stone",12);tube(m,v(x,-.067,.21),v(x,-.067,.30),.009,.009,light,"stone",5);}
-  rings(m,[[0,0,.32,.205,.135],[0,0,.39,.198,.132],[0,0,.46,.165,.12],[0,0,.56,.185,.135],[0,0,.66,.22,.14],[0,0,.72,.19,.115],[0,0,.76,.11,.095]],c,"shirt",14);
-  for(const x of [-.13,-.065,.065,.13])tube(m,v(x,-.111,.342),v(x*.85,-.125,.405),.012,.006,c,"shirt",5);
-  if(j||t){const cloak=[[0,.12,.735],[.16,.13,.69],[.205,.18,.47],[.23,.20,.29],[0,.25,.32],[-.23,.20,.29],[-.205,.18,.47],[-.16,.13,.69]];slab(m,cloak,[0,.025,0],stone,"stone");for(const x of [-.13,0,.13])tube(m,v(x*.8,.16,.66),v(x*1.35,.235,.33),.018,.009,light,"stone",6);}
-  rings(m,[[0,0,.405,.184,.128],[0,0,.445,.187,.13]],dark,"stone",8);
-  prism(m,0,-.139,.413,.085,.025,.053,light,"stone");
-  for(const z of [.48,.54,.60])for(const x of [-.072,.072])prism(m,x,-.125,z,.018,.021,.043,c,"shirt");
-  tube(m,v(-.19,0,.68),v(-.27,-.015,.48),.075,.064,c,"shirt");
-  tube(m,v(.19,0,.68),v(.27,-.07,.52),.075,.065,c,"shirt");
-  tube(m,v(-.27,-.015,.48),v(-.28,-.11,.49),.062,.056,stone,"stone");
-  tube(m,v(.27,-.07,.52),v(.29,-.15,.58),.062,.056,stone,"stone");
-  ell(m,0,-.005,.83,.116,.107,.14,stone,"stone",14);
-  ell(m,0,-.095,.805,.081,.042,.058,stone,"stone",10);for(const x of [-.09,.09])ell(m,x,-.003,.83,.035,.025,.048,stone,"stone",8);
-  ell(m,0,-.11,.79,.088,.051,j?.115:.075,dark,"stone",8);
-  prism(m,0,-.123,.84,.042,.035,.075,light,"stone");
-  for(const x of [-.045,.045]){prism(m,x,-.114,.866,.03,.021,.017,dark,"stone");prism(m,x,-.12,.885,.046,.023,.013,light,"stone");}
-  for(const x of [-.045,0,.045])tube(m,v(x,-.151,.792),v(x*.65,-.13,j?.695:.738),.013,.005,stone,"stone",6);
-  if(t){rings(m,[[0,0,.83,.15,.13],[0,.015,1.015,.128,.116],[0,.03,1.09,.025,.027]],c,"helmet",8);}
-  else{rings(m,[[0,0,.91,.151,.133],[0,0,.965,.137,.12],[0,0,1.035,.068,.063],[0,0,1.06,.02,.02]],c,"helmet",10);
-   if(j){rings(m,[[0,0,.94,.17,.145],[0,0,.988,.17,.145]],c,"helmet",10);for(let i=0;i<5;i++){const a=i*2*PI/5;prism(m,.143*Math.cos(a),.122*Math.sin(a),.985,.075,.069,.085,c,"helmet");}}
-   else{prism(m,0,-.126,.905,.036,.034,.105,c,"helmet");}
+  const m=mesh(),j=kind==="jarl",t=kind==="traitor",a=kind==="accomplice",n=18;
+  const ivory="#c2b9a6",rim="#8b8477",top="#d1c8b7";
+  rings(m,[[0,0,0,.365,.365],[0,0,.035,.39,.39],[0,0,.085,.39,.39],[0,0,.11,.34,.34]],rim,"stone",n);
+  rings(m,[[0,0,.04,.392,.392],[0,0,.085,.392,.392]],team[side],"ownership",n);
+  const profile=j?[[.11,.34],[.20,.34],[.32,.27],[.53,.205],[.65,.21],[.72,.27],[.83,.28],[.95,.22],[1.04,.12],[1.055,.025]]:t?[[.11,.34],[.20,.35],[.34,.29],[.56,.20],[.79,.075],[.85,.012]]:a?[[.11,.34],[.18,.34],[.25,.25],[.43,.22],[.55,.29],[.67,.27],[.75,.15],[.77,.018]]:[[.11,.34],[.20,.36],[.35,.32],[.49,.25],[.62,.16],[.68,.04],[.685,.012]];
+  rings(m,profile.map(([z,r])=>[0,0,z,r,r]),ivory,"stone",n);
+  // Turned grooves, as on carved bone or stone game counters.
+  rings(m,[[0,0,.15,.351,.351],[0,0,.174,.35,.35]],rim,"stone",n);
+  if(j){
+   rings(m,[[0,0,.82,.285,.285],[0,0,.85,.285,.285]],rim,"stone",n);
+   for(let i=0;i<4;i++){const a=i*PI/2;prism(m,.19*Math.cos(a),.19*Math.sin(a),.89,.12,.12,.14,top,"stone");}
+   // Crowned king is recognisable even from above.
+   tube(m,v(0,0,1.015),v(0,0,1.12),.085,.025,top,"stone",12);
   }
-  if(!t)shield(m,-.25,-.155,.47,c);else{ell(m,-.28,-.12,.49,.05,.05,.065,stone,"stone",10);}
-  if(!t){rings(m,[[0,0,.904,.154,.135],[0,0,.92,.156,.136]],light,"stone",14);for(const x of [-.112,.112])tube(m,v(x,-.055,.905),v(x,-.06,.841),.026,.018,stone,"stone",8);}
-  if(armed||j)axe(m,.28,-.13,.37,.9);
-  else if(a){tube(m,v(.28,-.13,.48),v(.28,-.13,.99),.025,.018,stone,"stone");ell(m,.28,-.13,.985,.055,.05,.07,light,"stone",10);slab(m,[v(.21,-.15,.85),v(.35,-.15,.85),v(.35,-.15,.89),v(.21,-.15,.89)],[0,.03,0],dark,"stone");}
-  else if(t){tube(m,v(.28,-.14,.55),v(.28,-.14,.83),.035,.005,light,"stone");}
-  else{tube(m,v(.28,-.14,.46),v(.28,-.14,.93),.024,.016,dark,"stone");slab(m,[v(.28,-.158,.93),v(.335,-.158,1.035),v(.28,-.158,1.16),v(.225,-.158,1.035)],[0,.036,0],light,"stone");}
-  if(j){for(const x of [-.095,.095])tube(m,v(x,.07,.72),v(x*.9,.12,.43),.031,.025,dark,"stone",6);}
+  if(armed){ // A small axe relief fixed to the counter, rather than a character weapon.
+   axe(m,-.06,-.34,.23,.55);
+  }
   return m;
  }
  function dragon(side){const m=mesh();base(m,side,true);rings(m,[[0,0,.063,.355,.355],[0,0,.12,.33,.33]],team[side],"ownership",16);
@@ -76,7 +63,7 @@ globalThis.AxtSceneKit=(function sceneKit(){
   const tail=[v(0,.19,.3),v(.08,.38,.22),v(.27,.44,.17),v(.37,.31,.14)];for(let i=0;i<tail.length-1;i++)tube(m,tail[i],tail[i+1],.075-i*.018,.053-i*.017,stone,"stone");for(let i=0;i<3;i++)tube(m,v(0,.0+i*.1,.5),v(0,.03+i*.1,.62),.045,.001,dark,"stone");
   return m;
  }
- function ship(kind,side){const m=mesh(),long=kind==="longship",l=long?.89:.39,c=team[side];const a=[v(-l,0,.22),v(-l*.70,-.25,.25),v(l*.70,-.25,.25),v(l,0,.22),v(l*.70,.25,.25),v(-l*.70,.25,.25)],b=a.map(p=>v(p[0]*.78,p[1]*.55,.035));face(m,a,wood,"stone");face(m,[...b].reverse(),dark,"stone");for(let i=0;i<a.length;i++){let j=(i+1)%a.length;face(m,[b[i],b[j],a[j],a[i]],stone,"stone");}
+ function ship(kind,side){const m=mesh(),long=kind==="longship",l=long?.89:.39,c=stone;prism(m,0,0,0,l*1.98,.49,.055,team[side],"ownership");const a=[v(-l,0,.22),v(-l*.70,-.25,.25),v(l*.70,-.25,.25),v(l,0,.22),v(l*.70,.25,.25),v(-l*.70,.25,.25)],b=a.map(p=>v(p[0]*.78,p[1]*.55,.035));face(m,a,wood,"stone");face(m,[...b].reverse(),dark,"stone");for(let i=0;i<a.length;i++){let j=(i+1)%a.length;face(m,[b[i],b[j],a[j],a[i]],stone,"stone");}
   prism(m,0,0,.24,l*1.35,.27,.055,dark,"stone");
   for(const sign of [-1,1]){for(const z of [.10,.16,.21]){tube(m,v(-l*.67,sign*.19,z),v(l*.67,sign*.19,z),.009,.009,dark,"stone",6);}tube(m,v(sign*l*.88,0,.28),v(sign*l,0,.48),.045,.038,stone,"stone",10);ell(m,sign*l,0,.49,.065,.046,.048,stone,"stone",10);tube(m,v(sign*l,0,.49),v(sign*(l+.07),0,.51),.031,.02,light,"stone",8);}
   for(const sign of [-1,1]){tube(m,v(sign*l,0,.21),v(sign*(l+.02),0,.46),.065,.025,light,"stone");for(let i=0;i<(long?3:1);i++){let x=long?(i-1)*.39:0;tube(m,v(x,sign*.23,.26),v(x,sign*.28,.26),.125,.125,c,"shield",10);tube(m,v(x,sign*.28,.26),v(x,sign*.31,.26),.038,.035,light,"stone",8);}}
@@ -115,7 +102,7 @@ globalThis.AxtSceneKit=(function sceneKit(){
   return {scale,project:projection(angle,pitch,scale,W/2-(minX+maxX)*scale/2,H/2-(minY+maxY)*scale/2)};
  }
  // Model height increases independently from footprint, avoiding overly wide adjacent pieces.
- function pieceSize(kind){return kind==="jarl"?[1.13,1.65]:kind==="dragon"?[1.03,1.5]:kind==="longship"?[1.04,1.35]:kind==="kingship"?[1.12,1.4]:[1.16,1.58];}
+ function pieceSize(kind){return kind==="jarl"?[1.12,1.58]:kind==="dragon"?[1.03,1.5]:kind==="longship"?[1.04,1.35]:kind==="kingship"?[1.12,1.4]:[1.12,1.85];}
  function sizedMesh(m,kind){const [width,height]=pieceSize(kind);return m.map(f=>({...f,points:f.points.map(([x,y,z])=>[x*width,y*width,z*height])}));}
  function piecePose(s,p,land){if(!p)return null;if(p.boat){const ship=s.pieces.find(q=>q.id===p.boat);if(!ship)return null;const c=shipCrew(s,ship).find(c=>c.p.id===p.id);return c?{x:c.x,y:c.y,z:c.z,angle:c.angle,scale:c.scale}:null;}
  const ship=["longship","kingship"].includes(p.kind),long=p.kind==="longship";return {x:p.x+.5+(long&&!p.vertical?.5:0),y:p.y+.5+(long&&p.vertical?.5:0),z:(land(p.x,p.y)?.23:0)+.015,angle:ship?(p.vertical?PI/2:0):(p.side==="red"?PI:0),scale:1};}
@@ -149,48 +136,96 @@ globalThis.AxtSceneKit=(function sceneKit(){
 })();
 if(typeof module!=='undefined')module.exports=globalThis.AxtSceneKit;
 if(typeof document!=='undefined'){(()=>{"use strict";
-const K=globalThis.AxtSceneKit, E=globalThis.AxtKlaue, canvas=document.getElementById("board3d"), board=document.getElementById("board"),ctx=canvas.getContext("2d");
+const K=globalThis.AxtSceneKit, E=globalThis.AxtKlaue, canvas=document.getElementById("board3d"), board=document.getElementById("board");let ctx=canvas.getContext("2d");
 if(!ctx)return;
 let snapshot=null,angle=0,pitch=49*Math.PI/180,flat=false,picks=[],scheduled=false,zoom=1,panX=0,panY=0,drag=null,gesture=null;
 let automaticZoom=true;const flatViewport=document.getElementById("flatViewport"),boardViewport=document.getElementById("boardViewport");
 const pointers=new Map(),mode3d=document.getElementById("view3d"),mode2d=document.getElementById("view2d"),plus=document.getElementById("zoomIn"),minus=document.getElementById("zoomOut"),zoomControls=document.getElementById("zoomControls"),zoomLabel=document.getElementById("zoomLabel");
-const cache=new Map(),PI2=2*Math.PI;let motion=null;let targetHits=[];
+const cache=new Map(),sprites=new Map(),PI2=2*Math.PI;let motion=null;let targetHits=[],terrainAtlas=null,terrainRevision=0,groundCache=null;const textures={};
 function model(kind,side,armed){const key=kind+":"+side+":"+armed;if(!cache.has(key))cache.set(key,K.sizedMesh(K.model(kind,side,armed),kind));return cache.get(key);}
 function schedule(){if(scheduled)return;scheduled=true;requestAnimationFrame(()=>{scheduled=false;paint()});}
 function line(poly,fill,stroke,width=1){ctx.beginPath();poly.forEach((p,i)=>i?ctx.lineTo(p[0],p[1]):ctx.moveTo(p[0],p[1]));ctx.closePath();if(fill){ctx.fillStyle=fill;ctx.fill()}if(stroke){ctx.strokeStyle=stroke;ctx.lineWidth=width;ctx.stroke()}}
 function trace(poly){ctx.beginPath();poly.forEach((p,i)=>i?ctx.lineTo(p[0],p[1]):ctx.moveTo(p[0],p[1]));ctx.closePath();}
 function randomAt(x,y,k){const v=Math.sin(x*127.1+y*311.7+k*74.7)*43758.5453;return v-Math.floor(v);}
-function surface(f,project,scale){
- const {x,y}=f.cell,land=E.land(x,y),z=land?.234:.004;
- const shore=!land&&[[1,0],[-1,0],[0,1],[0,-1]].some(([dx,dy])=>E.land(x+dx,y+dy));
- const a=project([x,y,z]),b=project([x+1,y+1,z]),g=ctx.createLinearGradient(a[0],a[1],b[0]+.001,b[1]+.001);
- const seed=randomAt(x,y,0);
- if(land){g.addColorStop(0,seed>.55?"#777f50":"#8c8970");g.addColorStop(.58,seed>.55?"#515c38":"#6c6850");g.addColorStop(1,"#484b36");}
- else{g.addColorStop(0,shore?"#4a9d9c":"#326e80");g.addColorStop(.5,shore?"#357d83":"#22566d");g.addColorStop(1,shore?"#245c70":"#193e57");}
- ctx.save();trace(f.p);ctx.clip();ctx.fillStyle=g;ctx.fillRect(Math.min(...f.p.map(p=>p[0]))-1,Math.min(...f.p.map(p=>p[1]))-1,Math.max(...f.p.map(p=>p[0]))-Math.min(...f.p.map(p=>p[0]))+2,Math.max(...f.p.map(p=>p[1]))-Math.min(...f.p.map(p=>p[1]))+2);
- if(land){
-  for(let i=0;i<14;i++){const u=randomAt(x,y,i*3+1),v=randomAt(x,y,i*3+2),r=.025+randomAt(x,y,i*3+3)*.10,p=project([x+u,y+v,z]);ctx.fillStyle=i%4===0?"#c9b99455":i%3===0?"#2d402d77":"#9d986155";ctx.beginPath();ctx.ellipse(p[0],p[1],Math.max(.4,scale*r),Math.max(.3,scale*r*.55),.3,0,Math.PI*2);ctx.fill();}
-  const inner=[[x+.12,y+.12,z],[x+.88,y+.12,z],[x+.88,y+.88,z],[x+.12,y+.88,z]].map(project);line(inner,"#d4c8a314","#d5cc9b55",Math.max(.55,scale*.023));
- }else{
-  for(let i=0;i<5;i++){const u=randomAt(x,y,i*4+1),v=randomAt(x,y,i*4+2),w=.12+randomAt(x,y,i*4+3)*.35,p=project([x+u,y+v,z]),q=project([x+u+w,y+v+.04,z]);ctx.beginPath();ctx.moveTo(p[0],p[1]);ctx.quadraticCurveTo((p[0]+q[0])/2,(p[1]+q[1])/2-scale*.028,q[0],q[1]);ctx.strokeStyle=i%2?"#b6e8df38":"#0b2f4655";ctx.lineWidth=Math.max(.45,scale*.025);ctx.stroke();}
-  if(shore)for(const [dx,dy] of [[1,0],[-1,0],[0,1],[0,-1]])if(E.land(x+dx,y+dy)){const p=project([x+(dx===1?.96:dx===-1?.04:.08),y+(dy===1?.96:dy===-1?.04:.08),z]),q=project([x+(dx===1?.96:dx===-1?.04:.92),y+(dy===1?.96:dy===-1?.04:.92),z]);ctx.beginPath();ctx.moveTo(p[0],p[1]);ctx.lineTo(q[0],q[1]);ctx.strokeStyle="#c7e9d4a0";ctx.lineWidth=Math.max(.8,scale*.065);ctx.stroke();}
- }
- ctx.restore();line(f.p,null,land?"#dad1ad65":"#a5d6d34d",Math.max(.55,scale*.022));
+function makeCanvas(w,h){const c=document.createElement("canvas");c.width=w;c.height=h;return c;}
+function loadTexture(name,file,water=false){
+ const image=new Image();image.onload=()=>{const c=makeCanvas(768,768),g=c.getContext("2d");
+ if(water){ // Real ocean photograph, cropped to exclude sky and horizon.
+  g.drawImage(image,0,image.naturalHeight*.67,image.naturalWidth,image.naturalHeight*.33,0,0,768,768);
+  g.globalCompositeOperation="color";g.fillStyle="#315b6b";g.fillRect(0,0,768,768);g.globalCompositeOperation="source-over";g.fillStyle="#16394c35";g.fillRect(0,0,768,768);
+ }else g.drawImage(image,0,0,768,768);
+ // Mirror the photo at its edges, eliminating abrupt visible repeat seams.
+ const tile=makeCanvas(1536,1536),t=tile.getContext("2d");t.drawImage(c,0,0);t.save();t.translate(1536,0);t.scale(-1,1);t.drawImage(c,0,0);t.restore();t.save();t.translate(0,1536);t.scale(1,-1);t.drawImage(c,0,0);t.restore();t.save();t.translate(1536,1536);t.scale(-1,-1);t.drawImage(c,0,0);t.restore();
+ textures[name]=tile;terrainRevision++;terrainAtlas=null;schedule();
+ };image.onerror=()=>{};image.src=file;
 }
+loadTexture("grass","terrain-grass.jpg");loadTexture("rock","terrain-rock.jpg");loadTexture("water","terrain-water.jpg",true);
+function material(x,y){return Math.abs(x-7)+Math.abs(y-7)<=3||x<=2?"rock":"grass";}
+function texturedSurface(f,project){
+ const {x,y}=f.cell,land=E.land(x,y),z=land?.234:.004;
+ const type=land?material(x,y):"water",img=textures[type],p0=project([0,0,z]),px=project([1,0,z]),py=project([0,1,z]);
+ if(!img){line(f.p,land?(type==="rock"?"#777b72":"#657351"):"#28586e",null);return;}
+ const pattern=ctx.createPattern(img,"repeat");if(!pattern){line(f.p,land?"#71806b":"#28586e",null);return;}
+ const repeat=type==="water"?12:7;
+ ctx.save();trace(f.p);ctx.clip();ctx.transform(px[0]-p0[0],px[1]-p0[1],py[0]-p0[0],py[1]-p0[1],p0[0],p0[1]);
+ pattern.setTransform(new DOMMatrix().scale(repeat/img.width,repeat/img.height));ctx.fillStyle=pattern;ctx.fillRect(x-.03,y-.03,1.06,1.06);
+ if(!land&&[[1,0],[-1,0],[0,1],[0,-1]].some(([dx,dy])=>E.land(x+dx,y+dy))){ctx.fillStyle="#75c5b62a";ctx.fillRect(x,y,1,1);}
+ ctx.restore();
+}
+function coastline(project,scale){
+ for(let y=0;y<15;y++)for(let x=0;x<15;x++)if(E.land(x,y)){
+  const edges=[{dx:0,dy:-1,a:[x,y],b:[x+1,y]},{dx:1,dy:0,a:[x+1,y],b:[x+1,y+1]},{dx:0,dy:1,a:[x+1,y+1],b:[x,y+1]},{dx:-1,dy:0,a:[x,y+1],b:[x,y]}];
+  for(const e of edges)if(!E.land(x+e.dx,y+e.dy)){
+   const sea=[],upper=[];
+   for(let i=0;i<=8;i++){const t=i/8,d=(i===0||i===8?0:randomAt(x,y,i+e.dx*17+e.dy*23)-.5)*.16,u=e.a[0]+(e.b[0]-e.a[0])*t,v=e.a[1]+(e.b[1]-e.a[1])*t;
+    sea.push(project([u+e.dx*(.09+d),v+e.dy*(.09+d),.009]));upper.push(project([u-e.dx*Math.abs(d),v-e.dy*Math.abs(d),.238]));
+   }
+   for(let i=0;i<8;i++){line([sea[i],sea[i+1],upper[i+1],upper[i]],i%2?"#747669":"#5f655c",null);if(i%3!==0){ctx.beginPath();ctx.moveTo(sea[i][0]+e.dx*scale*.04,sea[i][1]+e.dy*scale*.025);ctx.lineTo(sea[i+1][0]+e.dx*scale*.04,sea[i+1][1]+e.dy*scale*.025);ctx.strokeStyle="#cce9d5a0";ctx.lineWidth=scale*.025;ctx.stroke();}}
+  }
+ }
+}
+function terrain(project,scale,W,H){
+ const key=angle+":"+pitch+":"+terrainRevision;
+ if(!terrainAtlas||terrainAtlas.key!==key){
+  const c=makeCanvas(1800,1500),fit=K.fitProjection(angle,pitch,c.width,c.height),p=fit.project,real=ctx;ctx=c.getContext("2d");
+  try{
+   const {frame,ground}=K.boardLayers(E.land,p);
+   // No opaque board slab: water is the whole background of the archipelago.
+   for(const f of ground)if(f.tag==="tile"&&!E.land(f.cell.x,f.cell.y))texturedSurface(f,p);
+   for(const f of ground)if(f.tag==="terrain")line(f.p,K.shade("#77796e",f.points),null);
+   for(const f of ground)if(f.tag==="tile"&&E.land(f.cell.x,f.cell.y))texturedSurface(f,p);
+   coastline(p,fit.scale);
+   for(const f of ground)if(f.tag==="tile")line(f.p,null,E.land(f.cell.x,f.cell.y)?"#e8e1c28a":"#d4ebed65",1.3);
+   terrainAtlas={key,c,scale:fit.scale,origin:p([0,0,0])};
+  }finally{ctx=real;}
+ }
+ const atlas=terrainAtlas,origin=project([0,0,0]),r=scale/atlas.scale;
+ ctx.drawImage(atlas.c,origin[0]-atlas.origin[0]*r,origin[1]-atlas.origin[1]*r,atlas.c.width*r,atlas.c.height*r);
+}
+function sprite(kind,side,armed,rot){
+ // Rasterise the actual 3D geometry once at high resolution, then reuse it for panning and movement.
+ const quantized=Math.round(rot/(Math.PI/12))*Math.PI/12,key=[kind,side,armed,angle,pitch,quantized].join(":");
+ if(sprites.has(key))return sprites.get(key);
+ const unit=128,p=K.projection(angle,pitch,unit,0,0),faces=K.transform(model(kind,side,armed),7.5,7.5,0,quantized).map(f=>{const points=f.points.map(p);return {p:points,depth:points.reduce((n,a)=>n+a[2],0)/points.length,fill:K.shade(f.color,f.points)};}).sort((a,b)=>a.depth-b.depth);
+ const xs=faces.flatMap(f=>f.p.map(p=>p[0])),ys=faces.flatMap(f=>f.p.map(p=>p[1])),left=Math.floor(Math.min(...xs))-2,top=Math.floor(Math.min(...ys))-2,w=Math.ceil(Math.max(...xs))-left+2,h=Math.ceil(Math.max(...ys))-top+2;
+ const c=makeCanvas(w,h),g=c.getContext("2d");g.translate(-left,-top);
+ for(const f of faces){g.beginPath();f.p.forEach((v,i)=>i?g.lineTo(v[0],v[1]):g.moveTo(v[0],v[1]));g.closePath();g.fillStyle=f.fill;g.fill();}
+ const result={c,left,top,w,h,unit,alpha:g.getImageData(0,0,w,h).data};if(sprites.size>=64)sprites.delete(sprites.keys().next().value);sprites.set(key,result);return result;
+}
+function spriteHit(f,x,y){if(!f.sprite)return K.hit(f.p,x,y);const u=Math.floor((x-f.left)/f.r),v=Math.floor((y-f.top)/f.r);return u>=0&&v>=0&&u<f.sprite.w&&v<f.sprite.h&&f.sprite.alpha[(v*f.sprite.w+u)*4+3]>64;}
 function paint(){
  if(!snapshot||flat||!canvas.clientWidth)return;const {s,selected,options}=snapshot;
  const W=canvas.clientWidth,H=canvas.clientHeight;if(!W||!H)return;const ratio=Math.min(2,window.devicePixelRatio||1);if(canvas.width!==Math.round(W*ratio)||canvas.height!==Math.round(H*ratio)){canvas.width=Math.round(W*ratio);canvas.height=Math.round(H*ratio);}ctx.setTransform(ratio,0,0,ratio,0,0);
- if(automaticZoom){zoom=K.screenZoom(angle,pitch,W,H);panX=0;panY=0;controls();}
+ if(automaticZoom){const next=K.screenZoom(angle,pitch,W,H);if(next!==zoom){zoom=next;panX=0;panY=0;controls();}}
  const view=K.cameraView(angle,pitch,W,H,zoom,panX,panY),{scale,project}=view;panX=view.panX;panY=view.panY;
- const bg=ctx.createRadialGradient(W/2,H/2,10,W/2,H/2,W*.7);bg.addColorStop(0,"#263d4c");bg.addColorStop(1,"#0a1422");ctx.fillStyle=bg;ctx.fillRect(0,0,W,H);
+ ctx.fillStyle="#17384b";ctx.fillRect(0,0,W,H);terrain(project,scale,W,H);
  const models=[],landZ=.23;
  const height=(x,y)=>E.land(x,y)?landZ:0;
- const push=(list,fs,cell)=>{for(const f of fs){const p=f.points.map(project);list.push({...f,p,depth:p.reduce((n,a)=>n+a[2],0)/p.length,cell});}};
- const {frame,ground}=K.boardLayers(E.land,project);
+ const push=(kind,side,armed,x,y,z,rot,sz,cell,depthOffset=0)=>{const sp=sprite(kind,side,armed,rot),p=project([x,y,z]),r=scale*sz/sp.unit,left=p[0]+sp.left*r,top=p[1]+sp.top*r;if(left>W||top>H||left+sp.w*r<0||top+sp.h*r<0)return;models.push({sprite:sp,left,top,r,cell,depth:p[2]+depthOffset});};
+ const gkey=[W,H,angle,pitch,zoom,panX,panY].join(":");if(!groundCache||groundCache.key!==gkey)groundCache={key:gkey,ground:K.boardLayers(E.land,project).ground};const ground=groundCache.ground;
  picks=[];targetHits=[];const t=motion?Math.min(1,(performance.now()-motion.start)/motion.duration):1;if(t>=1)motion=null;
- // Paint the entire base first. Its large top face must never cover playable cells.
- for(const f of frame)line(f.p,K.shade(f.color,f.points),null);
- for(const f of ground){if(f.tag==="tile")surface(f,project,scale);else line(f.p,K.shade("#777b6e",f.points),null);picks.push(f);}
+ // Reuse the cached terrain and projected pick geometry; never redraw the landscape on each move.
+ for(const f of ground)picks.push(f);
  const marks=options.filter(a=>a.type!=="rotate");const showMarks=!document.body.classList.contains("hide-highlights");
  for(let y=0;y<15;y++)for(let x=0;x<15;x++){
   const z=height(x,y)+.014,q=E.at(s,x,y),isSelected=q&&q.id===selected,a=marks.find(o=>o.x===x&&o.y===y||o.type==="board"&&q?.id===o.target);
@@ -204,12 +239,11 @@ function paint(){
   if(motion&&(motion.action.id===p.id||p.boat===motion.action.id)){const prev=E.get(motion.before,p.id);if(prev)pose=K.setPose(K.piecePose(motion.before,prev,E.land),pose,t,ship||!!boat);}
   const {x,y,z,angle:rot,scale:sz}=pose,armed=s.axes.some(a=>a.carrier===p.id);
   if(!boat){const shadow=project([x,y,height(p.x,p.y)+.015]);ctx.fillStyle="#0005";ctx.beginPath();ctx.ellipse(shadow[0]+scale*.04,shadow[1]+scale*.05,scale*(ship&&p.kind==="longship"?.78:.38),scale*.22,0,0,Math.PI*2);ctx.fill();}
-  const m=K.transform(model(p.kind,p.side,armed),x,y,z,rot,sz);
-  push(models,m,{x:boat?boat.x:p.x,y:boat?boat.y:p.y});
+  push(p.kind,p.side,armed,x,y,z,rot,sz,{x:boat?boat.x:p.x,y:boat?boat.y:p.y},boat?.04:0);
  }
- for(const a of s.axes)if(!a.carrier){const occupied=E.at(s,a.x,a.y);push(models,K.transform(model("axe",a.side,false),a.x+.5+(occupied?.28:0),a.y+.5+(occupied?.24:0),height(a.x,a.y)+.015,0,occupied?.5:1),{x:a.x,y:a.y});}
+ for(const a of s.axes)if(!a.carrier){const occupied=E.at(s,a.x,a.y);push("axe",a.side,false,a.x+.5+(occupied?.28:0),a.y+.5+(occupied?.24:0),height(a.x,a.y)+.015,0,occupied?.5:1,{x:a.x,y:a.y});}
  models.sort((a,b)=>a.depth-b.depth);
- for(const f of models){line(f.p,K.shade(f.color,f.points),null);picks.push(f);}
+ for(const f of models){ctx.drawImage(f.sprite.c,f.left,f.top,f.sprite.w*f.r,f.sprite.h*f.r);picks.push(f);}
  // Draw legal targets above meshes, so tall stone figures cannot hide the destination.
  for(const h of targetHits){const a=h.action,important=a.pickup||a.claimed?.length;if(!showMarks&&!important)continue;const p=project([h.x+.5,h.y+.5,height(h.x,h.y)+.035]);const r=Math.max(3,scale*.13);ctx.beginPath();ctx.arc(p[0],p[1],important?r*1.35:r,0,PI2);ctx.fillStyle=important?"#ffcd55":"#f9de8ad9";ctx.fill();ctx.strokeStyle="#372b16";ctx.lineWidth=1;ctx.stroke();if(important){ctx.fillStyle="#271d11";ctx.font="bold "+Math.max(9,scale*.33)+"px system-ui";ctx.textAlign="center";ctx.textBaseline="middle";ctx.fillText(a.pickup?"A":"!",p[0],p[1]);ctx.textAlign="start";ctx.textBaseline="alphabetic";}}
  for(const p of s.pieces){if(!E.isBoat(p))continue;const n=s.pieces.filter(q=>q.boat===p.id).length;if(!n)continue;const a=project([p.x+.5,p.y+.5,.9]);ctx.fillStyle="#f2d89a";ctx.font="bold "+Math.max(10,scale*.33)+"px system-ui";ctx.fillText(String(n),a[0],a[1]);}
@@ -249,7 +283,7 @@ function paint(){
  if(!long){const target=targetHits.find(h=>K.hit(h.poly,p.x,p.y));if(target){board.children[target.y*15+target.x]?.click();return;}}
   // When disembarking, a model overhanging a shore must not intercept a legal land target.
   if(!long&&snapshot?.options.some(a=>a.type==="disembark")){const f=picks.findLast(f=>f.tag==="tile"&&f.cell&&K.hit(f.p,p.x,p.y)&&snapshot.options.some(a=>a.type==="disembark"&&a.x===f.cell.x&&a.y===f.cell.y));if(f){board.children[f.cell.y*15+f.cell.x]?.click();return;}}
-  for(let i=picks.length-1;i>=0;i--){const f=picks[i];if(f.cell&&K.hit(f.p,p.x,p.y)){const {x,y}=f.cell;if(long)globalThis.AxtLocalGame?.openShip(x,y);else board.children[y*15+x]?.click();return;}}
+  for(let i=picks.length-1;i>=0;i--){const f=picks[i];if(f.cell&&spriteHit(f,p.x,p.y)){const {x,y}=f.cell;if(long)globalThis.AxtLocalGame?.openShip(x,y);else board.children[y*15+x]?.click();return;}}
  }
  function pair(){const [a,b]=[...pointers.values()];return {x:(a.x+b.x)/2,y:(a.y+b.y)/2,d:Math.max(1,Math.hypot(a.x-b.x,a.y-b.y))};}
  canvas.addEventListener("pointerdown",ev=>{

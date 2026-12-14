@@ -7,6 +7,7 @@ on:
       - 'public/**'
       - 'tests/**'
       - 'scripts/build-content.py'
+      - 'scripts/fetch-terrain.py'
       - '.github/workflows/android-apk.yml'
   workflow_dispatch:
 permissions:
@@ -25,6 +26,8 @@ jobs:
           node-version: '22'
       - name: Test rules
         run: node --test tests/*.test.cjs
+      - name: Fetch licensed photographic terrain textures
+        run: python3 scripts/fetch-terrain.py
       - name: Package live game content
         run: python3 scripts/build-content.py
       - uses: actions/setup-java@v4
@@ -65,7 +68,7 @@ jobs:
           APKSIGNER="$(find "$SDK/build-tools" -type f -name apksigner | sort -V | tail -1)"
           "$APKSIGNER" verify --verbose --print-certs dist/Axt-und-Klaue.apk
           unzip -Z1 dist/Axt-und-Klaue.apk > dist/apk-contents.txt
-          for asset in index.html style.css engine.js app.js menu.js board3d.js ai.js progress.js storm-sea.svg hero-menu.webp content-version.json; do
+          for asset in index.html style.css engine.js app.js menu.js board3d.js ai.js progress.js storm-sea.svg hero-menu.webp content-version.json terrain-grass.jpg terrain-rock.jpg terrain-water.jpg; do
             grep -Fx "assets/$asset" dist/apk-contents.txt
           done
           (cd dist && sha256sum Axt-und-Klaue.apk > SHA256SUMS.txt)

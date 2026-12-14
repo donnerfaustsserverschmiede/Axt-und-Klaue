@@ -159,3 +159,11 @@ body.match-active{overflow:hidden;overscroll-behavior:none}
 .match-menu-buttons button{min-height:43px;text-align:left}
 #matchMenu #specialMoves,#matchMenu #ownership{margin-inline:0}
 @media (orientation:landscape) and (max-height:480px){.match-bar{min-height:38px;padding-block:2px}.match-bottom{min-height:38px;padding-block:2px}#gameScreen .board-zoom button{height:32px}.turn-info small{font-size:9px}}
+
+/* Bone/soapstone tafl counters: only the ownership rim is coloured. */
+#gameScreen .piece.tafl-counter{color:#554b3c;background:radial-gradient(ellipse at 33% 24%,#eee5d3,#c2b8a4 48%,#8c8375 80%);border:2px solid #d6ccba;box-shadow:0 2px 3px #000b}
+#gameScreen .piece.blue{border-color:#367cd4}
+#gameScreen .piece.red{border-color:#d94b46}
+#gameScreen .piece.neutral{border-color:#f3eee1}
+#gameScreen .cell.water{background:#27576d url("terrain-water.jpg") center bottom/1200px auto}
+#gameScreen .cell.land,#gameScreen .cell.land.alt{background:#697653 url("terrain-grass.jpg") center/240px auto}

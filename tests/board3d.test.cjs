@@ -1,6 +1,6 @@
 const test=require("node:test"),assert=require("node:assert/strict"),K=require("../public/board3d.js");
 test("all stone models contain finite 3D geometry",()=>{for(const kind of ["jarl","warrior","traitor","accomplice","dragon","longship","kingship","axe"]){const m=K.model(kind,"blue");assert.ok(m.length>10);for(const f of m){assert.ok(f.points.length>=3);assert.ok(f.points.every(p=>p.length===3&&p.every(Number.isFinite)))}}});
-test("team colors only on clothing, shields, helmets and special ownership markers",()=>{for(const kind of ["jarl","warrior","traitor","accomplice","dragon","longship","kingship","axe"]){const a=K.model(kind,"blue"),b=K.model(kind,"red"),c=K.model(kind,"neutral");assert.equal(a.length,b.length);assert.equal(a.length,c.length);for(let i=0;i<a.length;i++){if(a[i].color!==b[i].color||a[i].color!==c[i].color)assert.ok(["shirt","helmet","shield","ownership"].includes(a[i].tag));}}});
+test("team colors only on ownership marks",()=>{for(const kind of ["jarl","warrior","traitor","accomplice","dragon","longship","kingship","axe"]){const a=K.model(kind,"blue"),b=K.model(kind,"red"),c=K.model(kind,"neutral");assert.equal(a.length,b.length);assert.equal(a.length,c.length);for(let i=0;i<a.length;i++){if(a[i].color!==b[i].color||a[i].color!==c[i].color)assert.ok(a[i].tag==="ownership");}}});
 test("projection rotates and preserves finite positions",()=>{for(const angle of [0,Math.PI/2,Math.PI,3*Math.PI/2]){const p=K.projection(angle,Math.PI/3,20,200,200);assert.ok(p([1,1,1]).every(Number.isFinite));assert.notDeepEqual(p([1,1,1]),p([1,1,0]));}});
 test("picking recognizes projected polygons",()=>{assert.equal(K.hit([[0,0],[10,0],[10,10],[0,10]],5,5),true);assert.equal(K.hit([[0,0],[10,0],[10,10],[0,10]],11,5),false)});
 
@@ -50,4 +50,12 @@ test("portrait and landscape default camera uses full viewport while minus resto
 test("match controls and history live in separate dialog, board remains independent",()=>{
  const fs=require("node:fs"),path=require("node:path"),html=fs.readFileSync(path.join(__dirname,"../public/index.html"),"utf8"),game=html.match(/<main id="gameScreen"[\s\S]*?<\/main>/)[0],menu=html.match(/<dialog id="matchMenu"[\s\S]*?<\/dialog>/)[0];
  assert.match(game,/id="matchMenuOpen"/);assert.match(game,/id="board3d"/);assert.match(game,/id="flatViewport"/);assert.doesNotMatch(game,/id="(?:log|crew|actions|specialMoves|home|resign)"/);for(const id of ["log","crew","actions","specialMoves","home","resign","rules"])assert.match(menu,new RegExp('id="'+id+'"'));
+});
+
+test("tafl counters distinguish a crowned king and compact warrior, with only coloured base rings",()=>{
+ for(const kind of ["warrior","jarl","traitor","accomplice"]){const red=K.model(kind,"red"),blue=K.model(kind,"blue");assert.ok(red.length<350,"counter geometry should stay lightweight");assert.ok(red.some((f,i)=>f.color!==blue[i].color));for(let i=0;i<red.length;i++)if(red[i].color!==blue[i].color){assert.equal(red[i].tag,"ownership");assert.ok(red[i].points.every(p=>p[2]<=.09));}}
+ assert.ok(Math.max(...K.model("jarl","blue").flatMap(f=>f.points.map(p=>p[2])))>Math.max(...K.model("warrior","blue").flatMap(f=>f.points.map(p=>p[2]))));
+});
+test("terrain and piece rasters are cached, and AI has cooperative entry point",()=>{
+ const fs=require("node:fs"),path=require("node:path"),read=p=>fs.readFileSync(path.join(__dirname,"../public",p),"utf8");assert.match(read("board3d.js"),/terrainAtlas\.key!==key/);assert.match(read("board3d.js"),/sprites\.has\(key\)/);assert.match(read("board3d.js"),/ctx\.drawImage\(f\.sprite\.c/);assert.match(read("app.js"),/await globalThis\.AxtAI\.chooseAsync/);
 });
