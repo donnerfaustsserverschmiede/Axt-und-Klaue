@@ -29,3 +29,5 @@
 body.hide-coordinates .coord{display:none}
 body.hide-highlights .cell.legal:after{display:none}
 @media(max-height:560px) and (orientation:landscape){.main-menu{justify-content:flex-start}.menu-emblem svg{width:55px;height:55px}.menu-subtitle{margin-bottom:10px}.menu-nav{grid-template-columns:repeat(2,minmax(0,1fr));width:min(90%,650px)}.menu-version{margin-top:10px}.menu-nav button{min-height:45px;padding:8px}.menu-nav button:last-child{grid-column:1/-1}}
+
+.camera-controls{display:flex;gap:6px;justify-content:center;flex-wrap:wrap;margin:0 0 8px}.camera-controls button{padding:7px 12px;font-size:13px;min-height:36px}#board3d{display:block;width:100%;aspect-ratio:1.04;background:#0a1422;border:1px solid #ad8c52;border-radius:8px;touch-action:manipulation;box-shadow:0 12px 30px #0007}#board.flat-board-hidden{display:none!important}@media(max-width:720px){#board3d{aspect-ratio:1}.camera-controls button{font-size:12px;padding:7px 10px}}

@@ -1,0 +1,128 @@
+globalThis.AxtSceneKit=(function sceneKit(){
+ const PI=Math.PI, stone="#aaa39a",dark="#77736e",light="#c7c0b5", metal="#858681", wood="#706151";
+ const team={blue:"#315da8",red:"#a93b38",neutral:"#f1eee6"};
+ const v=(x,y,z)=>[x,y,z];
+ const mix=(a,b,t)=>a.map((x,i)=>x+(b[i]-x)*t);
+ function mesh(){return []}
+ function face(m,points,color,tag){m.push({points,color,tag});}
+ function prism(m,x,y,z,w,d,h,c,tag){const p=[v(x-w/2,y-d/2,z),v(x+w/2,y-d/2,z),v(x+w/2,y+d/2,z),v(x-w/2,y+d/2,z)],q=p.map(a=>[a[0],a[1],z+h]);face(m,q,c,tag);face(m,[...p].reverse(),c,tag);for(let i=0;i<4;i++){let j=(i+1)%4;face(m,[p[i],p[j],q[j],q[i]],c,tag)}}
+ function rings(m,rs,c,tag,n=10){
+  const ring=r=>Array.from({length:n},(_,i)=>v(r[0]+r[3]*Math.cos(i*2*PI/n),r[1]+r[4]*Math.sin(i*2*PI/n),r[2]));
+  const a=rs.map(ring);
+  face(m,[...a[0]].reverse(),c,tag);face(m,a.at(-1),c,tag);
+  for(let k=0;k<a.length-1;k++)for(let i=0;i<n;i++){let j=(i+1)%n;face(m,[a[k][i],a[k][j],a[k+1][j],a[k+1][i]],c,tag);}
+ }
+ function ell(m,x,y,z,rx,ry,rz,c,tag,n=10){
+  const r=[-PI/2,-PI/4,0,PI/4,PI/2].map(a=>[x,y,z+rz*Math.sin(a),Math.max(.004,rx*Math.cos(a)),Math.max(.004,ry*Math.cos(a))]);rings(m,r,c,tag,n);
+ }
+ function tube(m,a,b,r1,r2,c,tag,n=8){
+  const d=b.map((x,i)=>x-a[i]),len=Math.hypot(...d)||1,u=d.map(x=>x/len);
+  let ref=Math.abs(u[2])>.85?[0,1,0]:[0,0,1];let p=[u[1]*ref[2]-u[2]*ref[1],u[2]*ref[0]-u[0]*ref[2],u[0]*ref[1]-u[1]*ref[0]],l=Math.hypot(...p);p=p.map(x=>x/l);
+  const q=[u[1]*p[2]-u[2]*p[1],u[2]*p[0]-u[0]*p[2],u[0]*p[1]-u[1]*p[0]];
+  const ring=(o,r)=>Array.from({length:n},(_,i)=>o.map((x,j)=>x+r*(p[j]*Math.cos(i*2*PI/n)+q[j]*Math.sin(i*2*PI/n))));
+  const A=ring(a,r1),B=ring(b,r2);face(m,[...A].reverse(),c,tag);face(m,B,c,tag);for(let i=0;i<n;i++){let j=(i+1)%n;face(m,[A[i],A[j],B[j],B[i]],c,tag)}
+ }
+ function shield(m,x,y,z,c){tube(m,v(x,y-.025,z),v(x,y+.045,z),.185,.185,c,"shield",12);tube(m,v(x,y-.055,z),v(x,y-.025,z),.057,.06,light,"stone",8);}
+ function axe(m,x,y,z,scale=1){const p=(a,b,d)=>v(x+a*scale,y+b*scale,z+d*scale);tube(m,p(0,0,0),p(0,0,.68),.028*scale,.025*scale,dark,"stone");let a=p(0,0,.57),b=p(.20,0,.70),c=p(.28,0,.65),d=p(.25,0,.39),e=p(.08,0,.45);const front=[a,b,c,d,e].map(t=>[t[0],t[1]-.035*scale,t[2]]),back=front.map(t=>[t[0],t[1]+.07*scale,t[2]]);face(m,front,light,"stone");face(m,[...back].reverse(),light,"stone");for(let i=0;i<front.length;i++){let j=(i+1)%front.length;face(m,[front[i],front[j],back[j],back[i]],metal,"stone");}}
+ function base(m,side,mark=false){rings(m,[[0,0,0,.34,.34],[0,0,.055,.34,.34],[0,0,.1,.28,.28]],dark,"stone",12);if(mark)rings(m,[[0,0,.055,.343,.343],[0,0,.082,.343,.343]],team[side],"ownership",12)}
+ function human(kind,side,armed=false){
+  const m=mesh(),c=team[side],j=kind==="jarl",t=kind==="traitor",a=kind==="accomplice",h=j?1.09:.94;
+  base(m,side);for(const x of [-.11,.11]){prism(m,x,-.03,.095,.15,.23,.13,dark,"stone");tube(m,v(x,0,.19),v(x,0,.4),.072,.083,stone,"stone");}
+  rings(m,[[0,0,.32,.205,.135],[0,0,.42,.18,.12],[0,0,.68,.22,.13],[0,0,.76,.14,.105]],c,"shirt",8);
+  rings(m,[[0,0,.405,.184,.128],[0,0,.445,.187,.13]],dark,"stone",8);
+  prism(m,0,-.139,.413,.085,.025,.053,light,"stone");
+  tube(m,v(-.19,0,.68),v(-.27,-.015,.48),.075,.064,c,"shirt");
+  tube(m,v(.19,0,.68),v(.27,-.07,.52),.075,.065,c,"shirt");
+  tube(m,v(-.27,-.015,.48),v(-.28,-.11,.49),.062,.056,stone,"stone");
+  tube(m,v(.27,-.07,.52),v(.29,-.15,.58),.062,.056,stone,"stone");
+  ell(m,0,-.005,.83,.126,.112,.13,stone,"stone");
+  ell(m,0,-.11,.79,.088,.051,j?.115:.075,dark,"stone",8);
+  prism(m,0,-.123,.84,.042,.035,.075,light,"stone");
+  for(const x of [-.045,.045])prism(m,x,-.114,.866,.03,.021,.017,dark,"stone");
+  if(t){rings(m,[[0,0,.83,.15,.13],[0,.015,1.015,.128,.116],[0,.03,1.09,.025,.027]],c,"helmet",8);}
+  else{rings(m,[[0,0,.91,.151,.133],[0,0,.965,.137,.12],[0,0,1.035,.068,.063],[0,0,1.06,.02,.02]],c,"helmet",10);
+   if(j){rings(m,[[0,0,.94,.17,.145],[0,0,.988,.17,.145]],c,"helmet",10);for(let i=0;i<5;i++){const a=i*2*PI/5;prism(m,.143*Math.cos(a),.122*Math.sin(a),.985,.075,.069,.085,c,"helmet");}}
+   else{prism(m,0,-.126,.905,.036,.034,.105,c,"helmet");}
+  }
+  shield(m,-.25,-.155,.47,c);
+  if(armed||j)axe(m,.28,-.13,.37,.9);
+  else if(a){tube(m,v(.28,-.13,.48),v(.28,-.13,.99),.025,.018,stone,"stone");}
+  else if(t){tube(m,v(.28,-.14,.55),v(.28,-.14,.83),.035,.005,light,"stone");}
+  else{tube(m,v(.28,-.14,.46),v(.28,-.14,.93),.024,.016,dark,"stone");face(m,[v(.28,-.14,.93),v(.335,-.14,1.035),v(.28,-.14,1.16),v(.225,-.14,1.035)],light,"stone");}
+  if(j){for(const f of m)for(const p of f.points){/* ring points are shared, scale via transform at render instead */} }
+  return m;
+ }
+ function dragon(side){const m=mesh();base(m,side,true);
+  ell(m,0,.04,.32,.17,.26,.23,stone,"stone");tube(m,v(0,-.08,.42),v(0,-.24,.68),.126,.09,stone,"stone");ell(m,0,-.28,.72,.125,.19,.12,light,"stone");ell(m,0,-.42,.67,.10,.10,.07,dark,"stone");
+  for(const sign of [-1,1]){tube(m,v(sign*.07,-.2,.78),v(sign*.16,-.1,.98),.04,.002,light,"stone");tube(m,v(sign*.12,.02,.23),v(sign*.21,-.08,.1),.065,.047,dark,"stone");tube(m,v(sign*.13,.13,.29),v(sign*.24,.24,.1),.08,.05,dark,"stone");const root=v(sign*.10,.0,.45),top=v(sign*.38,.10,.86),tip=v(sign*.56,.23,.60),edge=v(sign*.31,.26,.40),end=v(sign*.18,.32,.35);face(m,[root,top,tip,edge,end],stone,"stone");face(m,[end,edge,tip,top,root],dark,"stone");tube(m,root,top,.035,.018,light,"stone");tube(m,top,tip,.023,.005,light,"stone");tube(m,root,edge,.026,.008,dark,"stone");}
+  const tail=[v(0,.19,.3),v(.08,.38,.22),v(.27,.44,.17),v(.37,.31,.14)];for(let i=0;i<tail.length-1;i++)tube(m,tail[i],tail[i+1],.075-i*.018,.053-i*.017,stone,"stone");for(let i=0;i<3;i++)tube(m,v(0,.0+i*.1,.5),v(0,.03+i*.1,.62),.045,.001,dark,"stone");
+  return m;
+ }
+ function ship(kind,side){const m=mesh(),long=kind==="longship",l=long?.89:.39,c=team[side];const a=[v(-l,0,.22),v(-l*.70,-.25,.25),v(l*.70,-.25,.25),v(l,0,.22),v(l*.70,.25,.25),v(-l*.70,.25,.25)],b=a.map(p=>v(p[0]*.78,p[1]*.55,.035));face(m,a,wood,"stone");face(m,[...b].reverse(),dark,"stone");for(let i=0;i<a.length;i++){let j=(i+1)%a.length;face(m,[b[i],b[j],a[j],a[i]],stone,"stone");}
+  prism(m,0,0,.24,l*1.35,.27,.055,dark,"stone");
+  for(const sign of [-1,1]){tube(m,v(sign*l,0,.21),v(sign*(l+.02),0,.46),.065,.025,light,"stone");for(let i=0;i<(long?3:1);i++){let x=long?(i-1)*.39:0;tube(m,v(x,sign*.23,.26),v(x,sign*.28,.26),.125,.125,c,"shield",10);tube(m,v(x,sign*.28,.26),v(x,sign*.31,.26),.038,.035,light,"stone",8);}}
+  tube(m,v(0,0,.27),v(0,0,.82),.028,.018,dark,"stone");tube(m,v(0,-.25,.72),v(0,.25,.72),.025,.02,light,"stone");
+  face(m,[v(0,-.23,.73),v(0,.23,.73),v(.035,.22,.42),v(.035,-.22,.42)],light,"stone");face(m,[v(.035,-.22,.42),v(.035,.22,.42),v(0,.23,.73),v(0,-.23,.73)],stone,"stone");return m;
+ }
+ function model(kind,side,armed=false){if(kind==="dragon")return dragon(side);if(kind==="longship"||kind==="kingship")return ship(kind,side);if(kind==="axe"){const m=mesh();base(m,side,true);axe(m,-.1,0,.1,1);return m;}return human(kind,side,armed);}
+ function transform(m,x,y,z,angle=0,scale=1){const c=Math.cos(angle),s=Math.sin(angle);return m.map(f=>({...f,points:f.points.map(p=>v(x+scale*(p[0]*c-p[1]*s),y+scale*(p[0]*s+p[1]*c),z+scale*p[2]))}));}
+ function projection(angle,pitch,scale,cx,cy){const c=Math.cos(angle),s=Math.sin(angle),sp=Math.sin(pitch),cp=Math.cos(pitch);return ([x,y,z])=>{x-=7.5;y-=7.5;const u=x*c-y*s,d=x*s+y*c;return [cx+u*scale,cy+(d*sp-z*cp)*scale,d*cp+z*sp];};}
+ function shade(color,points){const [a,b,c]=points, u=b.map((v,i)=>v-a[i]),v=c.map((v,i)=>v-a[i]),n=[u[1]*v[2]-u[2]*v[1],u[2]*v[0]-u[0]*v[2],u[0]*v[1]-u[1]*v[0]],l=Math.hypot(...n)||1,k=.67+.32*Math.abs((n[0]*-.36+n[1]*-.44+n[2]*.82)/l);const num=parseInt(color.slice(1),16);return "rgb("+[num>>16&255,num>>8&255,num&255].map(v=>Math.round(v*k)).join(",")+")";}
+ function hit(poly,x,y){let inside=false;for(let i=0,j=poly.length-1;i<poly.length;j=i++){const a=poly[i],b=poly[j];if((a[1]>y)!==(b[1]>y)&&x<(b[0]-a[0])*(y-a[1])/(b[1]-a[1])+a[0])inside=!inside;}return inside;}
+ return {model,transform,projection,shade,hit,prism,face,team,stone};
+})();
+if(typeof module!=='undefined')module.exports=globalThis.AxtSceneKit;
+if(typeof document!=='undefined'){(()=>{"use strict";
+const K=globalThis.AxtSceneKit, E=globalThis.AxtKlaue, canvas=document.getElementById("board3d"), board=document.getElementById("board"),ctx=canvas.getContext("2d");
+if(!ctx)return;
+let snapshot=null,angle=0,pitch=58*Math.PI/180,flat=false,picks=[],scheduled=false;
+const cache=new Map();
+function model(kind,side,armed){const key=kind+":"+side+":"+armed;if(!cache.has(key))cache.set(key,K.model(kind,side,armed));return cache.get(key);}
+function schedule(){if(scheduled)return;scheduled=true;requestAnimationFrame(()=>{scheduled=false;paint()});}
+function line(poly,fill,stroke,width=1){ctx.beginPath();poly.forEach((p,i)=>i?ctx.lineTo(p[0],p[1]):ctx.moveTo(p[0],p[1]));ctx.closePath();if(fill){ctx.fillStyle=fill;ctx.fill()}if(stroke){ctx.strokeStyle=stroke;ctx.lineWidth=width;ctx.stroke()}}
+function paint(){
+ if(!snapshot||flat||!canvas.clientWidth)return;const {s,selected,options}=snapshot;
+ const W=canvas.clientWidth,H=canvas.clientHeight;if(!W||!H)return;const ratio=Math.min(2,window.devicePixelRatio||1);canvas.width=Math.round(W*ratio);canvas.height=Math.round(H*ratio);ctx.setTransform(ratio,0,0,ratio,0,0);
+ const extent=15*(Math.abs(Math.cos(angle))+Math.abs(Math.sin(angle))),scale=Math.min((W-14)/extent,(H-36)/(extent*Math.sin(pitch)+1.55)),project=K.projection(angle,pitch,scale,W/2,H/2+scale*.22);
+ const bg=ctx.createRadialGradient(W/2,H/2,10,W/2,H/2,W*.7);bg.addColorStop(0,"#263d4c");bg.addColorStop(1,"#0a1422");ctx.fillStyle=bg;ctx.fillRect(0,0,W,H);
+ const faces=[],ground=[],models=[],landZ=.23;
+ const height=(x,y)=>E.land(x,y)?landZ:0;
+ const push=(list,fs,cell)=>{for(const f of fs){const p=f.points.map(project);list.push({...f,p,depth:p.reduce((n,a)=>n+a[2],0)/p.length,cell});}};
+ const frame=[];K.prism(frame,7.5,7.5,-.35,15.55,15.55,.32,"#6b4c32","frame");push(ground,frame,null);
+ for(let y=0;y<15;y++)for(let x=0;x<15;x++){
+  const z=height(x,y),land=E.land(x,y),m=[],color=land?((x+y)%2?"#a49d83":"#b3ab8f"):((x+y)%2?"#2d6171":"#346d7b");
+  if(land){K.prism(m,x+.5,y+.5,0,.996,.996,z,"#797a6b","terrain");}
+  const corners=[[x,y,z+.004],[x+1,y,z+.004],[x+1,y+1,z+.004],[x,y+1,z+.004]];
+  K.face(m,corners,color,"tile");push(ground,m,{x,y});
+ }
+ ground.sort((a,b)=>a.depth-b.depth);picks=[];
+ for(const f of ground){line(f.p,f.tag==="tile"?f.color:K.shade(f.color,f.points),f.tag==="tile"?"#142b3c70":null,.7);if(f.cell)picks.push(f);}
+ const marks=options.filter(a=>a.type!=="rotate");const showMarks=!document.body.classList.contains("hide-highlights");
+ for(let y=0;y<15;y++)for(let x=0;x<15;x++){
+  const z=height(x,y)+.014,q=E.at(s,x,y),isSelected=q&&q.id===selected,a=marks.find(o=>o.x===x&&o.y===y);
+  const poly=[[x+.06,y+.06,z],[x+.94,y+.06,z],[x+.94,y+.94,z],[x+.06,y+.94,z]].map(project);
+  if(isSelected||a&&showMarks)line(poly,isSelected?"#ffe68b44":"#f2ce5360",isSelected?"#ffe9a4":"#e6c46c",1.3);
+  if(a&&showMarks){const p=project([x+.5,y+.5,z+.02]);ctx.fillStyle=["axe","strike","betray","board"].includes(a.type)?"#f9a856":"#ffdf83";ctx.beginPath();ctx.ellipse(p[0],p[1],scale*.095,scale*.06,0,0,Math.PI*2);ctx.fill();}
+  if(!document.body.classList.contains("hide-coordinates")&&(x===0||y===0)){const p=project([x+.10,y+.18,z+.03]);ctx.font=Math.max(7,scale*.22)+"px system-ui";ctx.fillStyle="#edf3eeaa";ctx.fillText(x===0?String(y+1):String.fromCharCode(65+x),p[0],p[1]);}
+ }
+ for(const p of s.pieces){
+  if(p.boat)continue;const ship=E.isBoat(p),x=p.x+.5+(p.kind==="longship"&&!p.vertical?.5:0),y=p.y+.5+(p.kind==="longship"&&p.vertical?.5:0),z=height(p.x,p.y)+.015;
+  const rot=ship?(p.vertical?Math.PI/2:0):(p.side==="blue"?Math.PI:0);
+  const armed=s.axes.some(a=>a.carrier===p.id);const m=K.transform(model(p.kind,p.side,armed),x,y,z,rot,p.kind==="jarl"?1.09:1);
+  const shadow=project([x,y,z]);ctx.fillStyle="#0004";ctx.beginPath();ctx.ellipse(shadow[0]+scale*.055,shadow[1]+scale*.04,scale*(ship&&p.kind==="longship"?.72:.32),scale*.20,0,0,Math.PI*2);ctx.fill();
+  push(models,m,{x:p.x,y:p.y});
+ }
+ for(const a of s.axes)if(!a.carrier&&!E.at(s,a.x,a.y))push(models,K.transform(model("axe",a.side,false),a.x+.5,a.y+.5,height(a.x,a.y)+.015),{x:a.x,y:a.y});
+ models.sort((a,b)=>a.depth-b.depth);
+ for(const f of models){line(f.p,K.shade(f.color,f.points),"#17191b36",.35);picks.push(f);}
+ for(const p of s.pieces){if(!E.isBoat(p))continue;const n=s.pieces.filter(q=>q.boat===p.id).length;if(!n)continue;const a=project([p.x+.5,p.y+.5,.9]);ctx.fillStyle="#f2d89a";ctx.font="bold "+Math.max(10,scale*.33)+"px system-ui";ctx.fillText(String(n),a[0],a[1]);}
+ }
+ function toggle(){flat=!flat;canvas.hidden=flat;board.classList.toggle("flat-board-hidden",!flat);document.getElementById("viewMode").textContent=flat?"3D-Ansicht":"2D-Ansicht";schedule();}
+ board.classList.add("flat-board-hidden");canvas.hidden=false;
+ canvas.addEventListener("click",ev=>{const r=canvas.getBoundingClientRect(),x=ev.clientX-r.left,y=ev.clientY-r.top;for(let i=picks.length-1;i>=0;i--){const f=picks[i];if(f.cell&&K.hit(f.p,x,y)){const {x,y}=f.cell;board.children[y*15+x]?.click();return;}}});
+ document.getElementById("rotateLeft").onclick=()=>{angle-=Math.PI/2;schedule()};document.getElementById("rotateRight").onclick=()=>{angle+=Math.PI/2;schedule()};
+ document.getElementById("viewMode").onclick=toggle;
+ document.getElementById("tiltView").onclick=()=>{pitch=pitch>1.3?58*Math.PI/180:80*Math.PI/180;schedule()};
+ globalThis.AxtBoard3D={update(s,selected,options){snapshot={s,selected,options};schedule()},refresh:schedule};
+ if(typeof ResizeObserver!=="undefined")new ResizeObserver(schedule).observe(canvas);window.addEventListener("resize",schedule);
+})();}

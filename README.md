@@ -21,3 +21,6 @@ Die erste Test-APK wird ohne dauerhaften Schlüssel mit einem Debug-Schlüssel s
 
 ## Alpha 0.1.1
 Originaler Studio-Ladebildschirm aus Mafivera (Hintergrund, Schrift, Dauer 2400 ms; Spielname angepasst; keine Mafivera-Alterswarnung). Hauptmenü: Singleplayer und Multiplayer als klar markierte noch nicht verfügbare Modi, Private Partie mit lokalem Duell, funktionierende Einstellungen für Koordinaten und Zugmarkierungen, Credits. Android-Zurück-Taste und Hauptmenü-Schaltfläche führen aus dem Spiel ins Menü. Keine Änderung der Spielregeln.
+
+## Alpha 0.1.2
+Dreidimensionales Brett mit eigener offlinefähiger Canvas-Projektion aus 3D-Geometrie. Steinfiguren mit farbigen Helmen, Schilden und Hemden; neutrale Spezialfiguren weiß an diesen Stellen. Drachen und Äxte haben dezente Besitzringe, Schiffe farbige Schilde. Kamera um 90 Grad drehbar, Neigung umschaltbar, 2D-Ausweichansicht. Spiellogik und 15×15-Aufstellung unverändert. Modelle sind bewusst stilisiert; keine fotorealistischen Steintexturen. Gerätetest ausstehend.
