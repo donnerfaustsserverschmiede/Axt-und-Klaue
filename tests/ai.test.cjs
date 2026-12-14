@@ -1,0 +1,5 @@
+const test=require("node:test"),assert=require("node:assert/strict"),E=require("../public/engine.js"),AI=require("../public/ai.js");
+test("AI chooses only legal moves for all difficulties",()=>{const s=E.initial();for(const d of ["easy","normal","hard"]){const a=AI.choose(s,d,()=>0);assert.ok(AI.moves(s).some(m=>JSON.stringify(m)===JSON.stringify(a)));assert.doesNotThrow(()=>E.apply(s,a));}});
+test("AI takes an immediate axe victory",()=>{const s=E.initial();s.pieces=[{id:"blue-jarl",kind:"jarl",side:"blue",x:7,y:7},{id:"red-jarl",kind:"jarl",side:"red",x:7,y:8},{id:"blue-w0",kind:"warrior",side:"blue",x:6,y:8}];s.axes=[{id:"blue-axe",side:"blue",carrier:"blue-w0",x:null,y:null}];const a=AI.choose(s,"hard");assert.equal(a.type,"axe");assert.equal(E.apply(s,a).winner,"blue");});
+test("AI does not move after game ends",()=>{const s=E.initial();s.winner="red";assert.equal(AI.choose(s),null)});
+test("a sequence of AI moves remains valid",()=>{let s=E.initial();for(let i=0;i<12&&!s.winner;i++){const a=AI.choose(s,"easy",()=>0);assert.ok(a);s=E.apply(s,a)}assert.ok(s.number>1)});

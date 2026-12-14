@@ -62,6 +62,7 @@ public final class MainActivity extends Activity {
                     case "/hero-menu.webp": mime="image/webp"; break;
                     case "/progress.js":
                         mime="application/javascript"; break;
+                    case "/ai.js":
                     case "/engine.js":
                     case "/board3d.js":
                     case "/menu.js":

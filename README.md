@@ -33,3 +33,6 @@ Neuer Client mit lokalem Profil vor dem Menü, Matchauswahl, Profilstatistik, Sa
 
 ## Alpha 0.1.5 – Nordische Hochformat-Lobby
 Das vom Nutzer freigegebene Menübild wird als komprimierter Ausschnitt der beiden Wikinger am Spielbrett eingebunden (keine statischen, vorgerenderten Profiltexte oder Schaltflächen). Echte dynamische Profilwerte, sechs Menükacheln inkl. Clans, Freunde und Einstellungen im Kopfbereich; großer Match-Button am unteren Rand. Erst nach Match starten erscheinen Singleplayer, Multiplayer und Private Partie. Lokales Duell unter Private Partie. Online-Clans, Rangliste, Freunde, KI und Online-Partien sind noch nicht angeschlossen. Missionen zeigen lokale Meilensteine; Belohnungen die bestehenden kosmetischen Level-Freischaltungen. Das Spielregelwerk bleibt unverändert. APK-Veröffentlichung benötigt weiterhin dauerhaftes Signing.
+
+## Alpha 0.1.6
+Offline-Singleplayer gegen KI (leicht: Auswahl unter fünf bewerteten Zügen; normal/schwer: begrenzte Zweizug-Vorausschau), Spieler Blau, KI Rot. Getrennte gespeicherte Partien für KI und lokales Duell, gemeinsame EP und kosmetische Freischaltungen. Computerzüge pausieren außerhalb der Partie. Keine Änderung der Spielregeln und APK-Signierung. Online-Spielserver, Konten, Clans und Freunde stehen aus.
