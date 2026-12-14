@@ -114,7 +114,7 @@ globalThis.AxtSceneKit=(function sceneKit(){
   for(const x of [-.275,15.275])for(const y of [-.275,15.275])for(const h of [-.35,1.65])points.push(fit.project([x,y,h]));
   const spanX=Math.max(...points.map(p=>p[0]))-Math.min(...points.map(p=>p[0])),spanY=Math.max(...points.map(p=>p[1]))-Math.min(...points.map(p=>p[1]));
   const limitX=z===1?0:Math.max(0,(spanX*z-W)/2+7),limitY=z===1?0:Math.max(0,(spanY*z-H)/2+7);
-  const clamp=(n,m)=>Math.max(-m,Math.min(m,Number.isFinite(n)?n:0));
+  const clamp=(n,m)=>m===0?0:Math.max(-m,Math.min(m,Number.isFinite(n)?n:0));
   const x=clamp(panX,limitX),y=clamp(panY,limitY);
   return {scale:fit.scale*z,zoom:z,panX:x,panY:y,limitX,limitY,project(p){const a=fit.project(p);return [W/2+(a[0]-W/2)*z+x,H/2+(a[1]-H/2)*z+y,a[2]];}};
  }
