@@ -69,7 +69,33 @@ globalThis.AxtSceneKit=(function sceneKit(){
  function projection(angle,pitch,scale,cx,cy){const c=Math.cos(angle),s=Math.sin(angle),sp=Math.sin(pitch),cp=Math.cos(pitch);return ([x,y,z])=>{x-=7.5;y-=7.5;const u=x*c-y*s,d=x*s+y*c;return [cx+u*scale,cy+(d*sp-z*cp)*scale,d*cp+z*sp];};}
  function shade(color,points){const [a,b,c]=points, u=b.map((v,i)=>v-a[i]),v=c.map((v,i)=>v-a[i]),n=[u[1]*v[2]-u[2]*v[1],u[2]*v[0]-u[0]*v[2],u[0]*v[1]-u[1]*v[0]],l=Math.hypot(...n)||1,k=.67+.32*Math.abs((n[0]*-.36+n[1]*-.44+n[2]*.82)/l);const num=parseInt(color.slice(1),16);return "rgb("+[num>>16&255,num>>8&255,num&255].map(v=>Math.round(v*k)).join(",")+")";}
  function hit(poly,x,y){let inside=false;for(let i=0,j=poly.length-1;i<poly.length;j=i++){const a=poly[i],b=poly[j];if((a[1]>y)!==(b[1]>y)&&x<(b[0]-a[0])*(y-a[1])/(b[1]-a[1])+a[0])inside=!inside;}return inside;}
- return {model,transform,projection,shade,hit,prism,face,team,stone};
+ // The board base is a separate background layer, never depth-sorted with tiles.
+ function boardLayers(land,project){
+  const frame=[],ground=[],landZ=.23;
+  prism(frame,7.5,7.5,-.35,15.55,15.55,.32,"#44413b","frame");
+  function projected(f,cell=null){const p=f.points.map(project);return {...f,p,cell,depth:p.reduce((n,a)=>n+a[2],0)/p.length}}
+  for(let y=0;y<15;y++)for(let x=0;x<15;x++){
+   const isLand=land(x,y),z=isLand?landZ:0,cell={x,y};
+   const color=isLand?((x+y)%2?"#a49d83":"#b3ab8f"):((x+y)%2?"#2d6171":"#346d7b");
+   if(isLand){
+    const edges=[{dx:0,dy:-1,a:[x,y],b:[x+1,y]},{dx:1,dy:0,a:[x+1,y],b:[x+1,y+1]},{dx:0,dy:1,a:[x+1,y+1],b:[x,y+1]},{dx:-1,dy:0,a:[x,y+1],b:[x,y]}];
+    for(const e of edges)if(!land(x+e.dx,y+e.dy)){
+     const points=[[...e.a,0],[...e.b,0],[...e.b,z],[...e.a,z]];
+     ground.push(projected({points,color:"#777b77",tag:"terrain"},cell));
+    }
+   }
+   ground.push(projected({points:[[x,y,z+.004],[x+1,y,z+.004],[x+1,y+1,z+.004],[x,y+1,z+.004]],color,tag:"tile"},cell));
+  }
+  return {frame:frame.map(f=>projected(f)).sort((a,b)=>a.depth-b.depth),ground:ground.sort((a,b)=>a.depth-b.depth)};
+ }
+ function fitProjection(angle,pitch,W,H){
+  const unit=projection(angle,pitch,1,0,0),bounds=[];
+  for(const x of [-.275,15.275])for(const y of [-.275,15.275])for(const z of [-.35,1.65])bounds.push(unit([x,y,z]));
+  const minX=Math.min(...bounds.map(p=>p[0])),maxX=Math.max(...bounds.map(p=>p[0])),minY=Math.min(...bounds.map(p=>p[1])),maxY=Math.max(...bounds.map(p=>p[1]));
+  const scale=Math.max(.1,Math.min((W-14)/(maxX-minX),(H-14)/(maxY-minY)));
+  return {scale,project:projection(angle,pitch,scale,W/2-(minX+maxX)*scale/2,H/2-(minY+maxY)*scale/2)};
+ }
+ return {model,transform,projection,shade,hit,prism,face,team,stone,boardLayers,fitProjection};
 })();
 if(typeof module!=='undefined')module.exports=globalThis.AxtSceneKit;
 if(typeof document!=='undefined'){(()=>{"use strict";
@@ -83,20 +109,16 @@ function line(poly,fill,stroke,width=1){ctx.beginPath();poly.forEach((p,i)=>i?ct
 function paint(){
  if(!snapshot||flat||!canvas.clientWidth)return;const {s,selected,options}=snapshot;
  const W=canvas.clientWidth,H=canvas.clientHeight;if(!W||!H)return;const ratio=Math.min(2,window.devicePixelRatio||1);canvas.width=Math.round(W*ratio);canvas.height=Math.round(H*ratio);ctx.setTransform(ratio,0,0,ratio,0,0);
- const extent=15*(Math.abs(Math.cos(angle))+Math.abs(Math.sin(angle))),scale=Math.min((W-14)/extent,(H-36)/(extent*Math.sin(pitch)+1.55)),project=K.projection(angle,pitch,scale,W/2,H/2+scale*.22);
+ const {scale,project}=K.fitProjection(angle,pitch,W,H);
  const bg=ctx.createRadialGradient(W/2,H/2,10,W/2,H/2,W*.7);bg.addColorStop(0,"#263d4c");bg.addColorStop(1,"#0a1422");ctx.fillStyle=bg;ctx.fillRect(0,0,W,H);
- const faces=[],ground=[],models=[],landZ=.23;
+ const models=[],landZ=.23;
  const height=(x,y)=>E.land(x,y)?landZ:0;
  const push=(list,fs,cell)=>{for(const f of fs){const p=f.points.map(project);list.push({...f,p,depth:p.reduce((n,a)=>n+a[2],0)/p.length,cell});}};
- const frame=[];K.prism(frame,7.5,7.5,-.35,15.55,15.55,.32,"#6b4c32","frame");push(ground,frame,null);
- for(let y=0;y<15;y++)for(let x=0;x<15;x++){
-  const z=height(x,y),land=E.land(x,y),m=[],color=land?((x+y)%2?"#a49d83":"#b3ab8f"):((x+y)%2?"#2d6171":"#346d7b");
-  if(land){K.prism(m,x+.5,y+.5,0,.996,.996,z,"#797a6b","terrain");}
-  const corners=[[x,y,z+.004],[x+1,y,z+.004],[x+1,y+1,z+.004],[x,y+1,z+.004]];
-  K.face(m,corners,color,"tile");push(ground,m,{x,y});
- }
- ground.sort((a,b)=>a.depth-b.depth);picks=[];
- for(const f of ground){line(f.p,f.tag==="tile"?f.color:K.shade(f.color,f.points),f.tag==="tile"?"#142b3c70":null,.7);if(f.cell)picks.push(f);}
+ const {frame,ground}=K.boardLayers(E.land,project);
+ picks=[];
+ // Paint the entire base first. Its large top face must never cover playable cells.
+ for(const f of frame)line(f.p,K.shade(f.color,f.points),null);
+ for(const f of ground){line(f.p,f.tag==="tile"?f.color:K.shade(f.color,f.points),f.tag==="tile"?"#142b3c70":null,.7);picks.push(f);}
  const marks=options.filter(a=>a.type!=="rotate");const showMarks=!document.body.classList.contains("hide-highlights");
  for(let y=0;y<15;y++)for(let x=0;x<15;x++){
   const z=height(x,y)+.014,q=E.at(s,x,y),isSelected=q&&q.id===selected,a=marks.find(o=>o.x===x&&o.y===y);
