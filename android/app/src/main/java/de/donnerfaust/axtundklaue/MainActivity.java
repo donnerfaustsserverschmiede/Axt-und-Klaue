@@ -59,6 +59,7 @@ public final class MainActivity extends Activity {
                     case "/index.html": mime="text/html"; break;
                     case "/style.css": mime="text/css"; break;
                     case "/engine.js":
+                    case "/menu.js":
                     case "/app.js": mime="application/javascript"; break;
                     default: return missing();
                 }
@@ -77,8 +78,12 @@ public final class MainActivity extends Activity {
         return new WebResourceResponse("text/plain","UTF-8",404,"Not Found",Collections.emptyMap(),new ByteArrayInputStream(new byte[0]));
     }
     @Override public void onBackPressed() {
-        new AlertDialog.Builder(this).setTitle("Axt & Klaue").setMessage("Spiel verlassen? Der letzte Spielzug bleibt lokal gespeichert.")
-            .setNegativeButton("Weiterspielen",null).setPositiveButton("Verlassen",(dialog,which)->finish()).show();
+        if (web == null) { finish(); return; }
+        web.evaluateJavascript("typeof AxtMenuBack === 'function' && AxtMenuBack()", result -> {
+            if ("true".equals(result)) return;
+            new AlertDialog.Builder(this).setTitle("Axt & Klaue").setMessage("Spiel verlassen? Der letzte Spielzug bleibt lokal gespeichert.")
+                .setNegativeButton("Weiterspielen",null).setPositiveButton("Verlassen",(dialog,which)->finish()).show();
+        });
     }
     @Override protected void onPause() { super.onPause(); if(web!=null)web.onPause(); }
     @Override protected void onResume() { super.onResume(); if(web!=null)web.onResume(); }

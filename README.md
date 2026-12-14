@@ -18,3 +18,6 @@ Eigenständiges nordisches Strategiespiel von Donnerfaust Interactive. Lokal spi
 Eigenständige Android-App mit Paketkennung `de.donnerfaust.axtundklaue`, lokal eingebettetem Spiel und eigenem Launcher-Symbol. Android 6.0 oder neuer. Keine Internetberechtigung in dieser Alpha. Build über GitHub Actions (Android APK), APK als Artifact und nach erfolgreichem Main-Build als Vorabrelease. Lokal: JDK 17, Android SDK 35, Gradle 8.9, `gradle -p android :app:assembleDebug`.
 
 Die erste Test-APK wird ohne dauerhaften Schlüssel mit einem Debug-Schlüssel signiert. Vor regulären Updates muss ein eigener dauerhaft gesicherter Signaturschlüssel über GitHub-Secrets eingerichtet werden (AXT_KEYSTORE_BASE64, AXT_SIGNING_PASSWORD, AXT_SIGNING_ALIAS, AXT_SIGNING_KEY_PASSWORD). Debug- und Release-Signaturen sind nicht austauschbar. Cloudflare D1 ist noch nicht aktiv; Online-Spiele folgen separat.
+
+## Alpha 0.1.1
+Originaler Studio-Ladebildschirm aus Mafivera (Hintergrund, Schrift, Dauer 2400 ms; Spielname angepasst; keine Mafivera-Alterswarnung). Hauptmenü: Singleplayer und Multiplayer als klar markierte noch nicht verfügbare Modi, Private Partie mit lokalem Duell, funktionierende Einstellungen für Koordinaten und Zugmarkierungen, Credits. Android-Zurück-Taste und Hauptmenü-Schaltfläche führen aus dem Spiel ins Menü. Keine Änderung der Spielregeln.

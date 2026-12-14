@@ -62,7 +62,7 @@ jobs:
           APKSIGNER="$(find "$SDK/build-tools" -type f -name apksigner | sort -V | tail -1)"
           "$APKSIGNER" verify --verbose --print-certs dist/Axt-und-Klaue.apk
           unzip -Z1 dist/Axt-und-Klaue.apk > dist/apk-contents.txt
-          for asset in index.html style.css engine.js app.js; do
+          for asset in index.html style.css engine.js app.js menu.js; do
             grep -Fx "assets/$asset" dist/apk-contents.txt
           done
           (cd dist && sha256sum Axt-und-Klaue.apk > SHA256SUMS.txt)
@@ -79,4 +79,4 @@ jobs:
         run: |
           set -euo pipefail
           TAG="android-alpha-0.1.${GITHUB_RUN_NUMBER}-${GITHUB_RUN_ATTEMPT}"
-          gh release create "$TAG" dist/Axt-und-Klaue.apk dist/SHA256SUMS.txt dist/signing.txt --target "$GITHUB_SHA" --prerelease --title "Axt & Klaue – Android Alpha 0.1 (Build ${GITHUB_RUN_NUMBER})" --notes "Lokales Zwei-Spieler-Duell. Android-Testversion. Signatur: $(cat dist/signing.txt). Ohne dauerhaftes Signaturschlüsselpaar kann bei späteren Builds eine Neuinstallation nötig sein. Cloudflare-Online-Modus noch nicht aktiv."
+          gh release create "$TAG" dist/Axt-und-Klaue.apk dist/SHA256SUMS.txt dist/signing.txt --target "$GITHUB_SHA" --prerelease --title "Axt & Klaue – Android Alpha 0.1 (Build ${GITHUB_RUN_NUMBER})" --notes "Donnerfaust-Interactive-Startbildschirm, Hauptmenü, Einstellungen und lokales Zwei-Spieler-Duell. Android-Testversion. Signatur: $(cat dist/signing.txt). Ohne dauerhaftes Signaturschlüsselpaar kann bei späteren Builds eine Neuinstallation nötig sein. Cloudflare-Online-Modus noch nicht aktiv."
