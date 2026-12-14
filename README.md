@@ -47,3 +47,6 @@ Der Brettsockel wird vor sämtlichen Spielfeldern gezeichnet und nicht mehr geme
 
 ## Alpha 0.1.9 – 3D-Kamera und Modelle
 Zwei Ansichtsschalter (3D, 2D); Plus/Minus im 3D-Brett, 100–400 % Zoom, Verschieben per Ziehen im Zoom. Pinch im vergrößerten Brett, Ctrl/Mausrad auf Desktop. Ein Drag führt keinen Spielzug aus. Bei ausgewählter Figur zoomt Plus auf ihre Position. Massivere Steinmodelle mit Reliefs, Schildrand und Nieten; Drachenschwingen, Speerspitzen und Schiffssegel haben Dicke. Passagiere werden als kleine räumliche Figuren an Bord angezeigt; freie Äxte auch auf besetzten Feldern. Software-3D-Projektion auf Canvas, keine WebGL- oder Fotorealismus-Zusage. Native Revision und Regeln unverändert. Gerätetest ausstehend.
+
+## Alpha 0.1.10
+Entladen in 2D und 3D: eigenes Schiff mindestens 450 ms halten und loslassen, Figur im Besatzungsdialog wählen, markiertes angrenzendes freies Landfeld antippen. Kein Landplatz: Figur nicht auswählbar. Kurzes Antippen des Schiffs erlaubt weiterhin Schiffsbewegung und Zugang zur Besatzung. Ziehen löst keinen Zug aus. Zoom unter dem Brett statt über Feldern; Pinch auch bei 100 %. Verbesserte Steinmodelle mit gerundeten Formen, Gewandfalten, Umhängen, Schiffsschnitzereien und Drachendetails. Weiterhin stilisierte Polygonmodelle. Keine Änderung der Spielregeln oder nativen Basisrevision.

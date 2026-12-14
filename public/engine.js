@@ -114,7 +114,7 @@ globalThis.AxtKlaue=(function engine(){
   else{
    p.x=a.x;p.y=a.y;delete p.boat;
    if(!isBoat(p)){pickup(s,p,notes);capture(s,p,notes);}
-   if(a.type==="sail")notes.push("Schiff bewegt");
+   if(a.type==="sail")notes.push("Schiff bewegt");if(a.type==="disembark")notes.push("An Land gegangen");
   }
   s.log.push(`${s.number}. ${color(side)} · ${names[p.kind]} ${a.type==="betray"?"– Verrat":String.fromCharCode(65+a.x)+(a.y+1)}${notes.length?" · "+notes.join("; "):""}`);
   s.lastEnemy=a.type==="betray"?null:p.id;s.number++;s.turn=other(side);

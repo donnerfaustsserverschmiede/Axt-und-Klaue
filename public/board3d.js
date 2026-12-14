@@ -13,7 +13,7 @@ globalThis.AxtSceneKit=(function sceneKit(){
   for(let k=0;k<a.length-1;k++)for(let i=0;i<n;i++){let j=(i+1)%n;face(m,[a[k][i],a[k][j],a[k+1][j],a[k+1][i]],c,tag);}
  }
  function ell(m,x,y,z,rx,ry,rz,c,tag,n=10){
-  const r=[-PI/2,-PI/4,0,PI/4,PI/2].map(a=>[x,y,z+rz*Math.sin(a),Math.max(.004,rx*Math.cos(a)),Math.max(.004,ry*Math.cos(a))]);rings(m,r,c,tag,n);
+  const r=Array.from({length:7},(_,i)=>-PI/2+i*PI/6).map(a=>[x,y,z+rz*Math.sin(a),Math.max(.004,rx*Math.cos(a)),Math.max(.004,ry*Math.cos(a))]);rings(m,r,c,tag,n);
  }
  function tube(m,a,b,r1,r2,c,tag,n=8){
   const d=b.map((x,i)=>x-a[i]),len=Math.hypot(...d)||1,u=d.map(x=>x/len);
@@ -38,8 +38,10 @@ globalThis.AxtSceneKit=(function sceneKit(){
  function base(m,side,mark=false){rings(m,[[0,0,0,.34,.34],[0,0,.055,.34,.34],[0,0,.1,.28,.28]],dark,"stone",12);if(mark)rings(m,[[0,0,.055,.343,.343],[0,0,.082,.343,.343]],team[side],"ownership",12)}
  function human(kind,side,armed=false){
   const m=mesh(),c=team[side],j=kind==="jarl",t=kind==="traitor",a=kind==="accomplice",h=j?1.09:.94;
-  base(m,side);for(const x of [-.11,.11]){prism(m,x,-.03,.095,.15,.23,.13,dark,"stone");tube(m,v(x,0,.19),v(x,0,.4),.072,.083,stone,"stone");}
-  rings(m,[[0,0,.32,.205,.135],[0,0,.42,.18,.12],[0,0,.68,.22,.13],[0,0,.76,.14,.105]],c,"shirt",8);
+  base(m,side);for(const x of [-.11,.11]){ell(m,x,-.048,.16,.081,.145,.065,dark,"stone",12);rings(m,[[x,0,.19,.075,.08],[x,0,.28,.066,.071],[x,.012,.39,.083,.086]],stone,"stone",12);tube(m,v(x,-.067,.21),v(x,-.067,.30),.009,.009,light,"stone",5);}
+  rings(m,[[0,0,.32,.205,.135],[0,0,.39,.198,.132],[0,0,.46,.165,.12],[0,0,.56,.185,.135],[0,0,.66,.22,.14],[0,0,.72,.19,.115],[0,0,.76,.11,.095]],c,"shirt",14);
+  for(const x of [-.13,-.065,.065,.13])tube(m,v(x,-.111,.342),v(x*.85,-.125,.405),.012,.006,c,"shirt",5);
+  if(j||t){const cloak=[[0,.12,.735],[.16,.13,.69],[.205,.18,.47],[.23,.20,.29],[0,.25,.32],[-.23,.20,.29],[-.205,.18,.47],[-.16,.13,.69]];slab(m,cloak,[0,.025,0],stone,"stone");for(const x of [-.13,0,.13])tube(m,v(x*.8,.16,.66),v(x*1.35,.235,.33),.018,.009,light,"stone",6);}
   rings(m,[[0,0,.405,.184,.128],[0,0,.445,.187,.13]],dark,"stone",8);
   prism(m,0,-.139,.413,.085,.025,.053,light,"stone");
   for(const z of [.48,.54,.60])for(const x of [-.072,.072])prism(m,x,-.125,z,.018,.021,.043,c,"shirt");
@@ -47,7 +49,8 @@ globalThis.AxtSceneKit=(function sceneKit(){
   tube(m,v(.19,0,.68),v(.27,-.07,.52),.075,.065,c,"shirt");
   tube(m,v(-.27,-.015,.48),v(-.28,-.11,.49),.062,.056,stone,"stone");
   tube(m,v(.27,-.07,.52),v(.29,-.15,.58),.062,.056,stone,"stone");
-  ell(m,0,-.005,.83,.126,.112,.13,stone,"stone");
+  ell(m,0,-.005,.83,.116,.107,.14,stone,"stone",14);
+  ell(m,0,-.095,.805,.081,.042,.058,stone,"stone",10);for(const x of [-.09,.09])ell(m,x,-.003,.83,.035,.025,.048,stone,"stone",8);
   ell(m,0,-.11,.79,.088,.051,j?.115:.075,dark,"stone",8);
   prism(m,0,-.123,.84,.042,.035,.075,light,"stone");
   for(const x of [-.045,.045]){prism(m,x,-.114,.866,.03,.021,.017,dark,"stone");prism(m,x,-.12,.885,.046,.023,.013,light,"stone");}
@@ -57,9 +60,10 @@ globalThis.AxtSceneKit=(function sceneKit(){
    if(j){rings(m,[[0,0,.94,.17,.145],[0,0,.988,.17,.145]],c,"helmet",10);for(let i=0;i<5;i++){const a=i*2*PI/5;prism(m,.143*Math.cos(a),.122*Math.sin(a),.985,.075,.069,.085,c,"helmet");}}
    else{prism(m,0,-.126,.905,.036,.034,.105,c,"helmet");}
   }
-  shield(m,-.25,-.155,.47,c);
+  if(!t)shield(m,-.25,-.155,.47,c);else{ell(m,-.28,-.12,.49,.05,.05,.065,stone,"stone",10);}
+  if(!t){rings(m,[[0,0,.904,.154,.135],[0,0,.92,.156,.136]],light,"stone",14);for(const x of [-.112,.112])tube(m,v(x,-.055,.905),v(x,-.06,.841),.026,.018,stone,"stone",8);}
   if(armed||j)axe(m,.28,-.13,.37,.9);
-  else if(a){tube(m,v(.28,-.13,.48),v(.28,-.13,.99),.025,.018,stone,"stone");}
+  else if(a){tube(m,v(.28,-.13,.48),v(.28,-.13,.99),.025,.018,stone,"stone");ell(m,.28,-.13,.985,.055,.05,.07,light,"stone",10);slab(m,[v(.21,-.15,.85),v(.35,-.15,.85),v(.35,-.15,.89),v(.21,-.15,.89)],[0,.03,0],dark,"stone");}
   else if(t){tube(m,v(.28,-.14,.55),v(.28,-.14,.83),.035,.005,light,"stone");}
   else{tube(m,v(.28,-.14,.46),v(.28,-.14,.93),.024,.016,dark,"stone");slab(m,[v(.28,-.158,.93),v(.335,-.158,1.035),v(.28,-.158,1.16),v(.225,-.158,1.035)],[0,.036,0],light,"stone");}
   if(j){for(const x of [-.095,.095])tube(m,v(x,.07,.72),v(x*.9,.12,.43),.031,.025,dark,"stone",6);}
@@ -68,11 +72,13 @@ globalThis.AxtSceneKit=(function sceneKit(){
  function dragon(side){const m=mesh();base(m,side,true);
   ell(m,0,.04,.32,.17,.26,.23,stone,"stone");tube(m,v(0,-.08,.42),v(0,-.24,.68),.126,.09,stone,"stone");ell(m,0,-.28,.72,.125,.19,.12,light,"stone");ell(m,0,-.42,.67,.10,.10,.07,dark,"stone");
   for(const sign of [-1,1]){tube(m,v(sign*.07,-.2,.78),v(sign*.16,-.1,.98),.04,.002,light,"stone");tube(m,v(sign*.12,.02,.23),v(sign*.21,-.08,.1),.065,.047,dark,"stone");tube(m,v(sign*.13,.13,.29),v(sign*.24,.24,.1),.08,.05,dark,"stone");const root=v(sign*.10,.0,.45),top=v(sign*.38,.10,.86),tip=v(sign*.56,.23,.60),edge=v(sign*.31,.26,.40),end=v(sign*.18,.32,.35);slab(m,[root,top,tip,edge,end],[0,.032,-.012],stone,"stone");tube(m,root,top,.035,.018,light,"stone");tube(m,top,tip,.023,.005,light,"stone");tube(m,root,edge,.026,.008,dark,"stone");}
+  for(const sign of [-1,1]){ell(m,sign*.096,-.32,.757,.029,.037,.023,dark,"stone",8);for(let i=0;i<3;i++){const x=sign*(.09+i*.013);tube(m,v(x,-.42+i*.028,.64),v(x,-.42+i*.028,.59),.014,.002,light,"stone",5);}}
   const tail=[v(0,.19,.3),v(.08,.38,.22),v(.27,.44,.17),v(.37,.31,.14)];for(let i=0;i<tail.length-1;i++)tube(m,tail[i],tail[i+1],.075-i*.018,.053-i*.017,stone,"stone");for(let i=0;i<3;i++)tube(m,v(0,.0+i*.1,.5),v(0,.03+i*.1,.62),.045,.001,dark,"stone");
   return m;
  }
  function ship(kind,side){const m=mesh(),long=kind==="longship",l=long?.89:.39,c=team[side];const a=[v(-l,0,.22),v(-l*.70,-.25,.25),v(l*.70,-.25,.25),v(l,0,.22),v(l*.70,.25,.25),v(-l*.70,.25,.25)],b=a.map(p=>v(p[0]*.78,p[1]*.55,.035));face(m,a,wood,"stone");face(m,[...b].reverse(),dark,"stone");for(let i=0;i<a.length;i++){let j=(i+1)%a.length;face(m,[b[i],b[j],a[j],a[i]],stone,"stone");}
   prism(m,0,0,.24,l*1.35,.27,.055,dark,"stone");
+  for(const sign of [-1,1]){for(const z of [.10,.16,.21]){tube(m,v(-l*.67,sign*.19,z),v(l*.67,sign*.19,z),.009,.009,dark,"stone",6);}tube(m,v(sign*l*.88,0,.28),v(sign*l,0,.48),.045,.038,stone,"stone",10);ell(m,sign*l,0,.49,.065,.046,.048,stone,"stone",10);tube(m,v(sign*l,0,.49),v(sign*(l+.07),0,.51),.031,.02,light,"stone",8);}
   for(const sign of [-1,1]){tube(m,v(sign*l,0,.21),v(sign*(l+.02),0,.46),.065,.025,light,"stone");for(let i=0;i<(long?3:1);i++){let x=long?(i-1)*.39:0;tube(m,v(x,sign*.23,.26),v(x,sign*.28,.26),.125,.125,c,"shield",10);tube(m,v(x,sign*.28,.26),v(x,sign*.31,.26),.038,.035,light,"stone",8);}}
   tube(m,v(0,0,.27),v(0,0,.82),.028,.018,dark,"stone");tube(m,v(0,-.25,.72),v(0,.25,.72),.025,.02,light,"stone");
   slab(m,[v(0,-.23,.73),v(0,.23,.73),v(.035,.22,.42),v(.035,-.22,.42)],[.028,0,0],light,"stone");return m;
@@ -80,7 +86,7 @@ globalThis.AxtSceneKit=(function sceneKit(){
  function model(kind,side,armed=false){if(kind==="dragon")return dragon(side);if(kind==="longship"||kind==="kingship")return ship(kind,side);if(kind==="axe"){const m=mesh();base(m,side,true);axe(m,-.1,0,.1,1);return m;}return human(kind,side,armed);}
  function transform(m,x,y,z,angle=0,scale=1){const c=Math.cos(angle),s=Math.sin(angle);return m.map(f=>({...f,points:f.points.map(p=>v(x+scale*(p[0]*c-p[1]*s),y+scale*(p[0]*s+p[1]*c),z+scale*p[2]))}));}
  function projection(angle,pitch,scale,cx,cy){const c=Math.cos(angle),s=Math.sin(angle),sp=Math.sin(pitch),cp=Math.cos(pitch);return ([x,y,z])=>{x-=7.5;y-=7.5;const u=x*c-y*s,d=x*s+y*c;return [cx+u*scale,cy+(d*sp-z*cp)*scale,d*cp+z*sp];};}
- function shade(color,points){const [a,b,c]=points, u=b.map((v,i)=>v-a[i]),v=c.map((v,i)=>v-a[i]),n=[u[1]*v[2]-u[2]*v[1],u[2]*v[0]-u[0]*v[2],u[0]*v[1]-u[1]*v[0]],l=Math.hypot(...n)||1,k=.67+.32*Math.abs((n[0]*-.36+n[1]*-.44+n[2]*.82)/l);const num=parseInt(color.slice(1),16);return "rgb("+[num>>16&255,num>>8&255,num&255].map(v=>Math.round(v*k)).join(",")+")";}
+ function shade(color,points){const [a,b,c]=points, u=b.map((v,i)=>v-a[i]),v=c.map((v,i)=>v-a[i]),n=[u[1]*v[2]-u[2]*v[1],u[2]*v[0]-u[0]*v[2],u[0]*v[1]-u[1]*v[0]],l=Math.hypot(...n)||1,k=.58+.42*Math.abs((n[0]*-.36+n[1]*-.44+n[2]*.82)/l);const num=parseInt(color.slice(1),16);return "rgb("+[num>>16&255,num>>8&255,num&255].map(v=>Math.round(v*k)).join(",")+")";}
  function hit(poly,x,y){let inside=false;for(let i=0,j=poly.length-1;i<poly.length;j=i++){const a=poly[i],b=poly[j];if((a[1]>y)!==(b[1]>y)&&x<(b[0]-a[0])*(y-a[1])/(b[1]-a[1])+a[0])inside=!inside;}return inside;}
  // The board base is a separate background layer, never depth-sorted with tiles.
  function boardLayers(land,project){
@@ -153,7 +159,7 @@ function paint(){
  for(const f of ground){line(f.p,f.tag==="tile"?f.color:K.shade(f.color,f.points),f.tag==="tile"?"#142b3c70":null,.7);picks.push(f);}
  const marks=options.filter(a=>a.type!=="rotate");const showMarks=!document.body.classList.contains("hide-highlights");
  for(let y=0;y<15;y++)for(let x=0;x<15;x++){
-  const z=height(x,y)+.014,q=E.at(s,x,y),isSelected=q&&q.id===selected,a=marks.find(o=>o.x===x&&o.y===y);
+  const z=height(x,y)+.014,q=E.at(s,x,y),isSelected=q&&q.id===selected,a=marks.find(o=>o.x===x&&o.y===y||o.type==="board"&&q?.id===o.target);
   const poly=[[x+.06,y+.06,z],[x+.94,y+.06,z],[x+.94,y+.94,z],[x+.06,y+.94,z]].map(project);
   if(isSelected||a&&showMarks)line(poly,isSelected?"#ffe68b44":"#f2ce5360",isSelected?"#ffe9a4":"#e6c46c",1.3);
   if(a&&showMarks){const p=project([x+.5,y+.5,z+.02]);ctx.fillStyle=["axe","strike","betray","board"].includes(a.type)?"#f9a856":"#ffdf83";ctx.beginPath();ctx.ellipse(p[0],p[1],scale*.095,scale*.06,0,0,Math.PI*2);ctx.fill();}
@@ -170,7 +176,7 @@ function paint(){
  }
  for(const a of s.axes)if(!a.carrier){const occupied=E.at(s,a.x,a.y);push(models,K.transform(model("axe",a.side,false),a.x+.5+(occupied?.28:0),a.y+.5+(occupied?.24:0),height(a.x,a.y)+.015,0,occupied?.5:1),{x:a.x,y:a.y});}
  models.sort((a,b)=>a.depth-b.depth);
- for(const f of models){line(f.p,K.shade(f.color,f.points),"#17191b36",.35);picks.push(f);}
+ for(const f of models){line(f.p,K.shade(f.color,f.points),null);picks.push(f);}
  for(const p of s.pieces){if(!E.isBoat(p))continue;const n=s.pieces.filter(q=>q.boat===p.id).length;if(!n)continue;const a=project([p.x+.5,p.y+.5,.9]);ctx.fillStyle="#f2d89a";ctx.font="bold "+Math.max(10,scale*.33)+"px system-ui";ctx.fillText(String(n),a[0],a[1]);}
  }
  function controls(){
@@ -202,12 +208,16 @@ function paint(){
   setZoom(next);
  }
  function point(ev){const r=canvas.getBoundingClientRect();return {x:ev.clientX-r.left-canvas.clientLeft,y:ev.clientY-r.top-canvas.clientTop};}
- function pick(p){if(scheduled)return;for(let i=picks.length-1;i>=0;i--){const f=picks[i];if(f.cell&&K.hit(f.p,p.x,p.y)){const {x,y}=f.cell;board.children[y*15+x]?.click();return;}}}
+ function pick(p,long=false){if(scheduled)paint();
+  // When disembarking, a model overhanging a shore must not intercept a legal land target.
+  if(!long&&snapshot?.options.some(a=>a.type==="disembark")){const f=picks.findLast(f=>f.tag==="tile"&&f.cell&&K.hit(f.p,p.x,p.y)&&snapshot.options.some(a=>a.type==="disembark"&&a.x===f.cell.x&&a.y===f.cell.y));if(f){board.children[f.cell.y*15+f.cell.x]?.click();return;}}
+  for(let i=picks.length-1;i>=0;i--){const f=picks[i];if(f.cell&&K.hit(f.p,p.x,p.y)){const {x,y}=f.cell;if(long)globalThis.AxtLocalGame?.openShip(x,y);else board.children[y*15+x]?.click();return;}}
+ }
  function pair(){const [a,b]=[...pointers.values()];return {x:(a.x+b.x)/2,y:(a.y+b.y)/2,d:Math.max(1,Math.hypot(a.x-b.x,a.y-b.y))};}
  canvas.addEventListener("pointerdown",ev=>{
   if(flat||ev.button!==0&&ev.pointerType==="mouse")return;
   const p=point(ev);pointers.set(ev.pointerId,p);try{canvas.setPointerCapture(ev.pointerId)}catch{}
-  if(pointers.size===1){drag={id:ev.pointerId,start:p,last:p,moved:false};gesture=null;}
+  if(pointers.size===1){drag={id:ev.pointerId,start:p,last:p,moved:false,time:performance.now()};gesture=null;}
   else if(pointers.size===2){gesture=pair();drag=null;}
  });
  canvas.addEventListener("pointermove",ev=>{
@@ -218,7 +228,8 @@ function paint(){
   if(drag.moved&&zoom>1){panX+=p.x-drag.last.x;panY+=p.y-drag.last.y;clampPan();schedule();}
   drag.last=p;
  });
- function finishPointer(ev,cancelled=false){if(!pointers.has(ev.pointerId))return;const p=point(ev),wasSingle=pointers.size===1&&drag?.id===ev.pointerId;const tap=wasSingle&&!cancelled&&!drag.moved&&Math.hypot(p.x-drag.start.x,p.y-drag.start.y)<=6;pointers.delete(ev.pointerId);drag=null;gesture=null;if(pointers.size===2)gesture=pair();if(tap)pick(p);}
+ function finishPointer(ev,cancelled=false){if(!pointers.has(ev.pointerId))return;const p=point(ev),wasSingle=pointers.size===1&&drag?.id===ev.pointerId;const tap=wasSingle&&!cancelled&&!drag.moved&&Math.hypot(p.x-drag.start.x,p.y-drag.start.y)<=6;const held=tap&&performance.now()-drag.time>=450;pointers.delete(ev.pointerId);drag=null;gesture=null;if(pointers.size===2)gesture=pair();if(tap)pick(p,held);}
+ canvas.addEventListener("contextmenu",ev=>ev.preventDefault());
  canvas.addEventListener("pointerup",ev=>finishPointer(ev));canvas.addEventListener("pointercancel",ev=>finishPointer(ev,true));canvas.addEventListener("lostpointercapture",ev=>finishPointer(ev,true));
  canvas.addEventListener("wheel",ev=>{if(flat||!ev.ctrlKey&&!ev.metaKey)return;ev.preventDefault();const p=point(ev);setZoom(zoom*Math.exp(-ev.deltaY*.004),p.x,p.y)},{passive:false});
  mode3d.onclick=()=>setMode(false);mode2d.onclick=()=>setMode(true);plus.onclick=()=>stepZoom(1);minus.onclick=()=>stepZoom(-1);
