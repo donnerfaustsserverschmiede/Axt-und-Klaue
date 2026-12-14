@@ -24,3 +24,6 @@ Originaler Studio-Ladebildschirm aus Mafivera (Hintergrund, Schrift, Dauer 2400 
 
 ## Alpha 0.1.2
 Dreidimensionales Brett mit eigener offlinefähiger Canvas-Projektion aus 3D-Geometrie. Steinfiguren mit farbigen Helmen, Schilden und Hemden; neutrale Spezialfiguren weiß an diesen Stellen. Drachen und Äxte haben dezente Besitzringe, Schiffe farbige Schilde. Kamera um 90 Grad drehbar, Neigung umschaltbar, 2D-Ausweichansicht. Spiellogik und 15×15-Aufstellung unverändert. Modelle sind bewusst stilisiert; keine fotorealistischen Steintexturen. Gerätetest ausstehend.
+
+## Alpha 0.1.3: APK-Updates
+Beim Start prüft die native App im Hintergrund die veröffentlichten GitHub-Releases. Nur Releases mit Update-Manifest, höherer Version und dauerhafter Release-Signatur werden angeboten. Download, SHA-256, Paketname, Versionscode und installierte Signatur werden geprüft; Android bestätigt die Installation. Offline bleibt das Spiel nutzbar. Ohne dauerhaftes Signaturschlüsselpaar wird eine Debug-APK nur als Workflow-Artefakt erzeugt, nicht als neues öffentliches Update veröffentlicht. Die erste dauerhaft signierte Version erfordert ggf. einmalige Neuinstallation. Vier AXT_SIGNING-Secrets/Keystore wie oben erforderlich. Kein echter Gerätetest bisher.

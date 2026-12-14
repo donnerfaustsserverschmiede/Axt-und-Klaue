@@ -71,6 +71,7 @@ public final class MainActivity extends Activity {
         root.addView(web, new FrameLayout.LayoutParams(-1,-1));
         setContentView(root);
         web.loadUrl("https://"+HOST+"/index.html");
+        new UpdateManager(this).check();
     }
     private static boolean trusted(Uri uri) {
         return "https".equals(uri.getScheme()) && HOST.equals(uri.getHost()) && uri.getPort()==-1 && uri.getUserInfo()==null;

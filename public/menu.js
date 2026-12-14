@@ -18,7 +18,7 @@ function panel(which){
  case "multi":appendText("Online-Multiplayer befindet sich im Aufbau. Cloudflare D1 ist noch nicht verbunden. Die Spielersuche ist derzeit nicht verfügbar.");break;
  case "private":appendText("Spiele mit einem Freund am selben Gerät. Online-Einladungen und Partiecodelobbys sind noch nicht verfügbar.");addButton("Lokales Duell starten / fortsetzen",()=>show("game"));break;
  case "settings":addSetting("Feldkoordinaten anzeigen","coordinates");addSetting("Gültige Züge hervorheben","highlights");appendText("Die Einstellungen werden auf diesem Gerät gespeichert.");addButton("Standardeinstellungen wiederherstellen",()=>{preferences={coordinates:true,highlights:true};store();panel("settings")});break;
- case "credits":appendText("Axt & Klaue");appendText("Entwicklung und Veröffentlichung: Donnerfaust Interactive");appendText("Eigenständiges nordisches Strategiespiel, inspiriert von historischen Tafl-Spielen und fiktionalen Strategiebrettern.");appendText("Android Alpha 0.1.2");break;
+ case "credits":appendText("Axt & Klaue");appendText("Entwicklung und Veröffentlichung: Donnerfaust Interactive");appendText("Eigenständiges nordisches Strategiespiel, inspiriert von historischen Tafl-Spielen und fiktionalen Strategiebrettern.");appendText("Android Alpha 0.1.3");break;
  }
  show("panel");
 }
