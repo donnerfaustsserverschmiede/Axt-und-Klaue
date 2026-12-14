@@ -2,9 +2,11 @@ plugins { id 'com.android.application' }
 android {
     namespace 'de.donnerfaust.axtundklaue'
     compileSdk 35
+    buildFeatures { buildConfig true }
     defaultConfig {
         applicationId 'de.donnerfaust.axtundklaue'
         minSdk 23
+        buildConfigField 'int', 'NATIVE_REVISION', rootProject.file('native-revision.txt').text.trim()
         targetSdk 35
         versionCode (System.getenv('GITHUB_RUN_NUMBER') ? 1000 + Integer.parseInt(System.getenv('GITHUB_RUN_NUMBER')) : 8)
         versionName '0.1.7-alpha'

@@ -39,8 +39,10 @@ final class UpdateManager {
                 if(manifest==null||apk==null)continue;
                 JSONObject m=new JSONObject(readText(manifest,16384));
                 if(!"release".equals(m.optString("signing"))||!activity.getPackageName().equals(m.optString("package"))||!apk.equals(m.optString("downloadUrl")))continue;
+                // Content-only releases must never trigger the Android installer.
+                if(m.optInt("nativeRevision",0)<=BuildConfig.NATIVE_REVISION)continue;
                 long next=m.optLong("versionCode",0);String hash=m.optString("sha256");
-                if(next<=version||!hash.matches("[a-f0-9]{64}"))return;
+                if(next<=version||!hash.matches("[a-f0-9]{64}"))continue;
                 final String download=apk;final String name=m.optString("versionName","Neue Version");
                 ui(()->new AlertDialog.Builder(activity).setTitle("Axt & Klaue – Update").setMessage("Version "+name+" steht bereit. Jetzt herunterladen und installieren? Dein Spielstand bleibt bei gleicher Signatur erhalten.").setNegativeButton("Später",null).setPositiveButton("Herunterladen",(d,w)->download(download,hash,next)).show());
                 return;
