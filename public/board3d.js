@@ -69,7 +69,7 @@ globalThis.AxtSceneKit=(function sceneKit(){
   if(j){for(const x of [-.095,.095])tube(m,v(x,.07,.72),v(x*.9,.12,.43),.031,.025,dark,"stone",6);}
   return m;
  }
- function dragon(side){const m=mesh();base(m,side,true);
+ function dragon(side){const m=mesh();base(m,side,true);rings(m,[[0,0,.063,.355,.355],[0,0,.12,.33,.33]],team[side],"ownership",16);
   ell(m,0,.04,.32,.17,.26,.23,stone,"stone");tube(m,v(0,-.08,.42),v(0,-.24,.68),.126,.09,stone,"stone");ell(m,0,-.28,.72,.125,.19,.12,light,"stone");ell(m,0,-.42,.67,.10,.10,.07,dark,"stone");
   for(const sign of [-1,1]){tube(m,v(sign*.07,-.2,.78),v(sign*.16,-.1,.98),.04,.002,light,"stone");tube(m,v(sign*.12,.02,.23),v(sign*.21,-.08,.1),.065,.047,dark,"stone");tube(m,v(sign*.13,.13,.29),v(sign*.24,.24,.1),.08,.05,dark,"stone");const root=v(sign*.10,.0,.45),top=v(sign*.38,.10,.86),tip=v(sign*.56,.23,.60),edge=v(sign*.31,.26,.40),end=v(sign*.18,.32,.35);slab(m,[root,top,tip,edge,end],[0,.032,-.012],stone,"stone");tube(m,root,top,.035,.018,light,"stone");tube(m,top,tip,.023,.005,light,"stone");tube(m,root,edge,.026,.008,dark,"stone");}
   for(const sign of [-1,1]){ell(m,sign*.096,-.32,.757,.029,.037,.023,dark,"stone",8);for(let i=0;i<3;i++){const x=sign*(.09+i*.013);tube(m,v(x,-.42+i*.028,.64),v(x,-.42+i*.028,.59),.014,.002,light,"stone",5);}}
@@ -109,15 +109,21 @@ globalThis.AxtSceneKit=(function sceneKit(){
  }
  function fitProjection(angle,pitch,W,H){
   const unit=projection(angle,pitch,1,0,0),bounds=[];
-  for(const x of [-.275,15.275])for(const y of [-.275,15.275])for(const z of [-.35,1.65])bounds.push(unit([x,y,z]));
+  for(const x of [-.275,15.275])for(const y of [-.275,15.275])for(const z of [-.35,2.35])bounds.push(unit([x,y,z]));
   const minX=Math.min(...bounds.map(p=>p[0])),maxX=Math.max(...bounds.map(p=>p[0])),minY=Math.min(...bounds.map(p=>p[1])),maxY=Math.max(...bounds.map(p=>p[1]));
-  const scale=Math.max(.1,Math.min((W-14)/(maxX-minX),(H-14)/(maxY-minY)));
+  const scale=Math.max(.1,Math.min((W-6)/(maxX-minX),(H-6)/(maxY-minY)));
   return {scale,project:projection(angle,pitch,scale,W/2-(minX+maxX)*scale/2,H/2-(minY+maxY)*scale/2)};
  }
+ // Model height increases independently from footprint, avoiding overly wide adjacent pieces.
+ function pieceSize(kind){return kind==="jarl"?[1.13,1.65]:kind==="dragon"?[1.03,1.5]:kind==="longship"?[1.04,1.35]:kind==="kingship"?[1.12,1.4]:[1.16,1.58];}
+ function sizedMesh(m,kind){const [width,height]=pieceSize(kind);return m.map(f=>({...f,points:f.points.map(([x,y,z])=>[x*width,y*width,z*height])}));}
+ function piecePose(s,p,land){if(!p)return null;if(p.boat){const ship=s.pieces.find(q=>q.id===p.boat);if(!ship)return null;const c=shipCrew(s,ship).find(c=>c.p.id===p.id);return c?{x:c.x,y:c.y,z:c.z,angle:c.angle,scale:c.scale}:null;}
+ const ship=["longship","kingship"].includes(p.kind),long=p.kind==="longship";return {x:p.x+.5+(long&&!p.vertical?.5:0),y:p.y+.5+(long&&p.vertical?.5:0),z:(land(p.x,p.y)?.23:0)+.015,angle:ship?(p.vertical?PI/2:0):(p.side==="red"?PI:0),scale:1};}
+ function setPose(from,to,t,ship=false){if(!from||!to)return to;const u=Math.max(0,Math.min(1,t)),ease=u*u*(3-2*u),lift=Math.sin(PI*u)*(ship?.055:.44);return {x:from.x+(to.x-from.x)*ease,y:from.y+(to.y-from.y)*ease,z:from.z+(to.z-from.z)*ease+lift,angle:from.angle+(to.angle-from.angle)*ease,scale:from.scale+(to.scale-from.scale)*ease};}
  const zoomSteps=[1,1.5,2,2.5,3,4];
  function cameraView(angle,pitch,W,H,zoom=1,panX=0,panY=0){
   const fit=fitProjection(angle,pitch,W,H),z=Number.isFinite(zoom)?Math.max(1,Math.min(4,zoom)):1,points=[];
-  for(const x of [-.275,15.275])for(const y of [-.275,15.275])for(const h of [-.35,1.65])points.push(fit.project([x,y,h]));
+  for(const x of [-.275,15.275])for(const y of [-.275,15.275])for(const h of [-.35,2.35])points.push(fit.project([x,y,h]));
   const spanX=Math.max(...points.map(p=>p[0]))-Math.min(...points.map(p=>p[0])),spanY=Math.max(...points.map(p=>p[1]))-Math.min(...points.map(p=>p[1]));
   const limitX=z===1?0:Math.max(0,(spanX*z-W)/2+7),limitY=z===1?0:Math.max(0,(spanY*z-H)/2+7);
   const clamp=(n,m)=>m===0?0:Math.max(-m,Math.min(m,Number.isFinite(n)?n:0));
@@ -132,52 +138,73 @@ globalThis.AxtSceneKit=(function sceneKit(){
   const long=ship.kind==="longship",angle=ship.vertical?PI/2:0,x=ship.x+.5+(long&&!ship.vertical?.5:0),y=ship.y+.5+(long&&ship.vertical?.5:0);
   return passengers.map((p,i)=>{const offset=long?(passengers.length===1?.43:i===0?-.44:.44):0;return {p,x:x+Math.cos(angle)*offset,y:y+Math.sin(angle)*offset,z:.295,angle:angle+PI/2,scale:long?.38:.30};});
  }
- return {model,transform,projection,shade,hit,prism,face,team,stone,boardLayers,fitProjection,cameraView,zoomPan,zoomSteps,shipCrew};
+ return {model,transform,projection,shade,hit,prism,face,team,stone,boardLayers,fitProjection,cameraView,zoomPan,zoomSteps,shipCrew,pieceSize,sizedMesh,piecePose,setPose};
 })();
 if(typeof module!=='undefined')module.exports=globalThis.AxtSceneKit;
 if(typeof document!=='undefined'){(()=>{"use strict";
 const K=globalThis.AxtSceneKit, E=globalThis.AxtKlaue, canvas=document.getElementById("board3d"), board=document.getElementById("board"),ctx=canvas.getContext("2d");
 if(!ctx)return;
-let snapshot=null,angle=0,pitch=58*Math.PI/180,flat=false,picks=[],scheduled=false,zoom=1,panX=0,panY=0,drag=null,gesture=null;
+let snapshot=null,angle=0,pitch=49*Math.PI/180,flat=false,picks=[],scheduled=false,zoom=1,panX=0,panY=0,drag=null,gesture=null;
 const pointers=new Map(),mode3d=document.getElementById("view3d"),mode2d=document.getElementById("view2d"),plus=document.getElementById("zoomIn"),minus=document.getElementById("zoomOut"),zoomControls=document.getElementById("zoomControls"),zoomLabel=document.getElementById("zoomLabel");
-const cache=new Map();
-function model(kind,side,armed){const key=kind+":"+side+":"+armed;if(!cache.has(key))cache.set(key,K.model(kind,side,armed));return cache.get(key);}
+const cache=new Map(),PI2=2*Math.PI;let motion=null;let targetHits=[];
+function model(kind,side,armed){const key=kind+":"+side+":"+armed;if(!cache.has(key))cache.set(key,K.sizedMesh(K.model(kind,side,armed),kind));return cache.get(key);}
 function schedule(){if(scheduled)return;scheduled=true;requestAnimationFrame(()=>{scheduled=false;paint()});}
 function line(poly,fill,stroke,width=1){ctx.beginPath();poly.forEach((p,i)=>i?ctx.lineTo(p[0],p[1]):ctx.moveTo(p[0],p[1]));ctx.closePath();if(fill){ctx.fillStyle=fill;ctx.fill()}if(stroke){ctx.strokeStyle=stroke;ctx.lineWidth=width;ctx.stroke()}}
+function trace(poly){ctx.beginPath();poly.forEach((p,i)=>i?ctx.lineTo(p[0],p[1]):ctx.moveTo(p[0],p[1]));ctx.closePath();}
+function randomAt(x,y,k){const v=Math.sin(x*127.1+y*311.7+k*74.7)*43758.5453;return v-Math.floor(v);}
+function surface(f,project,scale){
+ const {x,y}=f.cell,land=E.land(x,y),z=land?.234:.004;
+ const shore=!land&&[[1,0],[-1,0],[0,1],[0,-1]].some(([dx,dy])=>E.land(x+dx,y+dy));
+ const a=project([x,y,z]),b=project([x+1,y+1,z]),g=ctx.createLinearGradient(a[0],a[1],b[0]+.001,b[1]+.001);
+ const seed=randomAt(x,y,0);
+ if(land){g.addColorStop(0,seed>.55?"#777f50":"#8c8970");g.addColorStop(.58,seed>.55?"#515c38":"#6c6850");g.addColorStop(1,"#484b36");}
+ else{g.addColorStop(0,shore?"#4a9d9c":"#326e80");g.addColorStop(.5,shore?"#357d83":"#22566d");g.addColorStop(1,shore?"#245c70":"#193e57");}
+ ctx.save();trace(f.p);ctx.clip();ctx.fillStyle=g;ctx.fillRect(Math.min(...f.p.map(p=>p[0]))-1,Math.min(...f.p.map(p=>p[1]))-1,Math.max(...f.p.map(p=>p[0]))-Math.min(...f.p.map(p=>p[0]))+2,Math.max(...f.p.map(p=>p[1]))-Math.min(...f.p.map(p=>p[1]))+2);
+ if(land){
+  for(let i=0;i<14;i++){const u=randomAt(x,y,i*3+1),v=randomAt(x,y,i*3+2),r=.025+randomAt(x,y,i*3+3)*.10,p=project([x+u,y+v,z]);ctx.fillStyle=i%4===0?"#c9b99455":i%3===0?"#2d402d77":"#9d986155";ctx.beginPath();ctx.ellipse(p[0],p[1],Math.max(.4,scale*r),Math.max(.3,scale*r*.55),.3,0,Math.PI*2);ctx.fill();}
+  const inner=[[x+.12,y+.12,z],[x+.88,y+.12,z],[x+.88,y+.88,z],[x+.12,y+.88,z]].map(project);line(inner,"#d4c8a314","#d5cc9b55",Math.max(.55,scale*.023));
+ }else{
+  for(let i=0;i<5;i++){const u=randomAt(x,y,i*4+1),v=randomAt(x,y,i*4+2),w=.12+randomAt(x,y,i*4+3)*.35,p=project([x+u,y+v,z]),q=project([x+u+w,y+v+.04,z]);ctx.beginPath();ctx.moveTo(p[0],p[1]);ctx.quadraticCurveTo((p[0]+q[0])/2,(p[1]+q[1])/2-scale*.028,q[0],q[1]);ctx.strokeStyle=i%2?"#b6e8df38":"#0b2f4655";ctx.lineWidth=Math.max(.45,scale*.025);ctx.stroke();}
+  if(shore)for(const [dx,dy] of [[1,0],[-1,0],[0,1],[0,-1]])if(E.land(x+dx,y+dy)){const p=project([x+(dx===1?.96:dx===-1?.04:.08),y+(dy===1?.96:dy===-1?.04:.08),z]),q=project([x+(dx===1?.96:dx===-1?.04:.92),y+(dy===1?.96:dy===-1?.04:.92),z]);ctx.beginPath();ctx.moveTo(p[0],p[1]);ctx.lineTo(q[0],q[1]);ctx.strokeStyle="#c7e9d4a0";ctx.lineWidth=Math.max(.8,scale*.065);ctx.stroke();}
+ }
+ ctx.restore();line(f.p,null,land?"#dad1ad65":"#a5d6d34d",Math.max(.55,scale*.022));
+}
 function paint(){
  if(!snapshot||flat||!canvas.clientWidth)return;const {s,selected,options}=snapshot;
- const W=canvas.clientWidth,H=canvas.clientHeight;if(!W||!H)return;const ratio=Math.min(2,window.devicePixelRatio||1);canvas.width=Math.round(W*ratio);canvas.height=Math.round(H*ratio);ctx.setTransform(ratio,0,0,ratio,0,0);
+ const W=canvas.clientWidth,H=canvas.clientHeight;if(!W||!H)return;const ratio=Math.min(2,window.devicePixelRatio||1);if(canvas.width!==Math.round(W*ratio)||canvas.height!==Math.round(H*ratio)){canvas.width=Math.round(W*ratio);canvas.height=Math.round(H*ratio);}ctx.setTransform(ratio,0,0,ratio,0,0);
  const view=K.cameraView(angle,pitch,W,H,zoom,panX,panY),{scale,project}=view;panX=view.panX;panY=view.panY;
  const bg=ctx.createRadialGradient(W/2,H/2,10,W/2,H/2,W*.7);bg.addColorStop(0,"#263d4c");bg.addColorStop(1,"#0a1422");ctx.fillStyle=bg;ctx.fillRect(0,0,W,H);
  const models=[],landZ=.23;
  const height=(x,y)=>E.land(x,y)?landZ:0;
  const push=(list,fs,cell)=>{for(const f of fs){const p=f.points.map(project);list.push({...f,p,depth:p.reduce((n,a)=>n+a[2],0)/p.length,cell});}};
  const {frame,ground}=K.boardLayers(E.land,project);
- picks=[];
+ picks=[];targetHits=[];const t=motion?Math.min(1,(performance.now()-motion.start)/motion.duration):1;if(t>=1)motion=null;
  // Paint the entire base first. Its large top face must never cover playable cells.
  for(const f of frame)line(f.p,K.shade(f.color,f.points),null);
- for(const f of ground){line(f.p,f.tag==="tile"?f.color:K.shade(f.color,f.points),f.tag==="tile"?"#142b3c70":null,.7);picks.push(f);}
+ for(const f of ground){if(f.tag==="tile")surface(f,project,scale);else line(f.p,K.shade("#777b6e",f.points),null);picks.push(f);}
  const marks=options.filter(a=>a.type!=="rotate");const showMarks=!document.body.classList.contains("hide-highlights");
  for(let y=0;y<15;y++)for(let x=0;x<15;x++){
   const z=height(x,y)+.014,q=E.at(s,x,y),isSelected=q&&q.id===selected,a=marks.find(o=>o.x===x&&o.y===y||o.type==="board"&&q?.id===o.target);
   const poly=[[x+.06,y+.06,z],[x+.94,y+.06,z],[x+.94,y+.94,z],[x+.06,y+.94,z]].map(project);
-  if(isSelected||a&&showMarks)line(poly,isSelected?"#ffe68b44":"#f2ce5360",isSelected?"#ffe9a4":"#e6c46c",1.3);
+  if(isSelected||a&&(showMarks||a.pickup||a.claimed?.length))line(poly,isSelected?"#ffe68b44":"#f2ce5360",isSelected?"#ffe9a4":"#e6c46c",1.3);if(a){targetHits.push({x,y,poly,action:a});}
   if(a&&showMarks){const p=project([x+.5,y+.5,z+.02]);ctx.fillStyle=["axe","strike","betray","board"].includes(a.type)?"#f9a856":"#ffdf83";ctx.beginPath();ctx.ellipse(p[0],p[1],scale*.095,scale*.06,0,0,Math.PI*2);ctx.fill();}
   if(!document.body.classList.contains("hide-coordinates")&&(x===0||y===0)){const p=project([x+.10,y+.18,z+.03]);ctx.font=Math.max(7,scale*.22)+"px system-ui";ctx.fillStyle="#edf3eeaa";ctx.fillText(x===0?String(y+1):String.fromCharCode(65+x),p[0],p[1]);}
  }
  for(const p of s.pieces){
-  if(p.boat)continue;const ship=E.isBoat(p),x=p.x+.5+(p.kind==="longship"&&!p.vertical?.5:0),y=p.y+.5+(p.kind==="longship"&&p.vertical?.5:0),z=height(p.x,p.y)+.015;
-  const rot=ship?(p.vertical?Math.PI/2:0):(p.side==="red"?Math.PI:0);
-  const armed=s.axes.some(a=>a.carrier===p.id);const m=K.transform(model(p.kind,p.side,armed),x,y,z,rot,p.kind==="jarl"?1.09:1);
-  const shadow=project([x,y,z]);ctx.fillStyle="#0004";ctx.beginPath();ctx.ellipse(shadow[0]+scale*.055,shadow[1]+scale*.04,scale*(ship&&p.kind==="longship"?.72:.32),scale*.20,0,0,Math.PI*2);ctx.fill();
-  push(models,m,{x:p.x,y:p.y});
-  // Embarked pieces are actual miniature meshes aboard their vessel, not only a number.
-  if(ship)for(const c of K.shipCrew(s,p)){const armed=s.axes.some(a=>a.carrier===c.p.id);push(models,K.transform(model(c.p.kind,c.p.side,armed),c.x,c.y,c.z,c.angle,c.scale),{x:p.x,y:p.y});}
+  const ship=E.isBoat(p),boat=p.boat?E.get(s,p.boat):null;let pose=K.piecePose(s,p,E.land);if(!pose)continue;
+  if(motion&&(motion.action.id===p.id||p.boat===motion.action.id)){const prev=E.get(motion.before,p.id);if(prev)pose=K.setPose(K.piecePose(motion.before,prev,E.land),pose,t,ship||!!boat);}
+  const {x,y,z,angle:rot,scale:sz}=pose,armed=s.axes.some(a=>a.carrier===p.id);
+  if(!boat){const shadow=project([x,y,height(p.x,p.y)+.015]);ctx.fillStyle="#0005";ctx.beginPath();ctx.ellipse(shadow[0]+scale*.04,shadow[1]+scale*.05,scale*(ship&&p.kind==="longship"?.78:.38),scale*.22,0,0,Math.PI*2);ctx.fill();}
+  const m=K.transform(model(p.kind,p.side,armed),x,y,z,rot,sz);
+  push(models,m,{x:boat?boat.x:p.x,y:boat?boat.y:p.y});
  }
  for(const a of s.axes)if(!a.carrier){const occupied=E.at(s,a.x,a.y);push(models,K.transform(model("axe",a.side,false),a.x+.5+(occupied?.28:0),a.y+.5+(occupied?.24:0),height(a.x,a.y)+.015,0,occupied?.5:1),{x:a.x,y:a.y});}
  models.sort((a,b)=>a.depth-b.depth);
  for(const f of models){line(f.p,K.shade(f.color,f.points),null);picks.push(f);}
+ // Draw legal targets above meshes, so tall stone figures cannot hide the destination.
+ for(const h of targetHits){const a=h.action,important=a.pickup||a.claimed?.length;if(!showMarks&&!important)continue;const p=project([h.x+.5,h.y+.5,height(h.x,h.y)+.035]);const r=Math.max(3,scale*.13);ctx.beginPath();ctx.arc(p[0],p[1],important?r*1.35:r,0,PI2);ctx.fillStyle=important?"#ffcd55":"#f9de8ad9";ctx.fill();ctx.strokeStyle="#372b16";ctx.lineWidth=1;ctx.stroke();if(important){ctx.fillStyle="#271d11";ctx.font="bold "+Math.max(9,scale*.33)+"px system-ui";ctx.textAlign="center";ctx.textBaseline="middle";ctx.fillText(a.pickup?"A":"!",p[0],p[1]);ctx.textAlign="start";ctx.textBaseline="alphabetic";}}
  for(const p of s.pieces){if(!E.isBoat(p))continue;const n=s.pieces.filter(q=>q.boat===p.id).length;if(!n)continue;const a=project([p.x+.5,p.y+.5,.9]);ctx.fillStyle="#f2d89a";ctx.font="bold "+Math.max(10,scale*.33)+"px system-ui";ctx.fillText(String(n),a[0],a[1]);}
+ if(motion)schedule();
  }
  function controls(){
   mode3d.setAttribute("aria-pressed",String(!flat));mode2d.setAttribute("aria-pressed",String(flat));
@@ -185,7 +212,7 @@ function paint(){
   zoomLabel.textContent=Math.round(zoom*100)+" %";canvas.classList.toggle("zoomed",zoom>1);
  }
  function setMode(twoD){
-  flat=twoD;canvas.hidden=flat;board.classList.toggle("flat-board-hidden",!flat);
+  flat=twoD;motion=null;canvas.hidden=flat;board.classList.toggle("flat-board-hidden",!flat);
   pointers.clear();drag=null;gesture=null;controls();schedule();
  }
  function clampPan(){if(!canvas.clientWidth||!canvas.clientHeight)return;const view=K.cameraView(angle,pitch,canvas.clientWidth,canvas.clientHeight,zoom,panX,panY);panX=view.panX;panY=view.panY;}
@@ -208,7 +235,8 @@ function paint(){
   setZoom(next);
  }
  function point(ev){const r=canvas.getBoundingClientRect();return {x:ev.clientX-r.left-canvas.clientLeft,y:ev.clientY-r.top-canvas.clientTop};}
- function pick(p,long=false){if(scheduled)paint();
+ function pick(p,long=false){if(motion){motion=null;paint();}else if(scheduled)paint();
+ if(!long){const target=targetHits.find(h=>K.hit(h.poly,p.x,p.y));if(target){board.children[target.y*15+target.x]?.click();return;}}
   // When disembarking, a model overhanging a shore must not intercept a legal land target.
   if(!long&&snapshot?.options.some(a=>a.type==="disembark")){const f=picks.findLast(f=>f.tag==="tile"&&f.cell&&K.hit(f.p,p.x,p.y)&&snapshot.options.some(a=>a.type==="disembark"&&a.x===f.cell.x&&a.y===f.cell.y));if(f){board.children[f.cell.y*15+f.cell.x]?.click();return;}}
   for(let i=picks.length-1;i>=0;i--){const f=picks[i];if(f.cell&&K.hit(f.p,p.x,p.y)){const {x,y}=f.cell;if(long)globalThis.AxtLocalGame?.openShip(x,y);else board.children[y*15+x]?.click();return;}}
@@ -234,6 +262,6 @@ function paint(){
  canvas.addEventListener("wheel",ev=>{if(flat||!ev.ctrlKey&&!ev.metaKey)return;ev.preventDefault();const p=point(ev);setZoom(zoom*Math.exp(-ev.deltaY*.004),p.x,p.y)},{passive:false});
  mode3d.onclick=()=>setMode(false);mode2d.onclick=()=>setMode(true);plus.onclick=()=>stepZoom(1);minus.onclick=()=>stepZoom(-1);
  setMode(false);
- globalThis.AxtBoard3D={update(s,selected,options){snapshot={s,selected,options};schedule()},refresh:schedule};
+ globalThis.AxtBoard3D={update(s,selected,options,transition){if(transition&&["move","sail","board","disembark","rotate"].includes(transition.action.type)&&!flat&&!window.matchMedia("(prefers-reduced-motion: reduce)").matches){motion={...transition,start:performance.now(),duration:330};}else motion=null;snapshot={s,selected,options};schedule()},refresh:schedule};
  if(typeof ResizeObserver!=="undefined")new ResizeObserver(schedule).observe(canvas);window.addEventListener("resize",schedule);
 })();}

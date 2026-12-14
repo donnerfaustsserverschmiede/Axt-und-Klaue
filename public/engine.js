@@ -125,8 +125,9 @@ globalThis.AxtKlaue=(function engine(){
   }
   return s;
  }
+ function preview(state,a){const next=apply(state,a);return {claimed:next.pieces.filter(p=>p.side===state.turn&&get(state,p.id)?.side==="neutral").map(p=>p.id),axes:next.axes.filter(ax=>ax.carrier===a.id&&!state.axes.some(old=>old.id===ax.id&&old.carrier===a.id)).map(ax=>ax.id),removed:state.pieces.filter(p=>!get(next,p.id)).map(p=>p.id)};}
  function resign(state){if(state.winner)return state;const s=clone(state);finish(s,other(s.turn),color(s.turn)+" gibt auf.");return s;}
  function draw(state){if(state.winner)return state;const s=clone(state);finish(s,"draw","Beide Parteien haben sich geeinigt.");return s;}
- return {N,land,at,get,cells,isBoat,actions,betrayal,apply,initial,range,names,color,resign,draw,key};
+ return {N,land,at,get,cells,isBoat,actions,betrayal,apply,preview,initial,range,names,color,resign,draw,key};
 })();
 if(typeof module!=='undefined')module.exports=globalThis.AxtKlaue;

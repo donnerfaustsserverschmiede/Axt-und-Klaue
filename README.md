@@ -50,3 +50,6 @@ Zwei Ansichtsschalter (3D, 2D); Plus/Minus im 3D-Brett, 100–400 % Zoom, Versch
 
 ## Alpha 0.1.10
 Entladen in 2D und 3D: eigenes Schiff mindestens 450 ms halten und loslassen, Figur im Besatzungsdialog wählen, markiertes angrenzendes freies Landfeld antippen. Kein Landplatz: Figur nicht auswählbar. Kurzes Antippen des Schiffs erlaubt weiterhin Schiffsbewegung und Zugang zur Besatzung. Ziehen löst keinen Zug aus. Zoom unter dem Brett statt über Feldern; Pinch auch bei 100 %. Verbesserte Steinmodelle mit gerundeten Formen, Gewandfalten, Umhängen, Schiffsschnitzereien und Drachendetails. Weiterhin stilisierte Polygonmodelle. Keine Änderung der Spielregeln oder nativen Basisrevision.
+
+## Alpha 0.1.11
+Full-width board, terrain shading with procedural wave, shoreline foam, moss/rock texture and separate grid lines. Taller and wider stone meshes, full-board fit retained. Set animation for moves/boarding/disembark/rotation, sailing lift reduced, respects reduced motion. Special actions preview and explicit buttons, legal cell picking before overhanging meshes, ownership/axe feedback. Original neutral capture rule (Jarl + warrior, sacrifice) and axe pickup rule retained. No native change; device visual verification pending.
