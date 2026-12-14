@@ -20,6 +20,11 @@ import java.util.Collections;
 public final class MainActivity extends Activity {
     private static final String HOST = "app.axtundklaue.local";
     private WebView web;
+    private ContentUpdater content;
+    private volatile java.io.File activeContent;
+    private boolean started=false;
+    private android.widget.TextView loading;
+    private final android.os.Handler startupHandler=new android.os.Handler(android.os.Looper.getMainLooper());
     @Override public void onCreate(Bundle state) {
         super.onCreate(state);
         FrameLayout root = new FrameLayout(this);
@@ -32,6 +37,8 @@ public final class MainActivity extends Activity {
                 return insets;
             });
         }
+        content=new ContentUpdater(this);
+        activeContent=content.cached();
         web = new WebView(this);
         web.setBackgroundColor(Color.rgb(16,29,50));
         web.getSettings().setJavaScriptEnabled(true);
@@ -54,27 +61,43 @@ public final class MainActivity extends Activity {
                 String path=u.getPath();
                 if (path == null) return missing();
                 if (path.equals("/")) path="/index.html";
-                String mime;
-                switch(path) {
-                    case "/index.html": mime="text/html"; break;
-                    case "/style.css": mime="text/css"; break;
-                    case "/storm-sea.svg": mime="image/svg+xml"; break;
-                    case "/hero-menu.webp": mime="image/webp"; break;
-                    case "/progress.js":
-                        mime="application/javascript"; break;
-                    case "/ai.js":
-                    case "/engine.js":
-                    case "/board3d.js":
-                    case "/menu.js":
-                    case "/app.js": mime="application/javascript"; break;
-                    default: return missing();
+                String name=path.startsWith("/")?path.substring(1):path;
+                String mime=ContentUpdater.mime(name);
+                if(mime==null)return missing();
+                try {
+                    java.util.Map<String,String> headers=new java.util.HashMap<>();
+                    headers.put("Cache-Control","no-store");
+                    headers.put("X-Content-Type-Options","nosniff");
+                    return new WebResourceResponse(mime,ContentUpdater.textMime(mime)?"UTF-8":null,200,"OK",headers,content.open(activeContent,name));
                 }
-                try { return new WebResourceResponse(mime,"UTF-8",getAssets().open(path.substring(1))); }
                 catch(IOException ex) { return missing(); }
             }
         });
         root.addView(web, new FrameLayout.LayoutParams(-1,-1));
+        web.setVisibility(android.view.View.INVISIBLE);
+        loading=new android.widget.TextView(this);
+        loading.setText("DONNERFAUST INTERACTIVE\n\nAXT & KLAUE\n\nSpielinhalte werden aktualisiert …");
+        loading.setTextColor(Color.rgb(229,191,116));loading.setTextSize(20);loading.setGravity(android.view.Gravity.CENTER);
+        loading.setPadding(24,24,24,24);
+        root.addView(loading,new FrameLayout.LayoutParams(-1,-1));
         setContentView(root);
+        // Keep the installed version usable even when the update host is unreachable.
+        startupHandler.postDelayed(()->launch(activeContent),12000);
+        new Thread(()->{
+            java.io.File next=activeContent;
+            try{next=content.refresh();}catch(Exception ignored){}
+            final java.io.File result=next;
+            runOnUiThread(()->{
+                if(!isFinishing()&&!isDestroyed()&&!started){launch(result);new Thread(()->content.cleanup(result),"axt-content-cleanup").start();}
+                // If offline fallback already opened, activate downloaded content only at the next start.
+            });
+        },"axt-content-update").start();
+    }
+    private void launch(java.io.File directory){
+        if(started||isFinishing()||isDestroyed())return;
+        started=true;startupHandler.removeCallbacksAndMessages(null);activeContent=directory;
+        loading.setVisibility(android.view.View.GONE);web.setVisibility(android.view.View.VISIBLE);
+        web.clearCache(false);
         web.loadUrl("https://"+HOST+"/index.html");
         new UpdateManager(this).check();
     }
@@ -85,7 +108,7 @@ public final class MainActivity extends Activity {
         return new WebResourceResponse("text/plain","UTF-8",404,"Not Found",Collections.emptyMap(),new ByteArrayInputStream(new byte[0]));
     }
     @Override public void onBackPressed() {
-        if (web == null) { finish(); return; }
+        if (web == null || !started) { finish(); return; }
         web.evaluateJavascript("typeof AxtMenuBack === 'function' && AxtMenuBack()", result -> {
             if ("true".equals(result)) return;
             new AlertDialog.Builder(this).setTitle("Axt & Klaue").setMessage("Spiel verlassen? Der letzte Spielzug bleibt lokal gespeichert.")
@@ -94,5 +117,5 @@ public final class MainActivity extends Activity {
     }
     @Override protected void onPause() { super.onPause(); if(web!=null)web.onPause(); }
     @Override protected void onResume() { super.onResume(); if(web!=null)web.onResume(); }
-    @Override protected void onDestroy() { if(web!=null){web.destroy();web=null;}super.onDestroy(); }
+    @Override protected void onDestroy() { startupHandler.removeCallbacksAndMessages(null); if(web!=null){web.destroy();web=null;}super.onDestroy(); }
 }

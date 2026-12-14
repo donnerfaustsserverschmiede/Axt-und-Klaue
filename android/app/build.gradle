@@ -6,8 +6,8 @@ android {
         applicationId 'de.donnerfaust.axtundklaue'
         minSdk 23
         targetSdk 35
-        versionCode (System.getenv('GITHUB_RUN_NUMBER') ? 1000 + Integer.parseInt(System.getenv('GITHUB_RUN_NUMBER')) : 7)
-        versionName '0.1.6-alpha'
+        versionCode (System.getenv('GITHUB_RUN_NUMBER') ? 1000 + Integer.parseInt(System.getenv('GITHUB_RUN_NUMBER')) : 8)
+        versionName '0.1.7-alpha'
     }
     sourceSets { main { assets.srcDirs = ['../../public'] } }
     compileOptions { sourceCompatibility JavaVersion.VERSION_17; targetCompatibility JavaVersion.VERSION_17 }

@@ -1,0 +1,28 @@
+import hashlib,json,os,re,zipfile
+from pathlib import Path
+run=int(os.environ["GITHUB_RUN_NUMBER"])
+attempt=int(os.environ["GITHUB_RUN_ATTEMPT"])
+assert run>0 and 0<attempt<1000
+revision=run*1000+attempt
+root=Path("public")
+out=Path("dist")
+out.mkdir(exist_ok=True)
+version=re.search(r"versionName '([^']+)'",Path("android/app/build.gradle").read_text()).group(1)
+meta={"app":"axt-und-klaue","protocol":1,"revision":revision,"version":version}
+(root/"content-version.json").write_text(json.dumps(meta))
+required={"index.html","style.css","engine.js","app.js","menu.js","board3d.js","ai.js","progress.js","hero-menu.webp","storm-sea.svg","content-version.json"}
+files=sorted(root.iterdir())
+assert required<={p.name for p in files}
+assert len(files)<=150
+total=0
+asset=f"content-{revision}.zip"
+with zipfile.ZipFile(out/asset,"w",compression=zipfile.ZIP_DEFLATED) as z:
+    for p in files:
+        assert p.is_file() and not p.is_symlink() and re.fullmatch(r"[A-Za-z0-9][A-Za-z0-9._-]{0,100}\.(html|css|js|json|svg|webp|png|jpg|jpeg|woff2|ogg|mp3)",p.name),p
+        total+=p.stat().st_size
+        assert total<=48*1024*1024
+        z.write(p,p.name)
+data=(out/asset).read_bytes()
+assert 0<len(data)<=24*1024*1024
+(out/"content.json").write_text(json.dumps({**meta,"asset":asset,"size":len(data),"sha256":hashlib.sha256(data).hexdigest()}))
+print(f"Content package {revision}: {len(data)} bytes")

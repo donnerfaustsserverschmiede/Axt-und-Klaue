@@ -6,6 +6,7 @@ on:
       - 'android/**'
       - 'public/**'
       - 'tests/**'
+      - 'scripts/build-content.py'
       - '.github/workflows/android-apk.yml'
   workflow_dispatch:
 permissions:
@@ -24,6 +25,8 @@ jobs:
           node-version: '22'
       - name: Test rules
         run: node --test tests/*.test.cjs
+      - name: Package live game content
+        run: python3 scripts/build-content.py
       - uses: actions/setup-java@v4
         with:
           distribution: temurin
@@ -62,7 +65,7 @@ jobs:
           APKSIGNER="$(find "$SDK/build-tools" -type f -name apksigner | sort -V | tail -1)"
           "$APKSIGNER" verify --verbose --print-certs dist/Axt-und-Klaue.apk
           unzip -Z1 dist/Axt-und-Klaue.apk > dist/apk-contents.txt
-          for asset in index.html style.css engine.js app.js menu.js board3d.js ai.js progress.js storm-sea.svg hero-menu.webp; do
+          for asset in index.html style.css engine.js app.js menu.js board3d.js ai.js progress.js storm-sea.svg hero-menu.webp content-version.json; do
             grep -Fx "assets/$asset" dist/apk-contents.txt
           done
           (cd dist && sha256sum Axt-und-Klaue.apk > SHA256SUMS.txt)
@@ -74,7 +77,7 @@ jobs:
           import hashlib,json,os
           from pathlib import Path
           tag="android-alpha-0.1."+os.environ["GITHUB_RUN_NUMBER"]+"-"+os.environ["GITHUB_RUN_ATTEMPT"]
-          data={"package":"de.donnerfaust.axtundklaue","versionName":"0.1.6-alpha","versionCode":1000+int(os.environ["GITHUB_RUN_NUMBER"]),"signing":Path("dist/signing.txt").read_text().strip(),"sha256":hashlib.sha256(Path("dist/Axt-und-Klaue.apk").read_bytes()).hexdigest(),"downloadUrl":"https://github.com/donnerfaustsserverschmiede/Democrat---The-Game/releases/download/"+tag+"/Axt-und-Klaue.apk"}
+          data={"package":"de.donnerfaust.axtundklaue","versionName":"0.1.7-alpha","versionCode":1000+int(os.environ["GITHUB_RUN_NUMBER"]),"signing":Path("dist/signing.txt").read_text().strip(),"sha256":hashlib.sha256(Path("dist/Axt-und-Klaue.apk").read_bytes()).hexdigest(),"downloadUrl":"https://github.com/donnerfaustsserverschmiede/Democrat---The-Game/releases/download/"+tag+"/Axt-und-Klaue.apk"}
           Path("dist/update.json").write_text(json.dumps(data))
           PY
       - uses: actions/upload-artifact@v4
@@ -82,6 +85,20 @@ jobs:
           name: Axt-und-Klaue-Android
           path: dist/
           if-no-files-found: error
+      - name: Publish live game content
+        if: github.ref == 'refs/heads/main'
+        env:
+          GH_TOKEN: ${{ github.token }}
+        shell: bash
+        run: |
+          set -euo pipefail
+          TAG=game-content
+          if ! gh release view "$TAG" >/dev/null 2>&1; then
+            gh release create "$TAG" --target "$GITHUB_SHA" --prerelease --title "Axt & Klaue – Live-Spielinhalte" --notes "Automatische Inhaltsupdates für die installierte Basis-App. Keine APK-Installation erforderlich."
+          fi
+          ASSET=$(python3 -c 'import json; print(json.load(open("dist/content.json"))["asset"])')
+          gh release upload "$TAG" "dist/$ASSET" --clobber
+          gh release upload "$TAG" dist/content.json --clobber
       - name: Publish downloadable alpha
         if: github.ref == 'refs/heads/main'
         env:
