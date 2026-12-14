@@ -59,6 +59,7 @@ public final class MainActivity extends Activity {
                     case "/index.html": mime="text/html"; break;
                     case "/style.css": mime="text/css"; break;
                     case "/storm-sea.svg": mime="image/svg+xml"; break;
+                    case "/hero-menu.webp": mime="image/webp"; break;
                     case "/progress.js":
                         mime="application/javascript"; break;
                     case "/engine.js":
