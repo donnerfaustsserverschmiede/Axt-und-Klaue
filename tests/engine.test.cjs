@@ -43,3 +43,49 @@ test("betrayal rejects distant and diagonal targets",()=>{const s=custom([p("t",
 test("forest is symmetric and conceals eligible units until adjacent enemy arrives",()=>{for(let y=0;y<15;y++)for(let x=0;x<15;x++)assert.equal(E.forest(x,y),E.forest(14-x,14-y));const s=custom([p("w","warrior","red",5,6),p("d","dragon","blue",5,8)]);assert.equal(E.concealed(s,E.get(s,"w"),"blue"),true);E.get(s,"d").y=7;assert.equal(E.concealed(s,E.get(s,"w"),"blue"),false);assert.ok(E.actions(s,"d").some(a=>a.type==="strike"));});
 
 test("forest cover hides infantry until adjacent and blocks dragon strikes",()=>{const s=custom([p("w","warrior","red",5,6),p("d","dragon","blue",5,8),p("j","jarl","red",7,0)]);assert.ok(E.forest(5,6));assert.ok(E.concealed(s,E.get(s,"w"),"blue"));E.get(s,"d").y=7;assert.equal(E.concealed(s,E.get(s,"w"),"blue"),false);assert.equal(E.actions(s,"d").some(a=>a.type==="strike"),true);});
+
+const advance=(s,id,x,y,type="move")=>{const a=E.actions(s,id).find(a=>a.type===type&&a.x===x&&a.y===y);assert.ok(a,`legal ${id} ${x},${y} in turn ${s.turn}`);return E.apply(s,a);};
+const coverMatch=()=>custom([p("h","warrior","blue",5,6),p("b","jarl","blue",7,14),p("r","jarl","red",7,0)]);
+test("forest cover lasts exactly three completed opposing moves; movement inside forest does not refresh it",()=>{
+ let s=coverMatch();
+ for(const [x,y,rx] of [[6,6,8],[6,7,9],[6,6,8]]){
+  const before=E.forestRemaining(E.get(s,"h"));
+  assert.ok(E.concealed(s,E.get(s,"h"),"red"));
+  s=advance(s,"h",x,y);assert.equal(E.forestRemaining(E.get(s,"h")),before);
+  s=advance(s,"r",rx,0);assert.equal(E.forestRemaining(E.get(s,"h")),before-1);
+ }
+ assert.equal(E.forestRemaining(E.get(s,"h")),0);assert.equal(E.concealed(s,E.get(s,"h"),"red"),false);assert.match(s.log.at(-1),/Krieger Blau im Wald aufgedeckt/);
+ s=advance(s,"h",5,6);assert.equal(E.forestRemaining(E.get(s,"h")),0);assert.equal(E.concealed(s,E.get(s,"h"),"red"),false);
+ s=advance(s,"r",7,0);assert.equal(E.forestRemaining(E.get(s,"h")),0);
+ s=advance(s,"h",7,6);assert.equal(E.forestRemaining(E.get(s,"h")),null);assert.equal(Object.hasOwn(E.get(s,"h"),"coverTurns"),false);
+ s=advance(s,"r",8,0);s=advance(s,"h",6,6);assert.equal(E.forestRemaining(E.get(s,"h")),3);assert.ok(E.concealed(s,E.get(s,"h"),"red"));
+});
+test("all forest infantry types age even when another piece moves; opposing turn only, both sides",()=>{
+ let s=custom([p("bw","warrior","blue",5,6),p("bv","traitor","blue",4,6),p("bk","accomplice","blue",6,6),p("rw","warrior","red",9,8),p("rv","traitor","red",10,8),p("rk","accomplice","red",8,8),p("b","jarl","blue",7,14),p("r","jarl","red",7,0)]);
+ assert.ok(s.pieces.slice(0,6).every(q=>E.forestRemaining(q)===3));
+ s=advance(s,"b",8,14);
+ assert.ok(s.pieces.slice(0,3).every(q=>E.forestRemaining(q)===3));assert.ok(s.pieces.slice(3,6).every(q=>E.forestRemaining(q)===2));
+ s=advance(s,"r",8,0);assert.ok(s.pieces.slice(0,6).every(q=>E.forestRemaining(q)===2));
+ const restored=JSON.parse(JSON.stringify(s));assert.equal(E.key(restored),E.key(s));assert.equal(E.forestRemaining(E.get(restored,"rw")),2);
+});
+test("tarnung immediately breaks on adjacency, timer still ages, and non-infantry is never concealed",()=>{
+ const s=coverMatch(),h=E.get(s,"h");h.coverTurns=2;
+ s.pieces.push(p("scout","warrior","red",5,7));assert.equal(E.concealed(s,h,"red"),false);assert.equal(E.forestRemaining(h),2);
+ E.get(s,"scout").y=8;assert.equal(E.concealed(s,h,"red"),true);
+ for(const kind of ["jarl","dragon","longship","kingship"]){const q=p("z",kind,"blue",5,6);assert.equal(E.forestRemaining(q),null);assert.equal(E.concealed(s,q,"red"),false);}
+ h.coverTurns=0;assert.equal(E.concealed(s,h,"red"),false);
+});
+test("forest timer is relevant for repetition, capped at zero and legacy saves receive one grace period",()=>{
+ const s=coverMatch(),h=E.get(s,"h"),original=E.key(s);
+ h.coverTurns=3;assert.equal(E.key(s),original);h.coverTurns=2;assert.notEqual(E.key(s),original);
+ h.coverTurns=0;const expired=E.key(s);h.coverTurns=-7;assert.equal(E.key(s),expired);
+ assert.equal(E.forestRemaining({...h,boat:"ship"}),null);
+ for(const q of E.initial().pieces)if(E.forestRemaining(q)!==null)assert.equal(q.coverTurns,3);
+});
+test("boarding clears the old timer and disembarking into forest starts a new one",()=>{
+ let coast=null;for(let y=0;y<15&&!coast;y++)for(let x=0;x<15&&!coast;x++)if(E.forest(x,y))for(const [dx,dy] of [[1,0],[-1,0],[0,1],[0,-1]]){const a=x+dx,b=y+dy;if(a>=0&&a<15&&b>=0&&b<15&&!E.land(a,b))coast={x,y,a,b};}
+ assert.ok(coast);
+ let s=custom([{...p("h","warrior","blue",coast.x,coast.y),coverTurns:0},p("ship","kingship","blue",coast.a,coast.b),p("r","jarl","red",7,14)]);
+ s=advance(s,"h",coast.a,coast.b,"board");assert.equal(E.forestRemaining(E.get(s,"h")),null);assert.equal(Object.hasOwn(E.get(s,"h"),"coverTurns"),false);
+ s=advance(s,"r",8,14);s=advance(s,"h",coast.x,coast.y,"disembark");assert.equal(E.forestRemaining(E.get(s,"h")),3);
+});

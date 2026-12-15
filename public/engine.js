@@ -28,7 +28,7 @@ globalThis.AxtKlaue=(function engine(){
  const shipsAdjacent=(a,b)=>cells(a).some(x=>cells(b).some(y=>near(x,y)));
  const color=c=>c==="blue"?"Blau":c==="red"?"Rot":"Neutral";
  const clone=s=>JSON.parse(JSON.stringify(s));
- const key=s=>JSON.stringify([s.turn,s.used,s.dragonAttacks,s.lastEnemy,s.pieces.map(p=>[p.id,p.kind,p.side,p.x,p.y,p.boat||"",!!p.vertical]).sort((a,b)=>a[0].localeCompare(b[0])),s.axes.map(a=>[a.id,a.x,a.y,a.carrier||"",a.side])]);
+ const key=s=>JSON.stringify([s.turn,s.used,s.dragonAttacks,s.lastEnemy,s.pieces.map(p=>[p.id,p.kind,p.side,p.x,p.y,p.boat||"",!!p.vertical,forestRemaining(p)]).sort((a,b)=>a[0].localeCompare(b[0])),s.axes.map(a=>[a.id,a.x,a.y,a.carrier||"",a.side])]);
  function initial(){
   const s={version:1,mapVersion,turn:"blue",number:1,pieces:[],axes:[],log:[],winner:null,reason:"",used:{blue:{},red:{}},dragonAttacks:{blue:3,red:3},lastEnemy:null,repetitions:{}};
   for(const side of ["red","blue"]){
@@ -39,11 +39,29 @@ globalThis.AxtKlaue=(function engine(){
    s.pieces.push({id:side+"-long",kind:"longship",side,x:b?10:3,y:b?11:3,vertical:false},{id:side+"-king",kind:"kingship",side,x:7,y:b?11:3});
    s.axes.push({id:side+"-axe",side,x:7,y,carrier:null});
   }
+  for(const p of s.pieces){if(forestRemaining(p)!==null)p.coverTurns=forestLimit;}
   s.repetitions[key(s)]=1;return s;
  }
  const canCarryAxe=p=>["warrior","traitor","accomplice"].includes(p.kind);
  const forest=(x,y)=>land(x,y)&&([[4,6,5,7],[3,5,1,2],[9,11,1,2]].some(([a,b,c,d])=> (x>=a&&x<=b&&y>=c&&y<=d)||(14-x>=a&&14-x<=b&&14-y>=c&&14-y<=d)));
- function concealed(s,p,viewer){return !!p&&p.side!==viewer&&p.side!=="neutral"&&!p.boat&&canCarryAxe(p)&&forest(p.x,p.y)&&!s.pieces.some(q=>q.side===viewer&&!q.boat&&cells(q).some(c=>near(c,[p.x,p.y])));}
+ // At most three completed opposing turns of concealment per uninterrupted forest stay.
+ const forestLimit=3;
+ function forestRemaining(p){
+  if(!p||p.side==="neutral"||p.boat||!canCarryAxe(p)||!forest(p.x,p.y))return null;
+  // Older saves have no recorded forest residence; grant one initial grace period.
+  return Number.isInteger(p.coverTurns)?Math.max(0,Math.min(forestLimit,p.coverTurns)):forestLimit;
+ }
+ function concealed(s,p,viewer){return !!p&&p.side!==viewer&&(forestRemaining(p)??0)>0&&!s.pieces.some(q=>q.side===viewer&&!q.boat&&cells(q).some(c=>near(c,[p.x,p.y])));}
+ function ageForestCover(before,after,side,notes){
+  const old=new Map(before.pieces.map(p=>[p.id,p]));
+  for(const p of after.pieces){
+   if(forestRemaining(p)===null){delete p.coverTurns;continue;}
+   const prior=forestRemaining(old.get(p.id));
+   // Entry (including disembarking) starts the clock; movement between forest squares never restarts it.
+   p.coverTurns=prior===null?forestLimit:Math.max(0,prior-(p.side!==side?1:0));
+   if(prior>0&&p.coverTurns===0)notes.push(names[p.kind]+" "+color(p.side)+" im Wald aufgedeckt");
+  }
+ }
 
  function actions(s,id){
   const p=get(s,id); if(!p||s.winner||p.side!==s.turn)return [];
@@ -161,6 +179,7 @@ globalThis.AxtKlaue=(function engine(){
   if(!s.winner)navalCapture(s,side,notes);
   if(!s.winner)capture(s,other(side),notes,false);
   if(!s.winner)navalCapture(s,other(side),notes);
+  ageForestCover(state,s,side,notes);
   s.log.push(`${s.number}. ${color(side)} · ${names[p.kind]} ${a.type==="betray"?"– Verrat":concealed(s,get(s,p.id),other(side))?"– im Wald verborgen":String.fromCharCode(65+a.x)+(a.y+1)}${notes.length?" · "+notes.join("; "):""}`);
   s.lastEnemy=a.type==="betray"?null:p.id;s.number++;s.turn=other(side);
   if(!s.winner){
@@ -173,6 +192,6 @@ globalThis.AxtKlaue=(function engine(){
  function preview(state,a){const next=apply(state,a);return {claimed:next.pieces.filter(p=>p.side===state.turn&&get(state,p.id)?.side==="neutral").map(p=>p.id),axes:next.axes.filter(ax=>ax.carrier===a.id&&!state.axes.some(old=>old.id===ax.id&&old.carrier===a.id)).map(ax=>ax.id),removed:state.pieces.filter(p=>!get(next,p.id)).map(p=>p.id)};}
  function resign(state){if(state.winner)return state;const s=clone(state);finish(s,other(s.turn),color(s.turn)+" gibt auf.");return s;}
  function draw(state){if(state.winner)return state;const s=clone(state);finish(s,"draw","Beide Parteien haben sich geeinigt.");return s;}
- return {N,mapVersion,islands,islandOutline,coastDistance,land,forest,concealed,at,get,cells,isBoat,shipStrength,actions,betrayal,apply,preview,initial,range,names,color,resign,draw,key};
+ return {N,mapVersion,islands,islandOutline,coastDistance,land,forest,forestLimit,forestRemaining,concealed,at,get,cells,isBoat,shipStrength,actions,betrayal,apply,preview,initial,range,names,color,resign,draw,key};
 })();
 if(typeof module!=='undefined')module.exports=globalThis.AxtKlaue;
