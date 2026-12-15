@@ -79,3 +79,6 @@ Native revision 2: startup checks only metadata, displays installed and availabl
 
 ## Alpha 0.1.19
 Natural curved asymmetric dragon and skerry coastlines, including bay and cape. Starting islands and all legal tile centres unchanged; existing matches retained. Portrait camera fills available height with a steeper viewpoint; horizontal pan and full-board zoom-out remain available. No native revision change.
+
+## Alpha 0.1.20
+Original procedural stone-on-stone sound: dry short scrape followed by a heavy landing clack, generated locally with three variations and cached audio buffers. Plays only after successful move/disembark (human or AI), in both views; no ship sounds or menu clicks. Effect volume 0–100% and preview in settings. No new native APK revision or third-party audio dependency.
