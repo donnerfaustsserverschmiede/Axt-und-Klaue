@@ -4,6 +4,8 @@ on:
     branches: [main]
     paths:
       - 'android/**'
+      - 'server/**'
+      - 'wrangler.toml'
       - 'public/**'
       - 'tests/**'
       - 'scripts/build-content.py'
@@ -27,7 +29,9 @@ jobs:
         with:
           node-version: '22'
       - name: Test rules
-        run: node --test tests/*.test.cjs
+        run: |
+          for f in public/*.js server/*.js; do node --check "$f"; done
+          node --test tests/*.test.cjs
       - name: Bake carved slate relief
         run: |
           python3 -m pip install --break-system-packages 'pillow==11.3.0' 'numpy==2.2.6'
@@ -116,8 +120,8 @@ jobs:
           python3 - <<'PY'
           import hashlib,json,os
           from pathlib import Path
-          tag="android-alpha-0.1."+os.environ["GITHUB_RUN_NUMBER"]+"-"+os.environ["GITHUB_RUN_ATTEMPT"]
-          data={"package":"de.donnerfaust.axtundklaue","versionName":"0.1.18-alpha","versionCode":1000+int(os.environ["GITHUB_RUN_NUMBER"]),"nativeRevision":int(Path("android/native-revision.txt").read_text().strip()),"signing":Path("dist/signing.txt").read_text().strip(),"sha256":hashlib.sha256(Path("dist/Axt-und-Klaue.apk").read_bytes()).hexdigest(),"downloadUrl":"https://github.com/donnerfaustsserverschmiede/Democrat---The-Game/releases/download/"+tag+"/Axt-und-Klaue.apk"}
+          tag="android-alpha-0.2."+os.environ["GITHUB_RUN_NUMBER"]+"-"+os.environ["GITHUB_RUN_ATTEMPT"]
+          data={"package":"de.donnerfaust.axtundklaue","versionName":"0.2.0-alpha","versionCode":1000+int(os.environ["GITHUB_RUN_NUMBER"]),"nativeRevision":int(Path("android/native-revision.txt").read_text().strip()),"signing":Path("dist/signing.txt").read_text().strip(),"sha256":hashlib.sha256(Path("dist/Axt-und-Klaue.apk").read_bytes()).hexdigest(),"downloadUrl":"https://github.com/donnerfaustsserverschmiede/Democrat---The-Game/releases/download/"+tag+"/Axt-und-Klaue.apk"}
           Path("dist/update.json").write_text(json.dumps(data))
           PY
       - uses: actions/upload-artifact@v4
@@ -132,6 +136,6 @@ jobs:
         shell: bash
         run: |
           set -euo pipefail
-          TAG="android-alpha-0.1.${GITHUB_RUN_NUMBER}-${GITHUB_RUN_ATTEMPT}"
+          TAG="android-alpha-0.2.${GITHUB_RUN_NUMBER}-${GITHUB_RUN_ATTEMPT}"
           if [[ "$(cat dist/signing.txt)" != "release" ]]; then echo "Kein dauerhafter Schlüssel: Test-APK nur als Workflow-Artefakt, keine neue öffentliche Update-Version."; exit 0; fi
-          gh release create "$TAG" dist/Axt-und-Klaue.apk dist/SHA256SUMS.txt dist/signing.txt dist/update.json --target "$GITHUB_SHA" --prerelease --title "Axt & Klaue – Android Alpha 0.1 (Build ${GITHUB_RUN_NUMBER})" --notes "Nordisches Hauptmenü und spielbarer Offline-Singleplayer mit drei KI-Stufen. Android-Testversion. Signatur: $(cat dist/signing.txt). Ohne dauerhaftes Signaturschlüsselpaar kann bei späteren Builds eine Neuinstallation nötig sein. Cloudflare-Online-Modus noch nicht aktiv."
+          gh release create "$TAG" dist/Axt-und-Klaue.apk dist/SHA256SUMS.txt dist/signing.txt dist/update.json --target "$GITHUB_SHA" --prerelease --title "Axt & Klaue – Android Alpha 0.2 (Build ${GITHUB_RUN_NUMBER})" --notes "Multiplayer-Alpha mit Online-Accounts und Freundschaftslobbys. Android-Testversion; praktische Mehrspielertests erforderlich. Signatur: $(cat dist/signing.txt)."
