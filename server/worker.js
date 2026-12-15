@@ -7,7 +7,8 @@ async function password(s,salt){const key=await crypto.subtle.importKey("raw",en
 function equal(a,b){if(a.length!==b.length)return false;let d=0;for(let i=0;i<a.length;i++)d|=a.charCodeAt(i)^b.charCodeAt(i);return d===0}
 const json=(data,status=200)=>Response.json(data,{status,headers:{"Cache-Control":"no-store"}});
 async function session(db,id){const token=random();await db.prepare("INSERT INTO account_sessions(token_hash,account_id,expires_at) VALUES(?,?,?)").bind(await digest(token),id,Date.now()+30*86400000).run();return token}
-export default {async fetch(req,env){const u=new URL(req.url),p=u.pathname;if(!p.startsWith("/api/"))return env.ASSETS.fetch(req);try{
+const cors={"Access-Control-Allow-Origin":"https://app.axtundklaue.local","Access-Control-Allow-Methods":"GET,POST,DELETE,OPTIONS","Access-Control-Allow-Headers":"Content-Type,Authorization"};
+const handler={async fetch(req,env){const u=new URL(req.url),p=u.pathname;if(!p.startsWith("/api/"))return env.ASSETS.fetch(req);try{
 const db=env.DB;
 if(p==="/api/health"&&req.method==="GET"){await db.prepare("SELECT 1 FROM accounts LIMIT 1").all();return json({ok:true})}
 if(req.method==="POST"&&(p==="/api/register"||p==="/api/login")){
@@ -25,3 +26,4 @@ if(p==="/api/logout"&&req.method==="POST"){await db.prepare("DELETE FROM account
 if(p==="/api/account"&&req.method==="DELETE"){const raw=await req.text();if(raw.length>4096)return json({error:"Anfrage zu groß"},413);const {password:pw}=JSON.parse(raw);if(typeof pw!=="string"||pw.length>128||!equal(await password(pw,a.password_salt),a.password_hash))return json({error:"Passwort falsch"},403);await db.batch([db.prepare("DELETE FROM account_sessions WHERE account_id=?").bind(a.id),db.prepare("DELETE FROM accounts WHERE id=?").bind(a.id)]);return json({ok:true})}
 return json({error:"Nicht gefunden"},404);
 }catch(e){return json({error:"Serveranfrage fehlgeschlagen"},500)}}};
+export default {async fetch(req,env){if(req.method==="OPTIONS")return new Response(null,{status:204,headers:cors});const res=await handler.fetch(req,env);if(!new URL(req.url).pathname.startsWith("/api/"))return res;const h=new Headers(res.headers);for(const [k,v] of Object.entries(cors))h.set(k,v);return new Response(res.body,{status:res.status,headers:h})}};
