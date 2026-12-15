@@ -248,3 +248,17 @@ body.match-active{overflow:hidden;overscroll-behavior:none}
  .match-abilities .match-section-heading{flex-wrap:wrap}.match-command .match-bottom{flex-wrap:wrap}.match-command #status{flex-basis:100%}.match-selection{justify-content:flex-start}
  #gameScreen #eventNotice:not(:empty){left:19vw;right:21vw}
 }
+
+/* 0.2.3: compact portrait battlefield and narrow landscape control rails. */
+@media (orientation:portrait) and (min-height:621px){
+ #gameScreen{grid-template-rows:auto auto min(88vw,54dvh) minmax(0,1fr)}
+ .match-abilities{justify-content:flex-start;padding:8px 10px 9px}
+ .match-selection{justify-content:flex-start}
+}
+@media (orientation:landscape){
+ #gameScreen{grid-template-columns:minmax(92px,9vw) minmax(0,1fr) minmax(132px,15vw)}
+ .match-abilities{padding:5px}.match-abilities .match-section-heading{gap:4px}
+ #abilityBar button{font-size:clamp(10px,1.3vw,13px);padding-inline:3px;min-height:40px}
+ #gameScreen #eventNotice:not(:empty){left:10vw;right:16vw}
+ .match-command .match-selection{padding:7px}
+}

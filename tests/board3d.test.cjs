@@ -75,3 +75,22 @@ test("live 3D ocean uses actual coast outlines and caches static scenery",()=>{
  const code=require("node:fs").readFileSync(require("node:path").join(__dirname,"../public/board3d.js"),"utf8");
  assert.match(code,/function drawOcean/);assert.match(code,/shore\(offset/);assert.match(code,/gl\.STATIC_DRAW/);assert.match(code,/draw\(staticBuffer,staticCount\)/);assert.match(code,/function scenePose/);assert.match(code,/gpu\.render\(s,project,W,H,ratio,selected,options,poseFor\)/);
 });
+
+test("Nordic atlas quads share their projected alpha-aware hit geometry and preserve team/role variations",()=>{
+ for(const [w,h] of [[393,800],[1024,600]]){
+  const pitch=K.viewPitch(w,h),view=K.cameraView(0,pitch,w,h,1,0,0);
+  assert.ok(pitch>0&&pitch<=Math.PI/4);
+  for(const kind of ["warrior","jarl","traitor","accomplice","dragon","longship","kingship"])for(const side of ["blue","red","neutral"]){
+   const pose={x:7.5,y:7.5,z:.4,scale:1},spec=K.artSpec({kind,side},pose),f=K.artFace(spec.id,pose.x,pose.y,pose.z,spec.h,pitch,spec.bright,spec.flip,spec.widthScale,spec.neutral),q=K.artScreen(f,view.project);
+   assert.ok(f.points.flat().every(Number.isFinite));assert.ok(q.w>0&&q.h>0);
+   assert.ok(K.artHit(q,q.left+q.w/2,q.top+q.h/2,null,1200,900));assert.ok(!K.artHit(q,q.left-1,q.top,null,1200,900));
+   assert.equal(f.material===5,side==="neutral");
+   assert.ok(!K.artHit(q,q.left+q.w/2,q.top+q.h/2,new Uint8ClampedArray(16),2,2));
+  }
+  const long=K.artSpec({kind:"longship",side:"blue",vertical:false},{scale:1}),rot=K.artSpec({kind:"longship",side:"blue",vertical:true},{scale:1});assert.ok(rot.widthScale<long.widthScale);
+ }
+ assert.ok(K.viewPitch(800,393)<K.viewPitch(393,800));
+});
+test("Nordic texture is included, fallback stays available and actual game cell identities remain in the overlay",()=>{
+ const fs=require("node:fs"),path=require("node:path"),root=path.join(__dirname,"../public"),code=fs.readFileSync(path.join(root,"board3d.js"),"utf8"),atlas=fs.readFileSync(path.join(root,"nordic-atlas.webp"));assert.equal(atlas.subarray(8,12).toString(),"WEBP");assert.ok(atlas.length<600000);assert.match(code,/ready:\(\)=>!!artImage/);assert.match(code,/K\.artHit\(f,x,y,artAlpha/);assert.match(code,/E\.cells\(p\)/);assert.match(code,/gpuActive=!!gpu&&gpu\.ready\(\)/);assert.match(code,/artLoad\.onerror/);assert.match(code,/gl\.TEXTURE1/);assert.match(code,/staticPitch!==pitch/);
+});
