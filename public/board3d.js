@@ -258,12 +258,12 @@ function spriteHit(f,x,y){if(!f.sprite)return K.hit(f.p,x,y);const u=Math.floor(
 // GPU depth-tested scene. Existing canvas remains the input and tactical overlay.
 function gpuScene(){
  const layer=document.createElement("canvas");layer.style.cssText="position:absolute;inset:0;width:100%;height:100%;pointer-events:none;z-index:0;";
- const gl=layer.getContext("webgl",{alpha:false,antialias:true});if(!gl)return null;
+ const gl=layer.getContext("webgl",{alpha:true,antialias:true});if(!gl)return null;
  const shader=(type,src)=>{const s=gl.createShader(type);gl.shaderSource(s,src);gl.compileShader(s);if(!gl.getShaderParameter(s,gl.COMPILE_STATUS))throw Error(gl.getShaderInfoLog(s));return s;};
- const program=gl.createProgram();gl.attachShader(program,shader(gl.VERTEX_SHADER,"attribute vec3 p;attribute vec3 c;attribute vec3 world;varying vec3 col;varying vec3 pos;void main(){gl_Position=vec4(p,1.);col=c;pos=world;}"));gl.attachShader(program,shader(gl.FRAGMENT_SHADER,"precision mediump float;varying vec3 col;varying vec3 pos;void main(){vec3 c=col;float a=sin(pos.x*36.0+sin(pos.y*19.0)*2.0)*sin(pos.y*43.0+pos.x*9.0);float b=sin(pos.x*9.0+pos.y*7.0);if(pos.z<-.06){vec2 p=pos.xy;float warp=sin(p.x*1.7+p.y*.8)+.5*sin(p.y*3.7-p.x*.9);float u=p.x*2.7+p.y*5.2+warp*1.8;float v=p.x*8.3-p.y*3.1+warp;float dx=.12*cos(u)+.045*cos(v);float dy=.22*cos(u)-.025*cos(v)+.035*cos(p.y*19.0+p.x*13.0);vec3 n=normalize(vec3(dx,dy,1.0));float light=dot(n,normalize(vec3(-.5,-.65,.6)));float spec=pow(max(0.0,dot(n,normalize(vec3(-.35,-.3,1.0)))),36.0);c=mix(vec3(.025,.105,.17),vec3(.09,.31,.38),smoothstep(.15,.85,light));c+=vec3(.22,.29,.30)*spec*.55;}else{c*=1.0+.08*a+.07*b;}gl_FragColor=vec4(c,1.);}"));gl.linkProgram(program);if(!gl.getProgramParameter(program,gl.LINK_STATUS))return null;
- const buffer=gl.createBuffer();canvas.parentElement.insertBefore(layer,canvas);canvas.style.position="relative";canvas.style.zIndex="1";canvas.style.background="transparent";
+ const program=gl.createProgram();gl.attachShader(program,shader(gl.VERTEX_SHADER,"attribute vec3 p;attribute vec3 c;attribute vec3 world;varying vec3 col;varying vec3 pos;void main(){gl_Position=vec4(p,1.);col=c;pos=world;}"));gl.attachShader(program,shader(gl.FRAGMENT_SHADER,"precision mediump float;varying vec3 col;varying vec3 pos;void main(){vec3 c=col;float a=sin(pos.x*36.0+sin(pos.y*19.0)*2.0)*sin(pos.y*43.0+pos.x*9.0);float b=sin(pos.x*9.0+pos.y*7.0);if(pos.z<-.06){discard;}else{c*=1.0+.08*a+.07*b;}gl_FragColor=vec4(c,1.);}"));gl.linkProgram(program);if(!gl.getProgramParameter(program,gl.LINK_STATUS))return null;
+ const water=document.createElement("canvas");water.style.cssText="position:absolute;inset:0;width:100%;height:100%;pointer-events:none;z-index:0;";const waterCtx=water.getContext("2d");canvas.parentElement.insertBefore(water,canvas);const buffer=gl.createBuffer();canvas.parentElement.insertBefore(layer,canvas);canvas.style.position="relative";canvas.style.zIndex="1";canvas.style.background="transparent";
  function render(s,project,W,H,ratio,selected,options){
- layer.hidden=false;if(layer.width!==Math.round(W*ratio)||layer.height!==Math.round(H*ratio)){layer.width=Math.round(W*ratio);layer.height=Math.round(H*ratio);}gl.viewport(0,0,layer.width,layer.height);gl.clearColor(.055,.19,.25,1);gl.clear(gl.COLOR_BUFFER_BIT|gl.DEPTH_BUFFER_BIT);gl.enable(gl.DEPTH_TEST);gl.useProgram(program);
+ water.hidden=false;water.width=Math.round(W*ratio);water.height=Math.round(H*ratio);waterCtx.setTransform(ratio,0,0,ratio,0,0);waterCtx.fillStyle="#17384b";waterCtx.fillRect(0,0,W,H);if(seaImage){const pat=waterCtx.createPattern(seaImage,"repeat");if(pat){const matrix=new DOMMatrix(worldPlane(project,0));matrix.scaleSelf(10/seaImage.naturalWidth,10/seaImage.naturalHeight);pat.setTransform(matrix);waterCtx.fillStyle=pat;waterCtx.fillRect(0,0,W,H);}}layer.hidden=false;if(layer.width!==Math.round(W*ratio)||layer.height!==Math.round(H*ratio)){layer.width=Math.round(W*ratio);layer.height=Math.round(H*ratio);}gl.viewport(0,0,layer.width,layer.height);gl.clearColor(0,0,0,0);gl.clear(gl.COLOR_BUFFER_BIT|gl.DEPTH_BUFFER_BIT);gl.enable(gl.DEPTH_TEST);gl.useProgram(program);
  const data=[],faces=[];const add=(points,color)=>faces.push({points,color});
  const height=(x,y)=>.32+.19*Math.sin(x*1.1)*Math.sin(y*.9)+.07*Math.cos(x*2+y)-((x>4&&x<11&&y>4&&y<11)? .16*Math.exp(-Math.pow((x-7.5-.48*Math.sin(y*1.7))/.24,2)):0);
  const zAt=(x,y)=>E.land(Math.floor(x),Math.floor(y))?height(x,y):0;
@@ -275,7 +275,7 @@ function gpuScene(){
  for(const island of E.islands){
  const outline=E.islandOutline(island),n=outline.length,levels=18;
  const at=(i,t)=>{const a=outline[(i+n)%n],x=island.cx+(a[0]-island.cx)*t,y=island.cy+(a[1]-island.cy)*t;return [x,y,height(x,y)];};
- for(let i=0;i<n;i++){const k=(i+1)%n,a=at(i,1),c=at(k,1),foot=p=>[island.cx+(p[0]-island.cx)*1.025,island.cy+(p[1]-island.cy)*1.025,-.025];add([foot(a),foot(c),c,a],"#777263");const shore=(p,t,h)=>[island.cx+(p[0]-island.cx)*t,island.cy+(p[1]-island.cy)*t,h];add([shore(a,1.015,-.045),shore(c,1.015,-.045),shore(c,1.11,-.045),shore(a,1.11,-.045)],"#397e83");if(randomAt(i,island.cy,92)>.32){const t=1.025+randomAt(i,island.cy,93)*.035;add([shore(a,t,-.032),shore(c,t,-.032),shore(c,t+.008,-.032),shore(a,t+.008,-.032)],"#b6d2cb");}
+ for(let i=0;i<n;i++){const k=(i+1)%n,a=at(i,1),c=at(k,1),foot=p=>[island.cx+(p[0]-island.cx)*1.025,island.cy+(p[1]-island.cy)*1.025,-.025];add([foot(a),foot(c),c,a],"#777263");
  if(i%3===0){const t=randomAt(i,island.cy,31);rock(a[0],a[1],-.025,.12+t*.18,a[2]*(.7+t*.7));}
  for(let l=0;l<levels;l++){const p=at(i,l/levels),q=at(i,(l+1)/levels),u=at(k,(l+1)/levels),v=at(k,l/levels);const x=(p[0]+u[0])/2,y=(p[1]+u[1])/2,river=island.central&&Math.abs(x-7.5-.48*Math.sin(y*1.7))<.13;const col=river?"#39889d":"#657b39";add([p,q,u],col);if(l)add([p,u,v],col);}
  }
@@ -293,7 +293,7 @@ function gpuScene(){
  for(const f of faces){const color=K.shade(f.color,f.points).match(/\d+/g).map(Number).map(v=>v/255);for(let i=1;i<f.points.length-1;i++)for(const p of [f.points[0],f.points[i],f.points[i+1]]){const q=project(p);data.push(q[0]*2/W-1,1-q[1]*2/H,-q[2]/100,...color,...p);}}
  gl.bindBuffer(gl.ARRAY_BUFFER,buffer);gl.bufferData(gl.ARRAY_BUFFER,new Float32Array(data),gl.DYNAMIC_DRAW);for(const [name,offset] of [["p",0],["c",12],["world",24]]){const a=gl.getAttribLocation(program,name);gl.enableVertexAttribArray(a);gl.vertexAttribPointer(a,3,gl.FLOAT,false,36,offset);}gl.drawArrays(gl.TRIANGLES,0,data.length/9);
  }
- return {render,layer};
+ return {render,layer,water};
 }
 let gpu=null;try{gpu=gpuScene()}catch(e){console.warn("WebGL fallback",e);}
 
@@ -302,7 +302,7 @@ function paint(){
  const W=canvas.clientWidth,H=canvas.clientHeight;if(!W||!H)return;const ratio=Math.min(2,window.devicePixelRatio||1);if(canvas.width!==Math.round(W*ratio)||canvas.height!==Math.round(H*ratio)){canvas.width=Math.round(W*ratio);canvas.height=Math.round(H*ratio);}ctx.setTransform(ratio,0,0,ratio,0,0);
  if(automaticZoom){const next=K.screenZoom(angle,pitch,W,H);if(Math.abs(next-zoom)>.0001){zoom=next;panX=0;panY=0;controls();}}
  const view=K.cameraView(angle,pitch,W,H,zoom,panX,panY),{scale,project}=view;panX=view.panX;panY=view.panY;
- if(gpu){try{gpu.render(s,project,W,H,ratio,selected,options);ctx.clearRect(0,0,W,H);}catch(e){console.warn("3D fallback",e);gpu.layer.remove();gpu=null;ctx.fillStyle="#17384b";ctx.fillRect(0,0,W,H);terrain(project,scale,W,H);}}else{ctx.fillStyle="#17384b";ctx.fillRect(0,0,W,H);terrain(project,scale,W,H);}
+ if(gpu){try{gpu.render(s,project,W,H,ratio,selected,options);ctx.clearRect(0,0,W,H);}catch(e){console.warn("3D fallback",e);gpu.layer.remove();gpu.water.remove();gpu=null;ctx.fillStyle="#17384b";ctx.fillRect(0,0,W,H);terrain(project,scale,W,H);}}else{ctx.fillStyle="#17384b";ctx.fillRect(0,0,W,H);terrain(project,scale,W,H);}
  const models=[],landZ=.23;
  const height=(x,y)=>E.land(x,y)?landZ:0;
  const push=(kind,side,armed,x,y,z,rot,sz,cell,depthOffset=0)=>{const sp=sprite(kind,side,armed,rot),p=project([x,y,z]),r=scale*sz/sp.unit,left=p[0]+sp.left*r,top=p[1]+sp.top*r;if(left>W||top>H||left+sp.w*r<0||top+sp.h*r<0)return;models.push({sprite:sp,left,top,r,cell,depth:p[2]+depthOffset});};
@@ -340,7 +340,7 @@ function paint(){
  }
  function sizeFlat(center=false){if(!flat||!flatViewport.clientWidth||!flatViewport.clientHeight)return;const w=flatViewport.clientWidth,h=flatViewport.clientHeight,side=Math.max(w,h);board.style.width=side+"px";board.style.height=side+"px";if(center){flatViewport.scrollLeft=Math.max(0,(side-w)/2);flatViewport.scrollTop=Math.max(0,(side-h)/2);}}
  function setMode(twoD){
-  flat=twoD;motion=null;if(gpu)gpu.layer.hidden=flat;canvas.hidden=flat;flatViewport.hidden=!flat;board.classList.toggle("flat-board-hidden",!flat);if(flat)sizeFlat(true);
+  flat=twoD;motion=null;if(gpu){gpu.layer.hidden=flat;gpu.water.hidden=flat;}canvas.hidden=flat;flatViewport.hidden=!flat;board.classList.toggle("flat-board-hidden",!flat);if(flat)sizeFlat(true);
   pointers.clear();drag=null;gesture=null;controls();schedule();
  }
  function clampPan(){if(!canvas.clientWidth||!canvas.clientHeight)return;const view=K.cameraView(angle,pitch,canvas.clientWidth,canvas.clientHeight,zoom,panX,panY);panX=view.panX;panY=view.panY;}
