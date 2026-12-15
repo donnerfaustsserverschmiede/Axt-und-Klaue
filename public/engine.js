@@ -49,6 +49,7 @@ globalThis.AxtKlaue=(function engine(){
    return out;
   }
   if(isBoat(p)){
+   for(const q of s.pieces.filter(q=>isBoat(q)&&q.side===other(p.side))) {const hit=cells(q).find(c=>cells(p).some(a=>near(a,c)));if(hit)add("strike",...hit,{target:q.id});}
    for(const [dx,dy] of dirs)for(let k=1;k<=range[p.kind];k++){
     const x=p.x+dx*k,y=p.y+dy*k, f={...p,x,y};
     if(cells(f).some(([a,b])=>!inside(a,b)||land(a,b)||(at(s,a,b)&&at(s,a,b).id!==id)))break;
@@ -62,7 +63,7 @@ globalThis.AxtKlaue=(function engine(){
   for(const [dx,dy] of p.kind==="jarl"?all:dirs)for(let k=1;k<=range[p.kind];k++){
    const x=p.x+dx*k,y=p.y+dy*k;if(!inside(x,y))break;
    const q=at(s,x,y);
-   if(p.kind==="dragon"){if(land(x,y)&&!q)add("move",x,y);continue;}
+   if(p.kind==="dragon"){if(!q)add("move",x,y);continue;}
    if(!land(x,y)||q)break;
    add("move",x,y);
   }
@@ -74,7 +75,7 @@ globalThis.AxtKlaue=(function engine(){
   }
   for(const [dx,dy] of dirs){
    const x=p.x+dx,y=p.y+dy,q=at(s,x,y);if(!q||q.side!==other(p.side))continue;
-   if(p.kind==="dragon"&&["warrior","traitor","accomplice"].includes(q.kind))add("strike",x,y,{target:q.id});
+   if(p.kind==="dragon"&&(["warrior","traitor","accomplice"].includes(q.kind)||isBoat(q)))add("strike",x,y,{target:q.id});
   }
   return out;
  }
@@ -128,7 +129,7 @@ globalThis.AxtKlaue=(function engine(){
    p.side=side;p.kind="traitor";second.side=side;second.kind="accomplice";
    for(const ax of s.axes)if([p.id,second.id].includes(ax.carrier))ax.side=side;
    s.used[side]=true;notes.push("Zwei gegnerische Krieger wechseln die Seite");
-  }else if(a.type==="strike"){const q=get(s,a.target);remove(s,q);notes.push("Drache schlägt "+names[q.kind]);}
+  }else if(a.type==="strike"){const q=get(s,a.target);if(isBoat(q)){const crew=s.pieces.filter(v=>v.boat===q.id);const ids=new Set(crew.map(v=>v.id));s.axes=s.axes.filter(ax=>!ids.has(ax.carrier));for(const v of crew)remove(s,v);remove(s,q);notes.push(names[q.kind]+" samt Besatzung versenkt");if(crew.some(v=>v.kind==="jarl"))finish(s,side,"Der gegnerische Jarl wurde mit seinem Schiff versenkt.");}else{remove(s,q);notes.push("Drache schlägt "+names[q.kind]);}}
   else if(a.type==="board"){p.boat=a.target;p.x=null;p.y=null;notes.push("An Bord");}
   else if(a.type==="rotate"){p.vertical=!p.vertical;notes.push("Schiff gedreht");}
   else{
@@ -137,7 +138,7 @@ globalThis.AxtKlaue=(function engine(){
    if(a.type==="sail")notes.push("Schiff bewegt");if(a.type==="disembark")notes.push("An Land gegangen");
   }
   // Active side resolves first; stepping into an existing enemy enclosure also loses the piece.
-  capture(s,side,notes,true);
+  if(!s.winner)capture(s,side,notes,true);
   if(!s.winner)capture(s,other(side),notes,false);
   s.log.push(`${s.number}. ${color(side)} · ${names[p.kind]} ${a.type==="betray"?"– Verrat":String.fromCharCode(65+a.x)+(a.y+1)}${notes.length?" · "+notes.join("; "):""}`);
   s.lastEnemy=a.type==="betray"?null:p.id;s.number++;s.turn=other(side);
