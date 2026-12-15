@@ -2,3 +2,8 @@ name = "axt-und-klaue"
 compatibility_date = "2025-01-01"
 [assets]
 directory = "./public"
+
+[[d1_databases]]
+binding = "DB"
+database_name = "axt-und-klaue-db"
+database_id = "3058131d-c0b5-4565-9c74-dcd08cc5951e"
