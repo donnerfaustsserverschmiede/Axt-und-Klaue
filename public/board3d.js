@@ -45,18 +45,18 @@ globalThis.AxtSceneKit=(function sceneKit(){
   rings(m,[[0,0,.028,.368,.368],[0,0,.044,.368,.368]],team[side],"ownership",n);
   // Individually sculpted boots, legs, torso and arms.
   for(const sign of [-1,1]){
-   ell(m,sign*.105,-.045,.16,.09,.13,.065,rim,"stone",12);
-   tube(m,v(sign*.105,0,.19),v(sign*.085,.015,.43),.075,.09,ivory,"stone",12);
-   ell(m,sign*.19,.01,.64,.105,.115,.105,highlight,"stone",12);
-   tube(m,v(sign*.19,0,.64),v(sign*.245,-.035,.45),.078,.06,ivory,"stone",12);
-   tube(m,v(sign*.245,-.035,.45),v(sign*.20,-.17,.43),.06,.052,rim,"stone",12);
-   ell(m,sign*.20,-.17,.43,.06,.055,.06,highlight,"stone",10);
+   ell(m,sign*.105,-.045,.16,.09,.13,.065,rim,"stone",6);
+   tube(m,v(sign*.105,0,.19),v(sign*.085,.015,.43),.075,.09,ivory,"stone",6);
+   ell(m,sign*.19,.01,.64,.105,.115,.105,highlight,"stone",6);
+   tube(m,v(sign*.19,0,.64),v(sign*.245,-.035,.45),.078,.06,ivory,"stone",6);
+   tube(m,v(sign*.245,-.035,.45),v(sign*.20,-.17,.43),.06,.052,rim,"stone",6);
+   ell(m,sign*.20,-.17,.43,.06,.055,.06,highlight,"stone",6);
   }
   rings(m,[[0,.025,.36,.19,.14],[0,.025,.45,.17,.13],[0,.025,.60,.225,.15],[0,.015,.69,.19,.14],[0,.015,.74,.12,.11]],ivory,"stone",n);
   rings(m,[[0,.025,.395,.19,.145],[0,.025,.445,.19,.145]],rim,"stone",n);
   prism(m,0,-.125,.405,.075,.025,.05,highlight,"stone");
   for(let i=0;i<9;i++){const phi=Math.PI*i/8;const x=Math.cos(phi),y=Math.sin(phi);tube(m,v(x*.24,.04+y*.19,.15),v(x*.19,.03+y*.15,.66),.018,.012,ivory,"stone",6);}
-  for(let k=0;k<5;k++)for(let i=-2;i<=2;i++)ell(m,i*.055,-.126,.48+k*.033,.029,.012,.017,k%2?rim:highlight,"stone",6);
+  for(let k=0;k<5;k++)prism(m,0,-.126,.48+k*.033,.25,.018,.012,k%2?rim:highlight,"stone");
   // Mail hood behind the face and helmet.
   ell(m,0,.015,.755,.185,.16,.205,ivory,"stone",14);
   for(const z of [.63,.67,.71])for(const x of [-.135,-.08,.08,.135])tube(m,v(x,-.106,z),v(x*.92,-.13,z+.024),.009,.008,recess,"stone",5);
