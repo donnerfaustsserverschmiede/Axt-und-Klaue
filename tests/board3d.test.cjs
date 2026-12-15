@@ -53,9 +53,13 @@ test("match controls and history live in separate dialog, board remains independ
 });
 
 test("tafl counters distinguish a crowned king and compact warrior, with only coloured base rings",()=>{
- for(const kind of ["warrior","jarl","traitor","accomplice"]){const red=K.model(kind,"red"),blue=K.model(kind,"blue");assert.ok(red.length<350,"counter geometry should stay lightweight");assert.ok(red.some((f,i)=>f.color!==blue[i].color));for(let i=0;i<red.length;i++)if(red[i].color!==blue[i].color){assert.equal(red[i].tag,"ownership");assert.ok(red[i].points.every(p=>p[2]<=.09));}}
- assert.ok(Math.max(...K.model("jarl","blue").flatMap(f=>f.points.map(p=>p[2])))>Math.max(...K.model("warrior","blue").flatMap(f=>f.points.map(p=>p[2]))));
+ for(const kind of ["warrior","jarl","traitor","accomplice"]){const red=K.model(kind,"red"),blue=K.model(kind,"blue");assert.ok(red.length<1400,"carved geometry is cached and bounded");assert.ok(red.some((f,i)=>f.color!==blue[i].color));for(let i=0;i<red.length;i++)if(red[i].color!==blue[i].color){assert.equal(red[i].tag,"ownership");assert.ok(red[i].points.every(p=>p[2]<=.09));}}
+ assert.ok(K.pieceSize("jarl")[1]>K.pieceSize("warrior")[1]);assert.ok(K.model("jarl","blue").length!==K.model("warrior","blue").length);
 });
 test("terrain and piece rasters are cached, and AI has cooperative entry point",()=>{
  const fs=require("node:fs"),path=require("node:path"),read=p=>fs.readFileSync(path.join(__dirname,"../public",p),"utf8");assert.match(read("board3d.js"),/terrainAtlas\.key!==key/);assert.match(read("board3d.js"),/sprites\.has\(key\)/);assert.match(read("board3d.js"),/ctx\.drawImage\(f\.sprite\.c/);assert.match(read("app.js"),/await globalThis\.AxtAI\.chooseAsync/);
+});
+
+test("world atlas is drawn as a continuous photograph, sea has no square grid",()=>{
+ const fs=require("node:fs"),path=require("node:path"),code=fs.readFileSync(path.join(__dirname,"../public/board3d.js"),"utf8");assert.match(code,/drawImage\(worldImage,-2\.5,-2\.5,20,20\)/);assert.match(code,/terrain-world\.jpg/);assert.doesNotMatch(code,/function texturedSurface/);
 });

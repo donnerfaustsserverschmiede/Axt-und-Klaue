@@ -167,3 +167,9 @@ body.match-active{overflow:hidden;overscroll-behavior:none}
 #gameScreen .piece.neutral{border-color:#f3eee1}
 #gameScreen .cell.water{background:#27576d url("terrain-water.jpg") center bottom/1200px auto}
 #gameScreen .cell.land,#gameScreen .cell.land.alt{background:#697653 url("terrain-grass.jpg") center/240px auto}
+
+/* Match the same baked landscape in flat view. Each cell samples its exact world location. */
+#gameScreen #board{background:#214c64 url("terrain-world.jpg") center/133.333% 133.333% no-repeat;border:0}
+#gameScreen .cell.land,#gameScreen .cell.land.alt{background:transparent;border:1px solid #e8e4ce65}
+#gameScreen .cell.water{background:transparent;border-color:transparent}
+#gameScreen .cell.water:not(.legal):before{content:"";position:absolute;width:3px;height:3px;border-radius:50%;background:#c9e6e955;pointer-events:none}
