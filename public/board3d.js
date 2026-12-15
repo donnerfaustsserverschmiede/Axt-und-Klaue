@@ -106,7 +106,7 @@ globalThis.AxtSceneKit=(function sceneKit(){
   for(const sign of [-1,1]){for(const z of [.10,.16,.21]){tube(m,v(-l*.67,sign*.19,z),v(l*.67,sign*.19,z),.009,.009,dark,"stone",6);}tube(m,v(sign*l*.88,0,.28),v(sign*l,0,.48),.045,.038,stone,"stone",10);ell(m,sign*l,0,.49,.065,.046,.048,stone,"stone",10);tube(m,v(sign*l,0,.49),v(sign*(l+.07),0,.51),.031,.02,light,"stone",8);}
   for(const sign of [-1,1]){tube(m,v(sign*l,0,.21),v(sign*(l+.02),0,.46),.065,.025,light,"stone");for(let i=0;i<(long?3:1);i++){let x=long?(i-1)*.39:0;tube(m,v(x,sign*.23,.26),v(x,sign*.28,.26),.125,.125,c,"shield",10);tube(m,v(x,sign*.28,.26),v(x,sign*.31,.26),.038,.035,light,"stone",8);}}
   tube(m,v(0,0,.27),v(0,0,.82),.028,.018,dark,"stone");tube(m,v(0,-.25,.72),v(0,.25,.72),.025,.02,light,"stone");
-  for(let i=0;i<8;i++){const a=-.255+i*.51/8,b=a+.51/8,bow=y=>.11*(1-(y/.255)**2);slab(m,[v(bow(a),a,.77),v(bow(b),b,.77),v(bow(b)+.03,b*.86,.40),v(bow(a)+.03,a*.86,.40)],[.022,0,0],light,"stone");}return m;
+  for(let i=0;i<8;i++){const a=-.255+i*.51/8,b=a+.51/8,bow=y=>.11*(1-(y/.255)**2);slab(m,[v(bow(a),a,.77),v(bow(b),b,.77),v(bow(b)+.03,b*.86,.40),v(bow(a)+.03,a*.86,.40)],[.022,0,0],i%2===0?team[side]:"#e9d8b5",i%2===0?"ownership":"stone");}return m;
  }
  function model(kind,side,armed=false){if(kind==="dragon")return dragon(side);if(kind==="longship"||kind==="kingship")return ship(kind,side);if(kind==="axe"){const m=mesh();base(m,side,true);axe(m,-.1,0,.1,1);return m;}return human(kind,side,armed);}
  function transform(m,x,y,z,angle=0,scale=1){const c=Math.cos(angle),s=Math.sin(angle);return m.map(f=>({...f,points:f.points.map(p=>v(x+scale*(p[0]*c-p[1]*s),y+scale*(p[0]*s+p[1]*c),z+scale*p[2]))}));}
@@ -145,13 +145,8 @@ globalThis.AxtSceneKit=(function sceneKit(){
  function piecePose(s,p,land){if(!p)return null;if(p.boat){const ship=s.pieces.find(q=>q.id===p.boat);if(!ship)return null;const c=shipCrew(s,ship).find(c=>c.p.id===p.id);return c?{x:c.x,y:c.y,z:c.z,angle:c.angle,scale:c.scale}:null;}
  const ship=["longship","kingship"].includes(p.kind),long=p.kind==="longship";return {x:p.x+.5+(long&&!p.vertical?.5:0),y:p.y+.5+(long&&p.vertical?.5:0),z:(land(p.x,p.y)?.23:0)+.015,angle:ship?(p.vertical?PI/2:0):(p.side==="red"?PI:0),scale:1};}
  function setPose(from,to,t,ship=false){if(!from||!to)return to;const u=Math.max(0,Math.min(1,t)),ease=u*u*(3-2*u),lift=Math.sin(PI*u)*(ship?.055:.44);return {x:from.x+(to.x-from.x)*ease,y:from.y+(to.y-from.y)*ease,z:from.z+(to.z-from.z)*ease+lift,angle:from.angle+(to.angle-from.angle)*ease,scale:from.scale+(to.scale-from.scale)*ease};}
- // Fill the phone's taller or wider viewport by default; 100% remains a full-board overview.
- function screenZoom(angle,pitch,W,H){
-  const fit=fitProjection(angle,pitch,W,H),points=[];
-  for(const x of [-.275,15.275])for(const y of [-.275,15.275])for(const z of [-.35,2.35])points.push(fit.project([x,y,z]));
-  const w=Math.max(...points.map(p=>p[0]))-Math.min(...points.map(p=>p[0])),h=Math.max(...points.map(p=>p[1]))-Math.min(...points.map(p=>p[1]));
-  return Math.max(1,Math.min(4,Math.max((W-6)/w,(H-6)/h)));
- }
+ // The bounded viewport always starts at a complete, uncropped overview.
+ function screenZoom(){return 1;}
  const zoomSteps=[1,1.5,2,2.5,3,4];
  function cameraView(angle,pitch,W,H,zoom=1,panX=0,panY=0){
   const fit=fitProjection(angle,pitch,W,H),z=Number.isFinite(zoom)?Math.max(1,Math.min(4,zoom)):1,points=[];
@@ -190,6 +185,30 @@ let worldImage=null,seaImage=null;
 const world=new Image();world.onload=()=>{worldImage=world;terrainRevision++;terrainAtlas=null;schedule()};world.src="terrain-islands.webp";
 const sea=new Image();sea.onload=()=>{seaImage=sea;schedule()};sea.src="terrain-sea.png";
 function worldPlane(project,z=0){const p=project([0,0,z]),x=project([1,0,z]),y=project([0,1,z]);return [x[0]-p[0],x[1]-p[1],y[0]-p[0],y[1]-p[1],p[0],p[1]];}
+function drawOcean(g,project,W,H){
+ g.fillStyle="#102e43";g.fillRect(0,0,W,H);
+ const scale=Math.hypot(project([1,0,0])[0]-project([0,0,0])[0],project([1,0,0])[1]-project([0,0,0])[1]);
+ if(seaImage){const pat=g.createPattern(seaImage,"repeat");if(pat){const matrix=new DOMMatrix(worldPlane(project,0));matrix.scaleSelf(7/seaImage.naturalWidth,7/seaImage.naturalHeight);pat.setTransform(matrix);g.fillStyle=pat;g.fillRect(0,0,W,H);}}
+ // Shallow turquoise water, broken surf and narrow foam streaks follow each actual coast.
+ for(const island of E.islands){
+  const outline=E.islandOutline(island,180);
+  const shore=(offset,i)=>{const a=outline[i%outline.length],dx=a[0]-island.cx,dy=a[1]-island.cy,l=Math.hypot(dx,dy)||1;return project([a[0]+dx/l*offset,a[1]+dy/l*offset,0]);};
+  for(const [offset,width,color] of [[.11,.63,"#298b8d29"],[.11,.34,"#50b3aa33"],[.075,.14,"#7dc6bd52"]]){
+   g.beginPath();outline.forEach((a,i)=>{const q=shore(offset,i);i?g.lineTo(q[0],q[1]):g.moveTo(q[0],q[1]);});g.closePath();g.strokeStyle=color;g.lineWidth=Math.max(.6,width*scale);g.stroke();
+  }
+  g.lineCap="round";
+  for(let i=0;i<outline.length;i+=3){const n=randomAt(i,island.cy,77);if(n<.24)continue;for(let pass=0;pass<2;pass++){const offset=.08+pass*.16+n*.085;g.beginPath();for(let j=0;j<=2+Math.floor(n*4);j++){const q=shore(offset+.035*Math.sin((i+j)*1.3),i+j);j?g.lineTo(q[0],q[1]):g.moveTo(q[0],q[1]);}g.strokeStyle=pass?"#b0e6df55":"#cce8debc";g.lineWidth=Math.max(.55,scale*(.016+n*.017));g.stroke();}}
+  g.lineCap="butt";
+ }
+}
+function reliefHeight(x,y){
+ const d=Math.max(...E.islands.map(i=>E.coastDistance(x,y,i)));
+ const hills=.11*Math.sin(x*1.15+y*.37)+.15*Math.cos(y*1.38-x*.63)+.07*Math.sin(x*3.1+y*2.7);
+ const river=x>4&&x<11&&y>4&&y<11?.18*Math.exp(-Math.pow((x-7.5-.48*Math.sin(y*1.7))/.23,2)):0;
+ return Math.max(.19,.42+hills+Math.min(.5,Math.max(0,d))*.24-river);
+}
+function surfaceHeight(x,y){return E.land(x,y)?(gpu?reliefHeight(x+.5,y+.5):.23):0;}
+function scenePose(s,p){const pose=K.piecePose(s,p,E.land);if(pose&&gpu&&!p.boat&&E.land(p.x,p.y))pose.z+=reliefHeight(pose.x,pose.y)-.23;return pose;}
 function terrain(project,scale,W,H){
  const key=angle+":"+pitch+":"+terrainRevision;
  if(!terrainAtlas||terrainAtlas.key!==key){
@@ -237,10 +256,7 @@ function terrain(project,scale,W,H){
   }finally{ctx=real;}
  }
  const atlas=terrainAtlas,origin=project([0,0,0]),r=scale/atlas.scale;
- // The entire viewport uses one calm seamless surface. No mirrored photographs,
- // no rectangle of different water under the islands, even at 100% or while panning.
- ctx.fillStyle="#123b4a";ctx.fillRect(0,0,W,H);
- if(seaImage){const pat=ctx.createPattern(seaImage,"repeat");if(pat){const matrix=new DOMMatrix(worldPlane(project,0));matrix.scaleSelf(10/seaImage.naturalWidth,10/seaImage.naturalHeight);pat.setTransform(matrix);ctx.fillStyle=pat;ctx.fillRect(0,0,W,H);}}
+ drawOcean(ctx,project,W,H);
  ctx.drawImage(atlas.c,origin[0]-atlas.origin[0]*r,origin[1]-atlas.origin[1]*r,atlas.c.width*r,atlas.c.height*r);
 }
 function sprite(kind,side,armed,rot){
@@ -260,38 +276,50 @@ function gpuScene(){
  const layer=document.createElement("canvas");layer.style.cssText="position:absolute;inset:0;width:100%;height:100%;pointer-events:none;z-index:0;";
  const gl=layer.getContext("webgl",{alpha:true,antialias:true});if(!gl)return null;
  const shader=(type,src)=>{const s=gl.createShader(type);gl.shaderSource(s,src);gl.compileShader(s);if(!gl.getShaderParameter(s,gl.COMPILE_STATUS))throw Error(gl.getShaderInfoLog(s));return s;};
- const program=gl.createProgram();gl.attachShader(program,shader(gl.VERTEX_SHADER,"attribute vec3 p;attribute vec3 c;attribute vec3 world;varying vec3 col;varying vec3 pos;void main(){gl_Position=vec4(p,1.);col=c;pos=world;}"));gl.attachShader(program,shader(gl.FRAGMENT_SHADER,"precision mediump float;varying vec3 col;varying vec3 pos;void main(){vec3 c=col;float a=sin(pos.x*36.0+sin(pos.y*19.0)*2.0)*sin(pos.y*43.0+pos.x*9.0);float b=sin(pos.x*9.0+pos.y*7.0);if(pos.z<-.06){discard;}else{c*=1.0+.08*a+.07*b;}gl_FragColor=vec4(c,1.);}"));gl.linkProgram(program);if(!gl.getProgramParameter(program,gl.LINK_STATUS))return null;
- const water=document.createElement("canvas");water.style.cssText="position:absolute;inset:0;width:100%;height:100%;pointer-events:none;z-index:0;";const waterCtx=water.getContext("2d");canvas.parentElement.insertBefore(water,canvas);const buffer=gl.createBuffer();canvas.parentElement.insertBefore(layer,canvas);canvas.style.position="relative";canvas.style.zIndex="1";canvas.style.background="transparent";
- function render(s,project,W,H,ratio,selected,options){
- water.hidden=false;water.width=Math.round(W*ratio);water.height=Math.round(H*ratio);waterCtx.setTransform(ratio,0,0,ratio,0,0);waterCtx.fillStyle="#17384b";waterCtx.fillRect(0,0,W,H);if(seaImage){const pat=waterCtx.createPattern(seaImage,"repeat");if(pat){const matrix=new DOMMatrix(worldPlane(project,0));matrix.scaleSelf(10/seaImage.naturalWidth,10/seaImage.naturalHeight);pat.setTransform(matrix);waterCtx.fillStyle=pat;waterCtx.fillRect(0,0,W,H);}}layer.hidden=false;if(layer.width!==Math.round(W*ratio)||layer.height!==Math.round(H*ratio)){layer.width=Math.round(W*ratio);layer.height=Math.round(H*ratio);}gl.viewport(0,0,layer.width,layer.height);gl.clearColor(0,0,0,0);gl.clear(gl.COLOR_BUFFER_BIT|gl.DEPTH_BUFFER_BIT);gl.enable(gl.DEPTH_TEST);gl.useProgram(program);
- const data=[],faces=[];const add=(points,color)=>faces.push({points,color});
- const height=(x,y)=>.32+.19*Math.sin(x*1.1)*Math.sin(y*.9)+.07*Math.cos(x*2+y)-((x>4&&x<11&&y>4&&y<11)? .16*Math.exp(-Math.pow((x-7.5-.48*Math.sin(y*1.7))/.24,2)):0);
+ const program=gl.createProgram();gl.attachShader(program,shader(gl.VERTEX_SHADER,"precision mediump float;attribute vec3 c;attribute vec3 world;attribute float material;uniform vec3 origin;uniform vec3 axisX;uniform vec3 axisY;uniform vec3 axisZ;varying vec3 col;varying vec3 pos;varying float mat;void main(){gl_Position=vec4(origin+axisX*world.x+axisY*world.y+axisZ*world.z,1.);col=c;pos=world;mat=material;}"));gl.attachShader(program,shader(gl.FRAGMENT_SHADER,"precision mediump float;varying vec3 col;varying vec3 pos;varying float mat;uniform sampler2D groundTex;uniform float hasGround;float rnd(vec2 p){return fract(sin(mod(dot(p,vec2(12.71,31.17)),6.283))*4375.8545);}float noise(vec2 p){vec2 i=floor(p),f=fract(p);f=f*f*(3.0-2.0*f);return mix(mix(rnd(i),rnd(i+vec2(1.,0.)),f.x),mix(rnd(i+vec2(0.,1.)),rnd(i+vec2(1.,1.)),f.x),f.y);}void main(){vec3 c=col;float n=noise(pos.xy*8.+pos.z*2.);float grain=noise(pos.xy*43.+pos.z*13.);if(mat>0.5&&mat<1.5){vec3 tex=texture2D(groundTex,(pos.xy+2.5)/20.).rgb;c=mix(c,tex*(.65+.65*max(max(col.r,col.g),col.b)),hasGround*.84);c*=.86+.25*n+.13*grain;}else if(mat>1.5&&mat<2.5){float vein=noise(vec2(pos.x*8.+pos.y*3.,pos.z*11.));c*=.75+.32*vein+.17*grain;c+=vec3(.025,.013,0.)*vein;}else{c*=.92+.11*n+.08*grain;}gl_FragColor=vec4(c,1.);}"));gl.linkProgram(program);if(!gl.getProgramParameter(program,gl.LINK_STATUS))return null;
+ const water=document.createElement("canvas");water.style.cssText="position:absolute;inset:0;width:100%;height:100%;pointer-events:none;z-index:0;";const waterCtx=water.getContext("2d");canvas.parentElement.insertBefore(water,canvas);const buffer=gl.createBuffer(),staticBuffer=gl.createBuffer(),tex=gl.createTexture();let loadedTerrain=null,staticCount=0,waterKey="";gl.bindTexture(gl.TEXTURE_2D,tex);gl.texImage2D(gl.TEXTURE_2D,0,gl.RGBA,1,1,0,gl.RGBA,gl.UNSIGNED_BYTE,new Uint8Array([255,255,255,255]));gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_MIN_FILTER,gl.LINEAR);gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_MAG_FILTER,gl.LINEAR);gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_WRAP_S,gl.CLAMP_TO_EDGE);gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_WRAP_T,gl.CLAMP_TO_EDGE);canvas.parentElement.insertBefore(layer,canvas);canvas.style.position="relative";canvas.style.zIndex="1";canvas.style.background="transparent";
+ function render(s,project,W,H,ratio,selected,options,poseFor){
+ water.hidden=false;if(water.width!==Math.round(W*ratio)||water.height!==Math.round(H*ratio)){water.width=Math.round(W*ratio);water.height=Math.round(H*ratio);}const nextWaterKey=[W,H,ratio,!!seaImage,...project([0,0,0]),...project([1,1,0])].join(":");if(waterKey!==nextWaterKey){waterKey=nextWaterKey;waterCtx.setTransform(ratio,0,0,ratio,0,0);drawOcean(waterCtx,project,W,H);}layer.hidden=false;if(layer.width!==Math.round(W*ratio)||layer.height!==Math.round(H*ratio)){layer.width=Math.round(W*ratio);layer.height=Math.round(H*ratio);}gl.viewport(0,0,layer.width,layer.height);gl.clearColor(0,0,0,0);gl.clear(gl.COLOR_BUFFER_BIT|gl.DEPTH_BUFFER_BIT);gl.enable(gl.DEPTH_TEST);gl.useProgram(program);
+ if(worldImage&&loadedTerrain!==worldImage){gl.bindTexture(gl.TEXTURE_2D,tex);gl.texImage2D(gl.TEXTURE_2D,0,gl.RGBA,gl.RGBA,gl.UNSIGNED_BYTE,worldImage);loadedTerrain=worldImage;}
+ const clip=p=>{const q=project(p);return [q[0]*2/W-1,1-q[1]*2/H,-q[2]/100]};const o=clip([0,0,0]);gl.uniform3fv(gl.getUniformLocation(program,"origin"),o);for(const [name,point] of [["axisX",[1,0,0]],["axisY",[0,1,0]],["axisZ",[0,0,1]]])gl.uniform3fv(gl.getUniformLocation(program,name),clip(point).map((v,i)=>v-o[i]));
+ gl.uniform1i(gl.getUniformLocation(program,"groundTex"),0);gl.uniform1f(gl.getUniformLocation(program,"hasGround"),loadedTerrain?1:0);
+ const faces=[];const add=(points,color,material=0)=>faces.push({points,color,material});
+ const height=reliefHeight;
  const zAt=(x,y)=>E.land(Math.floor(x),Math.floor(y))?height(x,y):0;
  const ring=(x,y,z,r,n)=>Array.from({length:n},(_,i)=>[x+r*Math.cos(i*6.283/n),y+r*Math.sin(i*6.283/n),z]);
  function cone(x,y,z,r,h,color,n=9){const a=ring(x,y,z,r,n);for(let i=0;i<n;i++)add([a[i],a[(i+1)%n],[x,y,z+h]],color);}
- function rock(x,y,z,r,h){const a=ring(x,y,z,r,7),b=ring(x+.04,y,z+h,r*.42,7);add(b,"#8b8b77");for(let i=0;i<7;i++)add([a[i],a[(i+1)%7],b[(i+1)%7],b[i]],"#777b6c");}
+ function rock(x,y,z,r,h){const a=ring(x,y,z,r,7).map((p,i)=>[p[0]+(randomAt(i,x,8)-.5)*r*.35,p[1]+(randomAt(i,y,12)-.5)*r*.35,p[2]]),b=ring(x+.04,y,z+h,r*.46,7).map((p,i)=>[p[0],p[1],p[2]+(randomAt(i,x+y,4)-.5)*h*.38]);add(b,"#a09a82",2);for(let i=0;i<7;i++){const j=(i+1)%7;add([a[i],a[j],b[j],b[i]],i%2?"#7f7d70":"#928a76",2);}}
+ function pack(list){const data=[];for(const f of list){const color=K.shade(f.color,f.points).match(/\d+/g).map(Number).map(v=>v/255);for(let i=1;i<f.points.length-1;i++)for(const p of [f.points[0],f.points[i],f.points[i+1]])data.push(...color,...p,f.material||0);}return new Float32Array(data);}
+ function draw(buf,count){gl.bindBuffer(gl.ARRAY_BUFFER,buf);for(const [name,offset] of [["c",0],["world",12],["material",24]]){const a=gl.getAttribLocation(program,name);gl.enableVertexAttribArray(a);gl.vertexAttribPointer(a,name==="material"?1:3,gl.FLOAT,false,28,offset);}gl.drawArrays(gl.TRIANGLES,0,count);}
+ // Static scenery is uploaded once. Only the moving game pieces update each frame.
+ if(!staticCount){
  // Continuous coastline mesh: radial rings follow the original organic island outline.
- add([[-50,-50,-.08],[65,-50,-.08],[65,65,-.08],[-50,65,-.08]],"#245c70");
+
  for(const island of E.islands){
  const outline=E.islandOutline(island),n=outline.length,levels=18;
  const at=(i,t)=>{const a=outline[(i+n)%n],x=island.cx+(a[0]-island.cx)*t,y=island.cy+(a[1]-island.cy)*t;return [x,y,height(x,y)];};
- for(let i=0;i<n;i++){const k=(i+1)%n,a=at(i,1),c=at(k,1),foot=p=>[island.cx+(p[0]-island.cx)*1.025,island.cy+(p[1]-island.cy)*1.025,-.025];add([foot(a),foot(c),c,a],"#777263");
- if(i%3===0){const t=randomAt(i,island.cy,31);rock(a[0],a[1],-.025,.12+t*.18,a[2]*(.7+t*.7));}
- for(let l=0;l<levels;l++){const p=at(i,l/levels),q=at(i,(l+1)/levels),u=at(k,(l+1)/levels),v=at(k,l/levels);const x=(p[0]+u[0])/2,y=(p[1]+u[1])/2,river=island.central&&Math.abs(x-7.5-.48*Math.sin(y*1.7))<.13;const col=river?"#39889d":"#657b39";add([p,q,u],col);if(l)add([p,u,v],col);}
+ for(let i=0;i<n;i++){const k=(i+1)%n,a=at(i,1),c=at(k,1),foot=p=>[island.cx+(p[0]-island.cx)*1.025,island.cy+(p[1]-island.cy)*1.025,-.025];const f=foot(a),g=foot(c),middle=(p,q,seed)=>[p[0]+(q[0]-p[0])*.42+(randomAt(seed,island.cy,51)-.5)*.12,p[1]+(q[1]-p[1])*.42+(randomAt(seed,island.cx,61)-.5)*.12,q[2]*.49];const m=middle(f,a,i),r=middle(g,c,k);add([f,g,r,m],"#776c5d",2);add([m,r,c,a],"#98917f",2);
+ if(i%3===0){const t=randomAt(i,island.cy,31);rock(a[0],a[1],-.025,.13+t*.23,a[2]*(.8+t*.9));}
+ for(let l=0;l<levels;l++){const p=at(i,l/levels),q=at(i,(l+1)/levels),u=at(k,(l+1)/levels),v=at(k,l/levels);const x=(p[0]+u[0])/2,y=(p[1]+u[1])/2,river=island.central&&Math.abs(x-7.5-.48*Math.sin(y*1.7))<.13;const col=river?"#39889d":"#657b39";add([p,q,u],col,river?0:1);if(l)add([p,u,v],col,river?0:1);}
  }
  }
  for(let y=0;y<15;y++)for(let x=0;x<15;x++){
  if(!E.land(x,y))continue;
- if(E.forest(x,y)){for(let i=0;i<12;i++){const tx=x+.08+randomAt(x,y,i*3)*.84,ty=y+.08+randomAt(x,y,i*3+1)*.84,z=height(tx,ty),h=.65+randomAt(x,y,i*3+2)*.55;cone(tx,ty,z,.045,h*.85,"#654b32",6);for(let k=0;k<6;k++){const rr=.25*(1-k*.135);cone(tx,ty,z+h*(.14+k*.135),rr,h*.39,k%2?"#35582b":"#53733a",11);for(let n=0;n<5;n++){const a=n*1.256+k*.9;cone(tx+Math.cos(a)*rr*.47,ty+Math.sin(a)*rr*.47,z+h*(.13+k*.135),rr*.55,h*.23,"#426431",5);}}}}
+ if(E.forest(x,y)){for(let i=0;i<12;i++){const tx=x+.08+randomAt(x,y,i*3)*.84,ty=y+.08+randomAt(x,y,i*3+1)*.84,z=height(tx,ty),h=.48+randomAt(x,y,i*3+2)*.85;cone(tx,ty,z,.045,h*.85,"#654b32",6);for(let k=0;k<6;k++){const rr=.25*(1-k*.135);cone(tx,ty,z+h*(.14+k*.135),rr,h*.39,k%2?"#39552a":"#6c8139",11);for(let n=0;n<5;n++){const a=n*1.256+k*.9;cone(tx+Math.cos(a)*rr*.47,ty+Math.sin(a)*rr*.47,z+h*(.13+k*.135),rr*.55,h*.23,k%2?"#324b26":"#576b32",5);}}}}
  else {for(let i=0;i<14;i++){const a=x+randomAt(x,y,i+90),b=y+randomAt(x,y,i+140),z=height(a,b);add([[a-.018,b,z],[a+.018,b,z],[a+.035,b+.025,z+.09]],"#78934b");}if(randomAt(x,y,8)>.82)rock(x+.17,y+.19,height(x+.17,y+.19),.16,.19);}
  }
  // Decorative Nordic watchtowers and longhouses, outside playable tile centres.
  function tower(x,y,side){const z=height(x,y),m=[],c=side==="blue"?"#315da8":"#a93b38";K.prism(m,x,y,z,.30,.30,.63,"#817b69","decor");K.prism(m,x,y,z+.59,.38,.38,.07,"#a39b82","decor");for(const dx of [-.145,.145])for(const dy of [-.145,.145])K.prism(m,x+dx,y+dy,z+.66,.09,.09,.12,"#9d9681","decor");K.prism(m,x,y-.158,z+.27,.12,.016,.25,c,"decor");K.prism(m,x,y-.17,z+.02,.08,.02,.15,"#342a20","decor");for(let k=0;k<6;k++)K.prism(m,x,y-.154,z+.09+k*.085,.29,.012,.012,"#605c50","decor");faces.push(...m);}
- for(const [x,y,side] of [[3,1,"red"],[11,1,"red"],[3,13,"blue"],[11,13,"blue"],[5,7,"blue"],[9,7,"red"]])if(E.land(x,y)&&!E.forest(x,y))tower(x+.16,y+.16,side);
- for(const p of s.pieces){let pose=K.piecePose(s,p,E.land);if(!pose)continue;const z=pose.z+(E.land(p.x,p.y)&&!p.boat?height(pose.x,pose.y)-.23:0);for(const f of K.transform(model(p.kind,p.side,s.axes.some(a=>a.carrier===p.id)),pose.x,pose.y,z,pose.angle,pose.scale))faces.push(f);}
+ // Small decorative buildings and rocky outcrops sit away from cell centres.
+ function hut(x,y,side){const z=height(x,y),m=[],c=side==="blue"?"#3764a0":"#a73b37";K.prism(m,x,y,z,.32,.40,.22,"#765337","decor");const a=[x-.22,y-.25,z+.19],b=[x+.22,y-.25,z+.19],d=[x,y-.25,z+.40],e=[x-.22,y+.25,z+.19],f=[x+.22,y+.25,z+.19],g=[x,y+.25,z+.40];add([a,e,g,d],"#513a2b",2);add([d,g,f,b],"#78543a",2);add([a,d,b],"#9c7851");add([e,f,g],"#81603e");K.prism(m,x,y+.205,z+.1,.09,.015,.15,"#34251b","decor");K.prism(m,x+.21,y+.19,z+.27,.036,.035,.28,"#694930","decor");K.prism(m,x+.21,y+.16,z+.39,.12,.02,.15,c,"decor");faces.push(...m);}
+ for(const [x,y,side] of [[2,0,"red"],[12,2,"red"],[2,12,"blue"],[12,14,"blue"],[6,5,"blue"],[8,9,"red"]])if(E.land(x,y)&&!E.forest(x,y))hut(x+.25,y+.24,side);
+ for(const island of E.islands){if(island.rx>2)continue;for(let i=0;i<15;i++){const x=island.cx+(randomAt(i,island.cx,21)-.5)*island.rx*.95,y=island.cy+(randomAt(i,island.cy,22)-.5)*island.ry*1.65;if(Math.abs(E.coastDistance(x,y,island))<.35)continue;rock(x,y,height(x,y),.16+randomAt(i,island.cx,26)*.23,.14+randomAt(i,island.cy,28)*.55);}}
+ const terrainData=pack(faces);staticCount=terrainData.length/7;gl.bindBuffer(gl.ARRAY_BUFFER,staticBuffer);gl.bufferData(gl.ARRAY_BUFFER,terrainData,gl.STATIC_DRAW);faces.length=0;
+ }
+ draw(staticBuffer,staticCount);
+ for(const p of s.pieces){let pose=poseFor(p);if(!pose)continue;const z=pose.z;for(const f of K.transform(model(p.kind,p.side,s.axes.some(a=>a.carrier===p.id)),pose.x,pose.y,z,pose.angle,pose.scale))faces.push(f);}
  for(const a of s.axes)if(!a.carrier)for(const f of K.transform(model("axe",a.side,false),a.x+.5,a.y+.5,zAt(a.x+.5,a.y+.5),0,.65))faces.push(f);
- for(const f of faces){const color=K.shade(f.color,f.points).match(/\d+/g).map(Number).map(v=>v/255);for(let i=1;i<f.points.length-1;i++)for(const p of [f.points[0],f.points[i],f.points[i+1]]){const q=project(p);data.push(q[0]*2/W-1,1-q[1]*2/H,-q[2]/100,...color,...p);}}
- gl.bindBuffer(gl.ARRAY_BUFFER,buffer);gl.bufferData(gl.ARRAY_BUFFER,new Float32Array(data),gl.DYNAMIC_DRAW);for(const [name,offset] of [["p",0],["c",12],["world",24]]){const a=gl.getAttribLocation(program,name);gl.enableVertexAttribArray(a);gl.vertexAttribPointer(a,3,gl.FLOAT,false,36,offset);}gl.drawArrays(gl.TRIANGLES,0,data.length/9);
+ const data=pack(faces);gl.bindBuffer(gl.ARRAY_BUFFER,buffer);gl.bufferData(gl.ARRAY_BUFFER,data,gl.DYNAMIC_DRAW);draw(buffer,data.length/7);
  }
  return {render,layer,water};
 }
@@ -302,12 +330,13 @@ function paint(){
  const W=canvas.clientWidth,H=canvas.clientHeight;if(!W||!H)return;const ratio=Math.min(2,window.devicePixelRatio||1);if(canvas.width!==Math.round(W*ratio)||canvas.height!==Math.round(H*ratio)){canvas.width=Math.round(W*ratio);canvas.height=Math.round(H*ratio);}ctx.setTransform(ratio,0,0,ratio,0,0);
  if(automaticZoom){const next=K.screenZoom(angle,pitch,W,H);if(Math.abs(next-zoom)>.0001){zoom=next;panX=0;panY=0;controls();}}
  const view=K.cameraView(angle,pitch,W,H,zoom,panX,panY),{scale,project}=view;panX=view.panX;panY=view.panY;
- if(gpu){try{gpu.render(s,project,W,H,ratio,selected,options);ctx.clearRect(0,0,W,H);}catch(e){console.warn("3D fallback",e);gpu.layer.remove();gpu.water.remove();gpu=null;ctx.fillStyle="#17384b";ctx.fillRect(0,0,W,H);terrain(project,scale,W,H);}}else{ctx.fillStyle="#17384b";ctx.fillRect(0,0,W,H);terrain(project,scale,W,H);}
- const models=[],landZ=.23;
- const height=(x,y)=>E.land(x,y)?landZ:0;
+ const t=motion?Math.min(1,(performance.now()-motion.start)/motion.duration):1;const poseFor=p=>{const to=scenePose(s,p);if(motion&&t<1&&(motion.action.id===p.id||p.boat===motion.action.id)){const prev=E.get(motion.before,p.id);if(prev)return K.setPose(scenePose(motion.before,prev),to,t,E.isBoat(p)||!!p.boat);}return to;};
+ if(gpu){try{gpu.render(s,project,W,H,ratio,selected,options,poseFor);ctx.clearRect(0,0,W,H);}catch(e){console.warn("3D fallback",e);gpu.layer.remove();gpu.water.remove();gpu=null;ctx.fillStyle="#17384b";ctx.fillRect(0,0,W,H);terrain(project,scale,W,H);}}else{ctx.fillStyle="#17384b";ctx.fillRect(0,0,W,H);terrain(project,scale,W,H);}
+ const models=[];
+ const height=surfaceHeight;
  const push=(kind,side,armed,x,y,z,rot,sz,cell,depthOffset=0)=>{const sp=sprite(kind,side,armed,rot),p=project([x,y,z]),r=scale*sz/sp.unit,left=p[0]+sp.left*r,top=p[1]+sp.top*r;if(left>W||top>H||left+sp.w*r<0||top+sp.h*r<0)return;models.push({sprite:sp,left,top,r,cell,depth:p[2]+depthOffset});};
- const gkey=[W,H,angle,pitch,zoom,panX,panY].join(":");if(!groundCache||groundCache.key!==gkey)groundCache={key:gkey,ground:K.boardLayers(E.land,project).ground};const ground=groundCache.ground;
- picks=[];targetHits=[];const t=motion?Math.min(1,(performance.now()-motion.start)/motion.duration):1;if(t>=1)motion=null;
+ const gkey=[W,H,angle,pitch,zoom,panX,panY].join(":");if(!groundCache||groundCache.key!==gkey)groundCache={key:gkey,ground:K.boardLayers(E.land,project).ground};const ground=gpu?groundCache.ground.map(f=>f.tag==="tile"&&f.cell?{...f,p:f.points.map(([x,y,z])=>project([x,y,surfaceHeight(f.cell.x,f.cell.y)+.004]))}:f):groundCache.ground;
+ picks=[];targetHits=[];if(t>=1)motion=null;
  // Reuse the cached terrain and projected pick geometry; never redraw the landscape on each move.
  for(const f of ground)picks.push(f);
  const marks=options.filter(a=>a.type!=="rotate");const showMarks=!document.body.classList.contains("hide-highlights");
@@ -319,8 +348,7 @@ function paint(){
   if(!document.body.classList.contains("hide-coordinates")&&(x===0||y===0)){const p=project([x+.10,y+.18,z+.03]);ctx.font=Math.max(7,scale*.22)+"px system-ui";ctx.fillStyle="#edf3eeaa";ctx.fillText(x===0?String(y+1):String.fromCharCode(65+x),p[0],p[1]);}
  }
  for(const p of s.pieces){
-  const ship=E.isBoat(p),boat=p.boat?E.get(s,p.boat):null;let pose=K.piecePose(s,p,E.land);if(!pose)continue;
-  if(motion&&(motion.action.id===p.id||p.boat===motion.action.id)){const prev=E.get(motion.before,p.id);if(prev)pose=K.setPose(K.piecePose(motion.before,prev,E.land),pose,t,ship||!!boat);}
+  const ship=E.isBoat(p),boat=p.boat?E.get(s,p.boat):null;let pose=poseFor(p);if(!pose)continue;
   const {x,y,z,angle:rot,scale:sz}=pose,armed=s.axes.some(a=>a.carrier===p.id);
   if(!boat){const shadow=project([x,y,height(p.x,p.y)+.015]);ctx.save();ctx.translate(shadow[0]+scale*.09,shadow[1]+scale*.07);ctx.scale(ship&&p.kind==="longship"?1.8:1,.55);const g=ctx.createRadialGradient(0,0,scale*.06,0,0,scale*.49);g.addColorStop(0,"#101a16a8");g.addColorStop(1,"#101a1600");ctx.fillStyle=g;ctx.fillRect(-scale*.5,-scale*.5,scale,scale);ctx.restore();}
   push(p.kind,p.side,armed,x,y,z,rot,sz,{x:boat?boat.x:p.x,y:boat?boat.y:p.y},boat?.04:0);
@@ -356,7 +384,7 @@ function paint(){
   const target=p&&(p.boat?E.get(snapshot.s,p.boat):p);
   if(direction>0&&target&&!target.boat&&Number.isFinite(target.x)&&Number.isFinite(target.y)){
    const view=K.cameraView(angle,pitch,canvas.clientWidth,canvas.clientHeight,zoom,panX,panY);
-   const screen=view.project([target.x+.5,target.y+.5,E.land(target.x,target.y)?.23:0]);
+   const screen=view.project([target.x+.5,target.y+.5,surfaceHeight(target.x,target.y)]);
    // Center selected figures on zoom, so their geometry is easy to inspect.
    const ratio=next/zoom;panX=(panX-(screen[0]-canvas.clientWidth/2))*ratio;panY=(panY-(screen[1]-canvas.clientHeight/2))*ratio;zoom=next;clampPan();controls();schedule();return;
   }

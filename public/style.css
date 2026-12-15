@@ -213,3 +213,38 @@ body.match-active{overflow:hidden;overscroll-behavior:none}
 .cell.forest{background-color:#355c35!important;background-image:radial-gradient(ellipse at 20% 20%,#193d26 0 12%,transparent 14%),radial-gradient(ellipse at 80% 75%,#193d26 0 12%,transparent 14%)}
 
 .cell.forest{background-color:#35552e!important;box-shadow:inset 0 0 0 2px #77975b}.cell.forest.legal{outline:2px solid #e8c66c;outline-offset:-2px}
+
+/* The islands are a bounded tactical board, not a full-height ocean wallpaper. */
+#gameScreen{grid-template-areas:"header" "abilities" "board" "command";grid-template-rows:auto minmax(min-content,1fr) min(86vw,56dvh) minmax(0,1.35fr);background:radial-gradient(ellipse at 50% 40%,#203849,#0b1521 75%)}
+#gameScreen .match-bar{grid-area:header}
+#gameScreen .arena{grid-area:board;border-block:1px solid #a68a55;box-shadow:0 6px 24px #0009;box-sizing:border-box}
+.match-abilities{grid-area:abilities;align-self:stretch;display:flex;flex-direction:column;justify-content:center;min-height:0;padding:8px 10px 10px;background:linear-gradient(180deg,#101d2e,#121e2c);border-bottom:1px solid #675738}
+.match-section-heading{display:flex;align-items:center;justify-content:space-between;gap:8px;margin-bottom:6px;min-width:0}
+.match-section-heading h2{color:#e4c891;font-size:15px;margin:0}
+.match-section-heading button{padding:4px 10px;min-height:32px;font-size:12px}
+#abilityBar{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:5px;border:0;background:none;padding:0}
+#abilityBar button{min-height:44px;font-size:clamp(10px,3.2vw,14px);padding:5px 3px;white-space:normal;border-color:#a88b53;background:linear-gradient(160deg,#2b4051,#111d2b)}
+#abilityBar button[aria-pressed="true"]{background:linear-gradient(140deg,#e1c582,#99723c);color:#14202d;opacity:1;border-color:#ffe6a2}
+#abilityBar #cancelAbility{grid-column:1/-1;min-height:32px}
+.match-command{grid-area:command;align-self:stretch;display:flex;flex-direction:column;min-height:0;overflow:auto;background:linear-gradient(#142436,#0d1826);padding-bottom:env(safe-area-inset-bottom,0px)}
+#gameScreen .match-bottom{border-top:0;border-bottom:1px solid #675738;padding:5px 9px;min-height:48px;flex-shrink:0}
+#gameScreen #status{font-size:clamp(11px,3.4vw,14px);line-height:1.35}
+.match-selection{padding:10px 12px;display:flex;flex:1;flex-direction:column;justify-content:center;min-height:min-content}
+#selectionTerrain{color:#a7c7a0;font-size:11px;text-align:right}
+.match-selection #actions,.match-selection #crew,.match-selection #specialMoves{display:flex;flex-wrap:wrap;gap:6px;margin:0}
+.match-selection #actions:not(:empty),.match-selection #crew:not(:empty),.match-selection #specialMoves:not(:empty){margin-bottom:7px}
+.match-selection button{font-size:12px;min-height:36px}
+.match-selection p{margin:4px 0;line-height:1.4}
+#gameScreen #eventNotice:not(:empty){top:48px;pointer-events:none}
+@media (orientation:portrait) and (max-height:620px){
+ #gameScreen{grid-template-rows:auto min-content minmax(0,1fr) minmax(85px,auto)}
+ .match-abilities{padding:4px 8px}.match-abilities h2{font-size:13px}.match-section-heading{margin-bottom:3px}
+ #abilityBar button{min-height:36px}.match-selection{padding:5px 9px}.match-command{max-height:30dvh}
+}
+@media (orientation:landscape){
+ #gameScreen{grid-template-areas:"header header header" "abilities board command";grid-template-columns:minmax(125px,18vw) minmax(0,1fr) minmax(150px,20vw);grid-template-rows:auto minmax(0,1fr)}
+ #gameScreen .arena{border:1px solid #a68a55;height:100%}.match-abilities{justify-content:flex-start;padding:8px;overflow:auto;border-bottom:0}
+ #abilityBar{grid-template-columns:1fr}#abilityBar button{font-size:13px;min-height:41px}
+ .match-abilities .match-section-heading{flex-wrap:wrap}.match-command .match-bottom{flex-wrap:wrap}.match-command #status{flex-basis:100%}.match-selection{justify-content:flex-start}
+ #gameScreen #eventNotice:not(:empty){left:19vw;right:21vw}
+}

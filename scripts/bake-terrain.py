@@ -31,8 +31,8 @@ for j in range(15):
 coarse=noise(18);medium=noise(76);fine=noise(260)
 bevel=smooth(distance/.19)
 gy,gx=np.gradient(bevel)
-grass=np.array([.34,.46,.23],np.float32)
-shade=(coarse-.5)*.30+(medium-.5)*.20+(fine-.5)*.13
+grass=np.array([.42,.51,.22],np.float32)
+shade=(coarse-.5)*.46+(medium-.5)*.28+(fine-.5)*.18
 micro=noise(720)
 shade+=(micro-.5)*.09
 rgb=grass+shade[...,None]*np.array([.8,1,.65])
@@ -51,17 +51,30 @@ rgb+=np.clip(-gx*1.9-gy*2.4,-.14,.16)[...,None]
 alpha=smooth((distance+.012)/.035)
 rgba=np.concatenate([np.clip(rgb,0,1),alpha[...,None]],axis=-1)
 Image.fromarray(np.uint8(rgba*255),"RGBA").save(root/"terrain-islands.webp",quality=68,method=6,alpha_quality=80)
+# Periodic multi-scale ocean surface. Distorted wave groups avoid linear repeating bands.
 T=640
 u,v=np.meshgrid(np.arange(T,dtype=np.float32)/T,np.arange(T,dtype=np.float32)/T)
+def periodic_noise(lo,hi,octaves):
+    result=np.zeros((T,T),np.float32)
+    for _ in range(octaves):
+        fx,fy=rng.integers(lo,hi+1,2)
+        fx*=rng.choice([-1,1]);fy*=rng.choice([-1,1])
+        result+=np.cos(2*np.pi*(fx*u+fy*v)+rng.uniform(0,2*np.pi))
+    return result/np.sqrt(octaves)
+warp=periodic_noise(1,5,12)
+swell=periodic_noise(2,8,24)
 waves=np.zeros((T,T),np.float32)
-for k in range(24):
-    fx=int(rng.integers(1,12));fy=int(rng.integers(5,35))
-    waves+=np.sin(2*np.pi*(fx*u+fy*v)+rng.uniform(0,2*np.pi))*rng.uniform(.1,.45)
-waves/=max(1.,float(np.max(np.abs(waves))))
-lum=.035*waves+.014*np.sin(2*np.pi*(u+v))
-crest=np.maximum(0,np.sin(2*np.pi*(3*u+19*v)+waves*4)-.94)*.45
-water=np.clip(np.array([.075,.23,.29],np.float32)+lum[...,None]*np.array([.6,.9,1.1],np.float32)+crest[...,None],0,1)
-Image.fromarray(np.uint8(water*255),"RGB").save(root/"terrain-sea.png",optimize=True)
+for k in range(32):
+    fx=int(rng.integers(-15,16));fy=int(rng.integers(10,55))
+    waves+=np.sin(2*np.pi*(fx*u+fy*v)+.8*warp+rng.uniform(0,2*np.pi))*rng.uniform(.12,.48)
+waves/=max(.1,float(np.std(waves)))
+ripple=periodic_noise(24,105,22)
+height=waves+.22*ripple
+slope=(np.roll(height,1,axis=0)-np.roll(height,-1,axis=0))*.85+(np.roll(height,1,axis=1)-np.roll(height,-1,axis=1))*.35
+reflection=np.clip(slope,-1.7,1.7)*.035+np.maximum(0,slope-.58)**1.35*.085
+foam=np.clip((waves-1.6)*.14,0,.17)*np.clip((swell+.55),0,1)*np.clip(.65+ripple*.5,0,1)
+water=np.array([.065,.19,.28],np.float32)+swell[...,None]*np.array([.016,.031,.042])+reflection[...,None]*np.array([.7,.95,1.05])+foam[...,None]*np.array([.65,.85,.85])
+Image.fromarray(np.uint8(np.clip(water,0,1)*255),"RGB").quantize(colors=128,method=Image.Quantize.MEDIANCUT,dither=Image.Dither.NONE).save(root/"terrain-sea.png",optimize=True)
 for name in ("terrain-grass.jpg","terrain-rock.jpg","terrain-world.jpg","terrain-islands.png","terrain-water.jpg"):
     (root/name).unlink(missing_ok=True)
 print("Baked five green Nordic islands; all 225 grid centres checked.")
