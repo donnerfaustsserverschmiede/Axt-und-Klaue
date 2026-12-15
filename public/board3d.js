@@ -246,13 +246,13 @@ function spriteHit(f,x,y){if(!f.sprite)return K.hit(f.p,x,y);const u=Math.floor(
 
 // GPU depth-tested scene. Existing canvas remains the input and tactical overlay.
 function gpuScene(){
- const layer=document.createElement("canvas");layer.style.cssText="position:absolute;inset:0;width:100%;height:100%;pointer-events:none;";
+ const layer=document.createElement("canvas");layer.style.cssText="position:absolute;inset:0;width:100%;height:100%;pointer-events:none;z-index:0;";
  const gl=layer.getContext("webgl",{alpha:false,antialias:true});if(!gl)return null;
  const shader=(type,src)=>{const s=gl.createShader(type);gl.shaderSource(s,src);gl.compileShader(s);if(!gl.getShaderParameter(s,gl.COMPILE_STATUS))throw Error(gl.getShaderInfoLog(s));return s;};
  const program=gl.createProgram();gl.attachShader(program,shader(gl.VERTEX_SHADER,"attribute vec3 p;attribute vec3 c;varying vec3 col;void main(){gl_Position=vec4(p,1.);col=c;}"));gl.attachShader(program,shader(gl.FRAGMENT_SHADER,"precision mediump float;varying vec3 col;void main(){gl_FragColor=vec4(col,1.);}"));gl.linkProgram(program);if(!gl.getProgramParameter(program,gl.LINK_STATUS))return null;
- const buffer=gl.createBuffer();canvas.parentElement.insertBefore(layer,canvas);canvas.style.position="relative";
+ const buffer=gl.createBuffer();canvas.parentElement.insertBefore(layer,canvas);canvas.style.position="relative";canvas.style.zIndex="1";canvas.style.background="transparent";
  function render(s,project,W,H,ratio,selected,options){
- layer.hidden=false;layer.width=Math.round(W*ratio);layer.height=Math.round(H*ratio);gl.viewport(0,0,layer.width,layer.height);gl.clearColor(.055,.19,.25,1);gl.clear(gl.COLOR_BUFFER_BIT|gl.DEPTH_BUFFER_BIT);gl.enable(gl.DEPTH_TEST);gl.useProgram(program);
+ layer.hidden=false;if(layer.width!==Math.round(W*ratio)||layer.height!==Math.round(H*ratio)){layer.width=Math.round(W*ratio);layer.height=Math.round(H*ratio);}gl.viewport(0,0,layer.width,layer.height);gl.clearColor(.055,.19,.25,1);gl.clear(gl.COLOR_BUFFER_BIT|gl.DEPTH_BUFFER_BIT);gl.enable(gl.DEPTH_TEST);gl.useProgram(program);
  const data=[],faces=[];const add=(points,color)=>faces.push({points,color});
  const height=(x,y)=>.23+.16*Math.sin(x*1.1)*Math.sin(y*.9)+.09*Math.cos(x*2+y);
  const zAt=(x,y)=>E.land(Math.floor(x),Math.floor(y))?height(x,y):0;
