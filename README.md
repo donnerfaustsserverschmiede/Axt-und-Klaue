@@ -85,3 +85,6 @@ Original procedural stone-on-stone sound: dry short scrape followed by a heavy l
 
 ## Alpha 0.1.21
 Removes all intentional impact and periodic click sounds. Uses short continuous friction excerpts from Bini_trns, 'Stone scratching over rock (close up), continuously, H6.wav', https://freesound.org/people/Bini_trns/sounds/354100/ (CC0). Public preview is processed at build time into three 330ms snippets with even energy and soft fades. If preview unavailable, a non-tonal continuous filtered-noise scrape is bundled instead (CI warning). All audio remains local; existing sound trigger and volume retained.
+
+## Alpha 0.2.1 – Gleichwertige Heere und Seekampf
+Neue Partien: je ein Jarl, Drache, Verräter, Komplize, vier Krieger, Langschiff, Königsschiff und Kriegsaxt. Keine neutralen Sonderfiguren in der neuen Startaufstellung. Bestehende Partien behalten ihre Figuren. Schiffsstärke = 1 + Besatzung. Ein stärkeres Schiff kann ein direkt benachbartes schwächeres Schiff in einem Angriffszug versenken. Mindestens zwei benachbarte Schiffe versenken ein gegnerisches Schiff automatisch, wenn ihre Gesamtstärke höher ist; ein Langschiff zählt nur einmal. Bei Gleichstand kein Einzelangriff. Drachen versenken Schiffe unabhängig von der Stärke. Schiff, Besatzung und mitgeführte Äxte gehen verloren; Jarlverlust beendet die Partie. Landkampfregeln unverändert.
