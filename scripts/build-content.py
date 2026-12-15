@@ -10,7 +10,7 @@ out.mkdir(exist_ok=True)
 version=re.search(r"ALPHA (\d+\.\d+\.\d+)"," ".join((root/"index.html").read_text().split())).group(1)+"-alpha"
 meta={"app":"axt-und-klaue","protocol":1,"revision":revision,"version":version}
 (root/"content-version.json").write_text(json.dumps(meta))
-required={"index.html","style.css","engine.js","app.js","menu.js","board3d.js","sound.js","stone-recording.js","ai.js","progress.js","hero-menu.webp","storm-sea.svg","content-version.json","nordic-atlas.webp","news.js","news-banner.webp","profile-view.js","profile-hall.webp"}
+required={"index.html","style.css","engine.js","app.js","menu.js","board3d.js","sound.js","stone-recording.js","ai.js","progress.js","hero-menu.webp","storm-sea.svg","content-version.json","nordic-atlas.webp","news.js","news-banner.webp","profile-view.js","profile-hall.webp","collection-view.js","cosmetic-avatar-raven.webp","cosmetic-avatar-wolf.webp","cosmetic-banner-dragon.webp","cosmetic-banner-rune.webp","cosmetic-banner-shield.webp","cosmetic-frame-jarl.webp","cosmetic-frame-rune.webp","cosmetic-frame-shield.webp","cosmetics.js","merchant-hall.webp","merchant.js"}
 files=sorted(root.iterdir())
 assert required<={p.name for p in files}
 assert len(files)<=150
