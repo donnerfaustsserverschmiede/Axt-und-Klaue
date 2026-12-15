@@ -126,7 +126,7 @@ globalThis.AxtKlaue=(function engine(){
     if(near.some(p=>canCarryAxe(p)&&s.axes.some(a=>a.carrier===p.id))){
      finish(s,side,"Der gegnerische Jarl wurde eingekesselt und mit der Kriegsaxt besiegt.");notes.push("Jarl eingekesselt und besiegt");return;
     }
-   }else if(q.kind!=="dragon"||near.filter(p=>p.kind==="warrior").length>=2)targets.push({q});
+   }else if(q.kind!=="dragon"||near.filter(canCarryAxe).length>=2)targets.push({q});
   }
   for(const t of targets){
    if(!get(s,t.q.id))continue;
