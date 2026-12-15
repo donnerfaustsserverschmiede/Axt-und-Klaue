@@ -28,9 +28,9 @@ globalThis.AxtKlaue=(function engine(){
  const shipsAdjacent=(a,b)=>cells(a).some(x=>cells(b).some(y=>near(x,y)));
  const color=c=>c==="blue"?"Blau":c==="red"?"Rot":"Neutral";
  const clone=s=>JSON.parse(JSON.stringify(s));
- const key=s=>JSON.stringify([s.turn,s.used,s.lastEnemy,s.pieces.map(p=>[p.id,p.kind,p.side,p.x,p.y,p.boat||"",!!p.vertical]).sort((a,b)=>a[0].localeCompare(b[0])),s.axes.map(a=>[a.id,a.x,a.y,a.carrier||"",a.side])]);
+ const key=s=>JSON.stringify([s.turn,s.used,s.dragonAttacks,s.lastEnemy,s.pieces.map(p=>[p.id,p.kind,p.side,p.x,p.y,p.boat||"",!!p.vertical]).sort((a,b)=>a[0].localeCompare(b[0])),s.axes.map(a=>[a.id,a.x,a.y,a.carrier||"",a.side])]);
  function initial(){
-  const s={version:1,mapVersion,turn:"blue",number:1,pieces:[],axes:[],log:[],winner:null,reason:"",used:{blue:false,red:false},lastEnemy:null,repetitions:{}};
+  const s={version:1,mapVersion,turn:"blue",number:1,pieces:[],axes:[],log:[],winner:null,reason:"",used:{blue:{},red:{}},dragonAttacks:{blue:3,red:3},lastEnemy:null,repetitions:{}};
   for(const side of ["red","blue"]){
    const b=side==="blue", y=b?13:1;
    s.pieces.push({id:side+"-jarl",kind:"jarl",side,x:7,y:b?14:0});
@@ -79,15 +79,13 @@ globalThis.AxtKlaue=(function engine(){
   }
   for(const [dx,dy] of dirs){
    const x=p.x+dx,y=p.y+dy,q=at(s,x,y);if(!q||q.side!==other(p.side))continue;
-   if(p.kind==="dragon"&&(["warrior","traitor","accomplice"].includes(q.kind)||isBoat(q)))add("strike",x,y,{target:q.id});
+   if(p.kind==="dragon"&&(s.dragonAttacks?.[p.side]??3)>0&&(["warrior","traitor","accomplice"].includes(q.kind)||isBoat(q)))add("strike",x,y,{target:q.id});
   }
   return out;
  }
  function betrayal(s){
-  if(s.winner||s.used[s.turn])return [];
-  const special=s.pieces.filter(p=>["traitor","accomplice"].includes(p.kind)&&p.side===s.turn&&!p.boat);
-  const a=get(s,s.lastEnemy);if(special.length!==2||!a||a.kind!=="warrior"||a.side!==other(s.turn)||a.boat)return [];
-  return s.pieces.filter(p=>p.kind==="warrior"&&p.side===other(s.turn)&&p.id!==a.id&&!p.boat).map(p=>({type:"betray",id:a.id,target:p.id,x:p.x,y:p.y}));
+  if(s.winner||s.used[s.turn]===true)return [];
+  return s.pieces.filter(p=>["traitor","accomplice"].includes(p.kind)&&p.side===s.turn&&!p.boat&&!s.used[s.turn]?.[p.kind]).flatMap(p=>s.pieces.filter(q=>q.kind==="warrior"&&q.side===other(s.turn)&&!q.boat&&near([p.x,p.y],[q.x,q.y])).map(q=>({type:"betray",id:p.id,target:q.id,x:q.x,y:q.y})));
  }
  function remove(s,p){
   for(const a of s.axes.filter(a=>a.carrier===p.id)){a.carrier=null;a.side="neutral";a.x=p.x;a.y=p.y;}
@@ -143,12 +141,11 @@ globalThis.AxtKlaue=(function engine(){
   if(!list.some(q=>same(q,a)))throw Error("Ungültiger Spielzug");
   const s=clone(state),p=get(s,a.id), notes=[], side=s.turn;
   if(a.type==="betray"){
-   const second=get(s,a.target);
-   for(const q of [...s.pieces])if(q.side===side&&["traitor","accomplice"].includes(q.kind))remove(s,q);
-   p.side=side;p.kind="traitor";second.side=side;second.kind="accomplice";
-   for(const ax of s.axes)if([p.id,second.id].includes(ax.carrier))ax.side=side;
-   s.used[side]=true;notes.push("Zwei gegnerische Krieger wechseln die Seite");
-  }else if(a.type==="strike"){const q=get(s,a.target);if(isBoat(q))sink(s,q,side,notes);else{remove(s,q);notes.push("Drache schlägt "+names[q.kind]);}}
+   const target=get(s,a.target);
+   remove(s,p);target.side=side;
+   for(const ax of s.axes)if(ax.carrier===target.id)ax.side=side;
+   s.used[side]={...(s.used[side]||{}),[p.kind]:true};notes.push(names[p.kind]+" geopfert; gegnerischer Krieger wechselt die Seite");
+  }else if(a.type==="strike"){if(p.kind==="dragon"){s.dragonAttacks??={blue:3,red:3};s.dragonAttacks[side]--;}const q=get(s,a.target);if(isBoat(q))sink(s,q,side,notes);else{remove(s,q);notes.push("Drache schlägt "+names[q.kind]);}}
   else if(a.type==="board"){p.boat=a.target;p.x=null;p.y=null;notes.push("An Bord");}
   else if(a.type==="rotate"){p.vertical=!p.vertical;notes.push("Schiff gedreht");}
   else{
