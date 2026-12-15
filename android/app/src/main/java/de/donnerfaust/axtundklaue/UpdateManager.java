@@ -44,7 +44,7 @@ final class UpdateManager {
                 long next=m.optLong("versionCode",0);String hash=m.optString("sha256");
                 if(next<=version||!hash.matches("[a-f0-9]{64}"))continue;
                 final String download=apk;final String name=m.optString("versionName","Neue Version");
-                ui(()->new AlertDialog.Builder(activity).setTitle("Axt & Klaue – Update").setMessage("Version "+name+" steht bereit. Jetzt herunterladen und installieren? Dein Spielstand bleibt bei gleicher Signatur erhalten.").setNegativeButton("Später",null).setPositiveButton("Herunterladen",(d,w)->download(download,hash,next)).show());
+                ui(()->new AlertDialog.Builder(activity).setTitle("Axt & Klaue – Update").setMessage("Version "+name+" steht bereit. Jetzt herunterladen und installieren? Dein Spielstand bleibt bei gleicher Signatur erhalten.").setCancelable(false).setPositiveButton("Herunterladen",(d,w)->download(download,hash,next)).show());
                 return;
             }
         }catch(Exception ignored){/* offline remains playable */}
@@ -65,7 +65,7 @@ final class UpdateManager {
                 if(incoming==null||!activity.getPackageName().equals(incoming.packageName)||version(incoming)!=next||version(incoming)<=version(installed)||!sameSigner(installed,incoming))throw new SecurityException("APK-Signatur oder Version stimmt nicht. Bitte keine fremde APK installieren.");
                 if(apk.exists()&&!apk.delete())throw new IOException("Datei nicht ersetzbar");if(!tmp.renameTo(apk))throw new IOException("Datei nicht verfügbar");
                 ui(()->{progress.dismiss();install(apk);});
-            }catch(Exception e){tmp.delete();ui(()->{progress.dismiss();new AlertDialog.Builder(activity).setTitle("Update nicht installiert").setMessage("Download oder Prüfung fehlgeschlagen. Du kannst weiterspielen.\n"+e.getMessage()).setPositiveButton("OK",null).show();});}
+            }catch(Exception e){tmp.delete();ui(()->{progress.dismiss();new AlertDialog.Builder(activity).setTitle("Update nicht installiert").setMessage("Download oder Prüfung fehlgeschlagen. Bitte starte die App erneut, um das Update zu wiederholen.\n"+e.getMessage()).setCancelable(false).setPositiveButton("Erneut versuchen",(d,w)->download(url,expected,next)).show();});}
         },"axt-update-download").start();
     }
     private void install(File apk){
