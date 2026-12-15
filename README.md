@@ -76,3 +76,6 @@ The full-resolution island layer is encoded as transparent WebP and unused sourc
 
 ## Alpha 0.1.18 – sichtbare Updateabfrage
 Native revision 2: startup checks only metadata, displays installed and available version and size, requests approval before downloading, shows percentage, validates SHA-256 and activates atomically, then opens new game version after confirmation. Retry/offline choices on failure; no silent twelve-second fallback. Local WebView origin and profiles unchanged. Requires one native APK update from older launcher. Android package signing must match; unsigned test builds cannot guarantee in-place upgrade.
+
+## Alpha 0.1.19
+Natural curved asymmetric dragon and skerry coastlines, including bay and cape. Starting islands and all legal tile centres unchanged; existing matches retained. Portrait camera fills available height with a steeper viewpoint; horizontal pan and full-board zoom-out remain available. No native revision change.

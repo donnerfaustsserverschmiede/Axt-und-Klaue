@@ -40,6 +40,15 @@ for s in world["islands"]:
     theta=np.arctan2(v,u);phase=s["phase"]
     radial=1+.025*np.sin(3*theta+phase)+.018*np.cos(5*theta-phase)+.012*np.sin(8*theta+phase)
     d=(radial-(np.abs(u)**s["p"]+np.abs(v)**s["p"])**(1/s["p"]))*min(s["rx"],s["ry"])
+    if s.get("shape"):
+        dx=x-s["cx"];dy=y-s["cy"];t=np.arctan2(dy,dx)
+        if s["shape"]=="dragon":
+            bay=np.arctan2(np.sin(t-.36),np.cos(t-.36))/.24
+            cape=np.arctan2(np.sin(t-1.10),np.cos(t-1.10))/.25
+            r=2.87+.30*np.cos(4*t)+.095*np.sin(3*t+4.6)+.055*np.cos(5*t-.7)+.035*np.sin(7*t+2)-.32*np.exp(-bay**2)+.13*np.exp(-cape**2)
+        else:
+            r=1.63+.13*np.cos(4*t)+.055*np.sin(3*t+phase)+.035*np.cos(5*t-phase)
+        d=r-np.hypot(dx,dy)
     distance=np.maximum(distance,d)
     mask=smooth((d+.012)/.035)
     interior=smooth(d/.65)

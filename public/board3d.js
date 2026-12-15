@@ -133,7 +133,7 @@ globalThis.AxtSceneKit=(function sceneKit(){
   const fit=fitProjection(angle,pitch,W,H),points=[];
   for(const x of [-.275,15.275])for(const y of [-.275,15.275])for(const z of [-.35,2.35])points.push(fit.project([x,y,z]));
   const w=Math.max(...points.map(p=>p[0]))-Math.min(...points.map(p=>p[0])),h=Math.max(...points.map(p=>p[1]))-Math.min(...points.map(p=>p[1]));
-  return Math.max(1,Math.min(3.2,Math.max((W-6)/w,(H-6)/h)));
+  return Math.max(1,Math.min(4,Math.max((W-6)/w,(H-6)/h)));
  }
  const zoomSteps=[1,1.5,2,2.5,3,4];
  function cameraView(angle,pitch,W,H,zoom=1,panX=0,panY=0){
@@ -215,7 +215,7 @@ function spriteHit(f,x,y){if(!f.sprite)return K.hit(f.p,x,y);const u=Math.floor(
 function paint(){
  if(!snapshot||flat||!canvas.clientWidth)return;const {s,selected,options}=snapshot;
  const W=canvas.clientWidth,H=canvas.clientHeight;if(!W||!H)return;const ratio=Math.min(2,window.devicePixelRatio||1);if(canvas.width!==Math.round(W*ratio)||canvas.height!==Math.round(H*ratio)){canvas.width=Math.round(W*ratio);canvas.height=Math.round(H*ratio);}ctx.setTransform(ratio,0,0,ratio,0,0);
- if(automaticZoom){const next=K.screenZoom(angle,pitch,W,H);if(next!==zoom){zoom=next;panX=0;panY=0;controls();}}
+ if(automaticZoom){pitch=(H>W?70:49)*Math.PI/180;const next=K.screenZoom(angle,pitch,W,H);if(Math.abs(next-zoom)>.0001){zoom=next;panX=0;panY=0;controls();}}
  const view=K.cameraView(angle,pitch,W,H,zoom,panX,panY),{scale,project}=view;panX=view.panX;panY=view.panY;
  ctx.fillStyle="#17384b";ctx.fillRect(0,0,W,H);terrain(project,scale,W,H);
  const models=[],landZ=.23;

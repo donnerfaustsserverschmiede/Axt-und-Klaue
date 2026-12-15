@@ -177,3 +177,7 @@ body.match-active{overflow:hidden;overscroll-behavior:none}
 /* Seamless calm sea, transparent islands; no storm photo in either view. */
 #gameScreen #flatViewport{background:#2a5363 url("terrain-sea.png") center/384px 384px repeat}
 #gameScreen #board{background-image:url("terrain-islands.webp"),url("terrain-sea.png");background-size:133.333% 133.333%,66.667% 66.667%;background-repeat:no-repeat,repeat;background-position:center,center;background-color:#2a5363}
+
+/* Compact full-height match controls. The canvas occupies every remaining pixel. */
+#gameScreen .match-bar{padding-block:3px;min-height:44px}
+#gameScreen .match-bottom{padding-block:2px;min-height:40px}
