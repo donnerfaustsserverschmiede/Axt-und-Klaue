@@ -1,4 +1,5 @@
 globalThis.AxtSceneKit=(function sceneKit(){
+ const cameraPitch=Math.PI/4;
  const PI=Math.PI, stone="#a1a5a8",dark="#60666b",light="#c1c5c6", metal="#81888b", wood="#656c70";
  const team={blue:"#315da8",red:"#a93b38",neutral:"#f1eee6"};
  const v=(x,y,z)=>[x,y,z];
@@ -158,13 +159,13 @@ globalThis.AxtSceneKit=(function sceneKit(){
   const long=ship.kind==="longship",angle=ship.vertical?PI/2:0,x=ship.x+.5+(long&&!ship.vertical?.5:0),y=ship.y+.5+(long&&ship.vertical?.5:0);
   return passengers.map((p,i)=>{const offset=long?(passengers.length===1?.43:i===0?-.44:.44):0;return {p,x:x+Math.cos(angle)*offset,y:y+Math.sin(angle)*offset,z:.295,angle:angle+PI/2,scale:long?.38:.30};});
  }
- return {model,transform,projection,shade,hit,prism,face,team,stone,boardLayers,fitProjection,cameraView,zoomPan,zoomSteps,shipCrew,pieceSize,sizedMesh,piecePose,setPose,screenZoom};
+ return {model,transform,projection,shade,hit,prism,face,team,stone,boardLayers,fitProjection,cameraView,zoomPan,zoomSteps,shipCrew,pieceSize,sizedMesh,piecePose,setPose,screenZoom,cameraPitch};
 })();
 if(typeof module!=='undefined')module.exports=globalThis.AxtSceneKit;
 if(typeof document!=='undefined'){(()=>{"use strict";
 const K=globalThis.AxtSceneKit, E=globalThis.AxtKlaue, canvas=document.getElementById("board3d"), board=document.getElementById("board");let ctx=canvas.getContext("2d");
 if(!ctx)return;
-let snapshot=null,angle=0,pitch=49*Math.PI/180,flat=false,picks=[],scheduled=false,zoom=1,panX=0,panY=0,drag=null,gesture=null;
+let snapshot=null,angle=0,pitch=K.cameraPitch,flat=false,picks=[],scheduled=false,zoom=1,panX=0,panY=0,drag=null,gesture=null;
 let automaticZoom=true;const flatViewport=document.getElementById("flatViewport"),boardViewport=document.getElementById("boardViewport");
 const pointers=new Map(),mode3d=document.getElementById("view3d"),mode2d=document.getElementById("view2d"),plus=document.getElementById("zoomIn"),minus=document.getElementById("zoomOut"),zoomControls=document.getElementById("zoomControls"),zoomLabel=document.getElementById("zoomLabel");
 const cache=new Map(),sprites=new Map(),PI2=2*Math.PI;let motion=null;let targetHits=[],terrainAtlas=null,terrainRevision=0,groundCache=null;
@@ -233,7 +234,7 @@ function spriteHit(f,x,y){if(!f.sprite)return K.hit(f.p,x,y);const u=Math.floor(
 function paint(){
  if(!snapshot||flat||!canvas.clientWidth)return;const {s,selected,options}=snapshot;
  const W=canvas.clientWidth,H=canvas.clientHeight;if(!W||!H)return;const ratio=Math.min(2,window.devicePixelRatio||1);if(canvas.width!==Math.round(W*ratio)||canvas.height!==Math.round(H*ratio)){canvas.width=Math.round(W*ratio);canvas.height=Math.round(H*ratio);}ctx.setTransform(ratio,0,0,ratio,0,0);
- if(automaticZoom){pitch=(H>W?70:49)*Math.PI/180;const next=K.screenZoom(angle,pitch,W,H);if(Math.abs(next-zoom)>.0001){zoom=next;panX=0;panY=0;controls();}}
+ if(automaticZoom){const next=K.screenZoom(angle,pitch,W,H);if(Math.abs(next-zoom)>.0001){zoom=next;panX=0;panY=0;controls();}}
  const view=K.cameraView(angle,pitch,W,H,zoom,panX,panY),{scale,project}=view;panX=view.panX;panY=view.panY;
  ctx.fillStyle="#17384b";ctx.fillRect(0,0,W,H);terrain(project,scale,W,H);
  const models=[],landZ=.23;

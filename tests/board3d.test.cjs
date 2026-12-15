@@ -45,7 +45,7 @@ test("set animation raises the piece and lands exactly at destination",()=>{cons
 test("ship and land poses include larger models while retaining game cells",()=>{const s=E.initial(),p=E.get(s,"blue-w0");const pos=K.piecePose(s,p,E.land);assert.equal(pos.x,p.x+.5);assert.equal(pos.y,p.y+.5);p.boat="blue-long";p.x=null;p.y=null;assert.ok(K.piecePose(s,p,E.land).scale<1);});
 
 test("portrait and landscape default camera uses full viewport while minus restores full board",()=>{
- for(const [w,h] of [[360,720],[720,360],[400,400]]){const z=K.screenZoom(0,49*Math.PI/180,w,h);assert.ok(z>=1&&z<=4);if(w!==h)assert.ok(z>1.3);const full=K.cameraView(0,49*Math.PI/180,w,h,1,100,-100);assert.equal(full.panX,0);assert.equal(full.panY,0);const a=full.project([0,0,0]),b=full.project([15,15,0]);assert.ok(a[0]>=0&&a[1]>=0&&b[0]<=w&&b[1]<=h);}
+ for(const [w,h] of [[360,720],[720,360],[400,400]]){const z=K.screenZoom(0,K.cameraPitch,w,h);assert.ok(z>=1&&z<=4);if(w!==h)assert.ok(z>1.3);const full=K.cameraView(0,K.cameraPitch,w,h,1,100,-100);assert.equal(full.panX,0);assert.equal(full.panY,0);const a=full.project([0,0,0]),b=full.project([15,15,0]);assert.ok(a[0]>=0&&a[1]>=0&&b[0]<=w&&b[1]<=h);}
 });
 test("match controls and history live in separate dialog, board remains independent",()=>{
  const fs=require("node:fs"),path=require("node:path"),html=fs.readFileSync(path.join(__dirname,"../public/index.html"),"utf8"),game=html.match(/<main id="gameScreen"[\s\S]*?<\/main>/)[0],menu=html.match(/<dialog id="matchMenu"[\s\S]*?<\/dialog>/)[0];
@@ -66,4 +66,6 @@ test("world atlas is drawn as a continuous stone relief, sea has no square grid"
 
 test("coastlines are drawn independently of land tile outlines",()=>{const fs=require("node:fs"),path=require("node:path"),code=fs.readFileSync(path.join(__dirname,"../public/board3d.js"),"utf8");assert.match(code,/E\.islandOutline\(island\)/);assert.match(code,/ctx\.clip\(\)/);});
 
-test("portrait default camera fills vertical viewport and zoom out retains all tiles",()=>{for(const [w,h] of [[320,600],[360,720],[393,680],[440,850]]){const pitch=70*Math.PI/180,z=K.screenZoom(0,pitch,w,h),v=K.cameraView(0,pitch,w,h,z,0,0),top=v.project([7.5,0,1.7]),bottom=v.project([7.5,15,0]);assert.ok(bottom[1]-top[1]>h*.88);const fit=K.cameraView(0,pitch,w,h,1,0,0);assert.ok(fit.project([0,7.5,0])[0]>=0&&fit.project([15,7.5,0])[0]<=w);assert.ok(v.limitX>0);}});
+test("portrait default camera fills vertical viewport and zoom out retains all tiles",()=>{for(const [w,h] of [[320,600],[360,720],[393,680],[440,850]]){const pitch=K.cameraPitch,z=K.screenZoom(0,pitch,w,h),v=K.cameraView(0,pitch,w,h,z,0,0),top=v.project([7.5,0,1.7]),bottom=v.project([7.5,15,0]);assert.ok(bottom[1]-top[1]>h*.88);const fit=K.cameraView(0,pitch,w,h,1,0,0);assert.ok(fit.project([0,7.5,0])[0]>=0&&fit.project([15,7.5,0])[0]<=w);assert.ok(v.limitX>0);}});
+
+test("3D camera stays at 45 degrees in both orientations",()=>{assert.equal(K.cameraPitch,Math.PI/4);const code=require("node:fs").readFileSync(require("node:path").join(__dirname,"../public/board3d.js"),"utf8");assert.match(code,/pitch=K\.cameraPitch/);assert.doesNotMatch(code,/pitch=\(H>W/);});
