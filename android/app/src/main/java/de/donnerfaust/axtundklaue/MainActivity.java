@@ -50,7 +50,7 @@ public final class MainActivity extends Activity {
         web.getSettings().setDomStorageEnabled(true);
         web.getSettings().setAllowFileAccess(false);
         web.getSettings().setAllowContentAccess(false);
-        web.getSettings().setBlockNetworkLoads(true);
+        web.getSettings().setBlockNetworkLoads(false);
         web.getSettings().setSupportMultipleWindows(false);
         web.getSettings().setJavaScriptCanOpenWindowsAutomatically(false);
         web.getSettings().setMixedContentMode(android.webkit.WebSettings.MIXED_CONTENT_NEVER_ALLOW);
@@ -62,6 +62,7 @@ public final class MainActivity extends Activity {
             @Override public boolean shouldOverrideUrlLoading(WebView view, String url) { return !trusted(Uri.parse(url)); }
             @Override public WebResourceResponse shouldInterceptRequest(WebView view, WebResourceRequest request) {
                 Uri u=request.getUrl();
+                if ("https".equals(u.getScheme()) && "democrat---the-game.donnergardfollowers.workers.dev".equals(u.getHost()) && u.getPath()!=null && u.getPath().startsWith("/api/")) return null;
                 if (!trusted(u) || !"GET".equals(request.getMethod())) return missing();
                 String path=u.getPath();
                 if (path == null) return missing();
