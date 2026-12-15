@@ -170,7 +170,7 @@ function trace(poly){ctx.beginPath();poly.forEach((p,i)=>i?ctx.lineTo(p[0],p[1])
 function randomAt(x,y,k){const v=Math.sin(x*127.1+y*311.7+k*74.7)*43758.5453;return v-Math.floor(v);}
 function makeCanvas(w,h){const c=document.createElement("canvas");c.width=w;c.height=h;return c;}
 let worldImage=null,seaImage=null;
-const world=new Image();world.onload=()=>{worldImage=world;terrainRevision++;terrainAtlas=null;schedule()};world.src="terrain-islands.png";
+const world=new Image();world.onload=()=>{worldImage=world;terrainRevision++;terrainAtlas=null;schedule()};world.src="terrain-islands.webp";
 const sea=new Image();sea.onload=()=>{seaImage=sea;schedule()};sea.src="terrain-sea.png";
 function worldPlane(project,z=0){const p=project([0,0,z]),x=project([1,0,z]),y=project([0,1,z]);return [x[0]-p[0],x[1]-p[1],y[0]-p[0],y[1]-p[1],p[0],p[1]];}
 function terrain(project,scale,W,H){

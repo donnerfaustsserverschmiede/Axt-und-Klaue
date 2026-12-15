@@ -35,6 +35,34 @@ jobs:
           python3 scripts/bake-terrain.py
       - name: Package live game content
         run: python3 scripts/build-content.py
+      - name: Validate compact content package
+        run: |
+          python3 - <<'PY'
+          import json,hashlib,zipfile
+          from pathlib import Path
+          m=json.loads(Path("dist/content.json").read_text())
+          p=Path("dist")/m["asset"]
+          assert p.stat().st_size < 800000, "Live content exceeds mobile download budget"
+          assert hashlib.sha256(p.read_bytes()).hexdigest()==m["sha256"]
+          with zipfile.ZipFile(p) as z:
+              assert {"terrain-islands.webp","terrain-sea.png"} <= set(z.namelist())
+              assert json.loads(z.read("content-version.json"))["revision"]==m["revision"]
+          print("Verified",m["version"],m["size"],"bytes")
+          PY
+      - name: Publish live game content
+        if: github.ref == 'refs/heads/main'
+        env:
+          GH_TOKEN: ${{ github.token }}
+        shell: bash
+        run: |
+          set -euo pipefail
+          TAG=game-content
+          if ! gh release view "$TAG" >/dev/null 2>&1; then
+            gh release create "$TAG" --target "$GITHUB_SHA" --prerelease --title "Axt & Klaue – Live-Spielinhalte" --notes "Automatische Inhaltsupdates für die installierte Basis-App. Keine APK-Installation erforderlich."
+          fi
+          ASSET=$(python3 -c 'import json; print(json.load(open("dist/content.json"))["asset"])')
+          gh release upload "$TAG" "dist/$ASSET" --clobber
+          gh release upload "$TAG" dist/content.json --clobber
       - uses: actions/setup-java@v4
         with:
           distribution: temurin
@@ -73,7 +101,7 @@ jobs:
           APKSIGNER="$(find "$SDK/build-tools" -type f -name apksigner | sort -V | tail -1)"
           "$APKSIGNER" verify --verbose --print-certs dist/Axt-und-Klaue.apk
           unzip -Z1 dist/Axt-und-Klaue.apk > dist/apk-contents.txt
-          for asset in index.html style.css engine.js app.js menu.js board3d.js ai.js progress.js storm-sea.svg hero-menu.webp content-version.json terrain-grass.jpg terrain-rock.jpg terrain-world.jpg terrain-islands.png terrain-sea.png; do
+          for asset in index.html style.css engine.js app.js menu.js board3d.js ai.js progress.js storm-sea.svg hero-menu.webp content-version.json terrain-islands.webp terrain-sea.png; do
             grep -Fx "assets/$asset" dist/apk-contents.txt
           done
           (cd dist && sha256sum Axt-und-Klaue.apk > SHA256SUMS.txt)
@@ -93,20 +121,6 @@ jobs:
           name: Axt-und-Klaue-Android
           path: dist/
           if-no-files-found: error
-      - name: Publish live game content
-        if: github.ref == 'refs/heads/main'
-        env:
-          GH_TOKEN: ${{ github.token }}
-        shell: bash
-        run: |
-          set -euo pipefail
-          TAG=game-content
-          if ! gh release view "$TAG" >/dev/null 2>&1; then
-            gh release create "$TAG" --target "$GITHUB_SHA" --prerelease --title "Axt & Klaue – Live-Spielinhalte" --notes "Automatische Inhaltsupdates für die installierte Basis-App. Keine APK-Installation erforderlich."
-          fi
-          ASSET=$(python3 -c 'import json; print(json.load(open("dist/content.json"))["asset"])')
-          gh release upload "$TAG" "dist/$ASSET" --clobber
-          gh release upload "$TAG" dist/content.json --clobber
       - name: Publish downloadable alpha
         if: github.ref == 'refs/heads/main'
         env:

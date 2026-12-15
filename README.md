@@ -70,3 +70,6 @@ Die Landschaft wird aus drei kontinuierlichen, unregelmäßigen Küstenkurven er
 
 ## Alpha 0.1.16
 Restores the original five island arrangement and exactly the original 225-cell land/water classification, including separate islands for the traitor and accomplice. Natural coastline contours retain original cell centres. One subtle seamless calm-sea texture under transparent islands and coastal shallows replaces the mirrored storm-photo background; no visible rectangular seam. Both 2D and 3D use the same local materials. Existing three-island matches are archived on confirmed new match; no change to progression or rules. Visual check on device pending.
+
+## Alpha 0.1.17 – compact live delivery
+The full-resolution island layer is encoded as transparent WebP and unused source textures are excluded. The same calm sea and five-island layout remain. CI checks the content manifest, expected assets and a maximum 800 kB package size before publishing. Live content is published before Android compilation, preserving the existing protocol 1 and revision numbering. This mitigates startup timeout/download issues without requiring a new APK. Device-side cause of previous update failure is not confirmed.

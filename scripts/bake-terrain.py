@@ -89,9 +89,8 @@ over([.76,.86,.81],foam)
 over(ground,land)
 rgb=np.divide(rgb,alpha[...,None],out=np.zeros_like(rgb),where=alpha[...,None]>1e-6)
 rgba=np.concatenate([rgb,alpha[...,None]],axis=-1)
-Image.fromarray(np.uint8(np.clip(rgba,0,1)*255),"RGBA").save(root/"terrain-islands.png",optimize=True)
-# Keep legacy JPG asset for older cached views, generated from the same calm sea.
-base=np.tile(water,(3,3,1))[:N,:N]
-image=base*(1-alpha[...,None])+rgb*alpha[...,None]
-Image.fromarray(np.uint8(np.clip(image,0,1)*255),"RGB").save(root/"terrain-world.jpg",quality=90,optimize=True)
+Image.fromarray(np.uint8(np.clip(rgba,0,1)*255),"RGBA").save(root/"terrain-islands.webp",quality=78,method=6,alpha_quality=75)
+# Source photographs are build inputs, not runtime assets.
+for name in ("terrain-grass.jpg","terrain-rock.jpg","terrain-world.jpg","terrain-islands.png","terrain-water.jpg"):
+    (root/name).unlink(missing_ok=True)
 print("Baked five original islands and seamless calm sea; all 225 cell centres checked.")
