@@ -42,7 +42,7 @@ globalThis.AxtKlaue=(function engine(){
   s.repetitions[key(s)]=1;return s;
  }
  const canCarryAxe=p=>["warrior","traitor","accomplice"].includes(p.kind);
- const forest=(x,y)=>land(x,y)&&((x===5&&y===6)||(x===9&&y===8)||(x===4&&y===7)||(x===10&&y===7)||(x===3&&y===2)||(x===11&&y===12)||(x===11&&y===2)||(x===3&&y===12));
+ const forest=(x,y)=>land(x,y)&&([[4,5,5,7],[8,10,7,9],[3,5,1,2],[9,11,12,13]].some(([a,b,c,d])=>x>=a&&x<=b&&y>=c&&y<=d)||((x===3||x===11)&&(y===2||y===12)));
  function concealed(s,p,viewer){return !!p&&p.side!==viewer&&p.side!=="neutral"&&!p.boat&&canCarryAxe(p)&&forest(p.x,p.y)&&!s.pieces.some(q=>q.side===viewer&&!q.boat&&cells(q).some(c=>near(c,[p.x,p.y])));}
 
  function actions(s,id){
