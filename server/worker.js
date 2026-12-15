@@ -1,0 +1,25 @@
+const enc=new TextEncoder();
+const hex=b=>Array.from(new Uint8Array(b),x=>x.toString(16).padStart(2,"0")).join("");
+const random=()=>hex(crypto.getRandomValues(new Uint8Array(32)));
+const digest=async s=>hex(await crypto.subtle.digest("SHA-256",enc.encode(s)));
+async function password(s,salt){const key=await crypto.subtle.importKey("raw",enc.encode(s),"PBKDF2",false,["deriveBits"]);return hex(await crypto.subtle.deriveBits({name:"PBKDF2",hash:"SHA-256",salt:enc.encode(salt),iterations:100000},key,256))}
+function equal(a,b){if(a.length!==b.length)return false;let d=0;for(let i=0;i<a.length;i++)d|=a.charCodeAt(i)^b.charCodeAt(i);return d===0}
+const json=(data,status=200)=>Response.json(data,{status,headers:{"Cache-Control":"no-store"}});
+async function session(db,id){const token=random();await db.prepare("INSERT INTO account_sessions(token_hash,account_id,expires_at) VALUES(?,?,?)").bind(await digest(token),id,Date.now()+30*86400000).run();return token}
+export default {async fetch(req,env){const u=new URL(req.url),p=u.pathname;if(!p.startsWith("/api/"))return env.ASSETS.fetch(req);try{
+const db=env.DB;
+if(p==="/api/health"&&req.method==="GET"){await db.prepare("SELECT 1 FROM accounts LIMIT 1").all();return json({ok:true})}
+if(req.method==="POST"&&(p==="/api/register"||p==="/api/login")){
+const raw=await req.text();if(raw.length>4096)return json({error:"Anfrage zu groß"},413);
+const {name,password:pw}=JSON.parse(raw);if(typeof name!=="string"||typeof pw!=="string"||name.trim().length<3||name.trim().length>24||pw.length<10||pw.length>128)return json({error:"Ungültige Zugangsdaten"},400);
+const login=name.trim();
+if(p==="/api/register"){const id=crypto.randomUUID(),salt=random(),hash=await password(pw,salt),profile={id,name:login,xp:0,wins:0,losses:0,draws:0,played:0,title:"wanderer",banner:"",frame:"",history:[]};const result=await db.prepare("INSERT OR IGNORE INTO accounts(id,login_name,password_hash,password_salt,profile_json) VALUES(?,?,?,?,?)").bind(id,login,hash,salt,JSON.stringify(profile)).run();if(!result.meta.changes)return json({error:"Name bereits vergeben"},409);return json({profile,token:await session(db,id)},201)}
+const a=await db.prepare("SELECT * FROM accounts WHERE login_name=?").bind(login).first();if(!a||!equal(await password(pw,a.password_salt),a.password_hash))return json({error:"Ungültige Zugangsdaten"},401);return json({profile:JSON.parse(a.profile_json),token:await session(db,a.id)});
+}
+const token=(req.headers.get("Authorization")||"").replace(/^Bearer /,"");if(!/^[a-f0-9]{64}$/.test(token))return json({error:"Anmeldung erforderlich"},401);
+const th=await digest(token),a=await db.prepare("SELECT a.* FROM accounts a JOIN account_sessions s ON s.account_id=a.id WHERE s.token_hash=? AND s.expires_at>?").bind(th,Date.now()).first();if(!a)return json({error:"Anmeldung erforderlich"},401);
+if(p==="/api/profile"&&req.method==="GET")return json({profile:JSON.parse(a.profile_json)});
+if(p==="/api/logout"&&req.method==="POST"){await db.prepare("DELETE FROM account_sessions WHERE token_hash=?").bind(th).run();return json({ok:true})}
+if(p==="/api/account"&&req.method==="DELETE"){const raw=await req.text();if(raw.length>4096)return json({error:"Anfrage zu groß"},413);const {password:pw}=JSON.parse(raw);if(typeof pw!=="string"||pw.length>128||!equal(await password(pw,a.password_salt),a.password_hash))return json({error:"Passwort falsch"},403);await db.batch([db.prepare("DELETE FROM account_sessions WHERE account_id=?").bind(a.id),db.prepare("DELETE FROM accounts WHERE id=?").bind(a.id)]);return json({ok:true})}
+return json({error:"Nicht gefunden"},404);
+}catch(e){return json({error:"Serveranfrage fehlgeschlagen"},500)}}};
