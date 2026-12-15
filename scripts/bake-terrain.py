@@ -31,8 +31,10 @@ for j in range(15):
 coarse=noise(18);medium=noise(76);fine=noise(260)
 bevel=smooth(distance/.19)
 gy,gx=np.gradient(bevel)
-grass=np.array([.30,.43,.20],np.float32)
-shade=(coarse-.5)*.24+(medium-.5)*.16+(fine-.5)*.10
+grass=np.array([.34,.46,.23],np.float32)
+shade=(coarse-.5)*.30+(medium-.5)*.20+(fine-.5)*.13
+micro=noise(720)
+shade+=(micro-.5)*.09
 rgb=grass+shade[...,None]*np.array([.8,1,.65])
 rock=np.array([.39,.38,.32])+shade[...,None]*.7
 sand=np.array([.57,.51,.36])+shade[...,None]*.6
@@ -42,7 +44,9 @@ beach=(smooth((.17-distance)/.13)*smooth((coarse-.36)/.3))[...,None]
 rgb=rgb*(1-beach)+sand*beach
 river=np.abs(x-(7.5+.48*np.sin(y*1.7)+.20*np.sin(y*3.1)))
 stream=(1-smooth((river-.065)/.10))*smooth((y-4.1)/.4)*smooth((10.9-y)/.4)
-rgb=rgb*(1-stream[...,None])+np.array([.13,.37,.40])*stream[...,None]
+bank=(1-smooth((river-.13)/.13))*smooth((y-4.1)/.4)*smooth((10.9-y)/.4)
+rgb=rgb*(1-bank[...,None]*.7)+np.array([.48,.43,.29])*bank[...,None]*.7
+rgb=rgb*(1-stream[...,None])+(np.array([.12,.34,.36])+fine[...,None]*.08)*stream[...,None]
 rgb+=np.clip(-gx*1.9-gy*2.4,-.14,.16)[...,None]
 alpha=smooth((distance+.012)/.035)
 rgba=np.concatenate([np.clip(rgb,0,1),alpha[...,None]],axis=-1)
@@ -55,7 +59,8 @@ for k in range(24):
     waves+=np.sin(2*np.pi*(fx*u+fy*v)+rng.uniform(0,2*np.pi))*rng.uniform(.1,.45)
 waves/=max(1.,float(np.max(np.abs(waves))))
 lum=.035*waves+.014*np.sin(2*np.pi*(u+v))
-water=np.clip(np.array([.075,.23,.29],np.float32)+lum[...,None]*np.array([.6,.9,1.1],np.float32),0,1)
+crest=np.maximum(0,np.sin(2*np.pi*(3*u+19*v)+waves*4)-.94)*.45
+water=np.clip(np.array([.075,.23,.29],np.float32)+lum[...,None]*np.array([.6,.9,1.1],np.float32)+crest[...,None],0,1)
 Image.fromarray(np.uint8(water*255),"RGB").save(root/"terrain-sea.png",optimize=True)
 for name in ("terrain-grass.jpg","terrain-rock.jpg","terrain-world.jpg","terrain-islands.png","terrain-water.jpg"):
     (root/name).unlink(missing_ok=True)

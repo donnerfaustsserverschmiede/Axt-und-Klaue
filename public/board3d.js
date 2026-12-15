@@ -40,7 +40,7 @@ globalThis.AxtSceneKit=(function sceneKit(){
  function human(kind,side,armed=false){
   // Single compact carved statue; helmet, mail hood, cloak and relief shield, not separate toy limbs.
   const m=mesh(),j=kind==="jarl",t=kind==="traitor",a=kind==="accomplice",n=18;
-  const ivory="#929794",rim="#50575b",highlight="#c2c3b9",recess="#343c40";
+  const ivory="#a49e8c",rim="#625b4d",highlight="#d6cdb5",recess="#403b32";
   rings(m,[[0,0,0,.34,.34],[0,0,.025,.365,.365],[0,0,.05,.365,.365],[0,0,.059,.325,.325],[0,0,.087,.33,.33],[0,0,.115,.285,.285]],rim,"stone",n);
   rings(m,[[0,0,.028,.368,.368],[0,0,.044,.368,.368]],team[side],"ownership",n);
   // Long rounded cloak, slightly wider at the foot, fused to the base.
@@ -100,7 +100,7 @@ globalThis.AxtSceneKit=(function sceneKit(){
  function model(kind,side,armed=false){if(kind==="dragon")return dragon(side);if(kind==="longship"||kind==="kingship")return ship(kind,side);if(kind==="axe"){const m=mesh();base(m,side,true);axe(m,-.1,0,.1,1);return m;}return human(kind,side,armed);}
  function transform(m,x,y,z,angle=0,scale=1){const c=Math.cos(angle),s=Math.sin(angle);return m.map(f=>({...f,points:f.points.map(p=>v(x+scale*(p[0]*c-p[1]*s),y+scale*(p[0]*s+p[1]*c),z+scale*p[2]))}));}
  function projection(angle,pitch,scale,cx,cy){const c=Math.cos(angle),s=Math.sin(angle),sp=Math.sin(pitch),cp=Math.cos(pitch);return ([x,y,z])=>{x-=7.5;y-=7.5;const u=x*c-y*s,d=x*s+y*c;return [cx+u*scale,cy+(d*sp-z*cp)*scale,d*cp+z*sp];};}
- function shade(color,points){const [a,b,c]=points, u=b.map((v,i)=>v-a[i]),v=c.map((v,i)=>v-a[i]),n=[u[1]*v[2]-u[2]*v[1],u[2]*v[0]-u[0]*v[2],u[0]*v[1]-u[1]*v[0]],l=Math.hypot(...n)||1,k=.42+.58*Math.abs((n[0]*-.36+n[1]*-.44+n[2]*.82)/l);const num=parseInt(color.slice(1),16);return "rgb("+[num>>16&255,num>>8&255,num&255].map(v=>Math.round(v*k)).join(",")+")";}
+ function shade(color,points){const [a,b,c]=points, u=b.map((v,i)=>v-a[i]),v=c.map((v,i)=>v-a[i]),n=[u[1]*v[2]-u[2]*v[1],u[2]*v[0]-u[0]*v[2],u[0]*v[1]-u[1]*v[0]],l=Math.hypot(...n)||1,k=.48+.52*Math.max(0,(n[0]*-.36+n[1]*-.44+n[2]*.82)/l);const num=parseInt(color.slice(1),16);return "rgb("+[num>>16&255,num>>8&255,num&255].map(v=>Math.round(v*k)).join(",")+")";}
  function hit(poly,x,y){let inside=false;for(let i=0,j=poly.length-1;i<poly.length;j=i++){const a=poly[i],b=poly[j];if((a[1]>y)!==(b[1]>y)&&x<(b[0]-a[0])*(y-a[1])/(b[1]-a[1])+a[0])inside=!inside;}return inside;}
  // The board base is a separate background layer, never depth-sorted with tiles.
  function boardLayers(land,project){
@@ -193,8 +193,8 @@ function terrain(project,scale,W,H){
     for(let i=0;i<outline.length;i++){const j=(i+1)%outline.length;
      const [a,b]=outline[i],[c,d]=outline[j],lo=foot[i],hi=foot[j];
      const poly=[[...lo,.006],[...hi,.006],[c,d,.23],[a,b,.23]].map(p);
-     const k=.40+.24*(1+Math.sin(Math.atan2(d-b,c-a)+.8))/2+.05*randomAt(i,island.cy,4),col=Math.round(150*k);
-     walls.push({poly,depth:poly.reduce((n,q)=>n+q[2],0)/4,fill:"rgb("+col+","+(col+4)+","+(col+9)+")"});
+     const k=.48+.35*(1+Math.sin(Math.atan2(d-b,c-a)+.8))/2+.12*randomAt(i,island.cy,4),col=Math.round(150*k);
+     walls.push({poly,depth:poly.reduce((n,q)=>n+q[2],0)/4,fill:"rgb("+col+","+(col-3)+","+(col-12)+")"});
     }
    }
    for(const wall of walls.sort((a,b)=>a.depth-b.depth))line(wall.poly,wall.fill,null);
@@ -208,9 +208,10 @@ function terrain(project,scale,W,H){
     for(let i=0;i<5;i++){
      const tx=x+.12+(i%3)*.32,ty=y+.14+Math.floor(i/3)*.58+randomAt(x,y,i+44)*.10;
      const foot=p([tx,ty,.235]),h=.20+randomAt(x,y,i+52)*.19;
-     const top=p([tx,ty,.235+h]),w=fit.scale*.09;
+     const top=p([tx,ty,.235+h]),w=fit.scale*.115;
      ctx.fillStyle="#142a2080";ctx.beginPath();ctx.ellipse(foot[0]+w*.4,foot[1]+w*.2,w*1.3,w*.5,0,0,Math.PI*2);ctx.fill();
-     for(let k=0;k<3;k++){const a=k/3,yy=top[1]+(foot[1]-top[1])*a,base=top[1]+(foot[1]-top[1])*(a+.43),ww=w*(.65+k*.28);line([[top[0],yy],[top[0]-ww,base],[top[0]+ww,base]],k%2?"#36552d":"#27482e",null);line([[top[0],yy],[top[0],base],[top[0]+ww,base]],"#52713b",null);}
+     ctx.strokeStyle="#594331";ctx.lineWidth=w*.18;ctx.beginPath();ctx.moveTo(foot[0],foot[1]);ctx.lineTo(top[0],top[1]);ctx.stroke();
+     for(let k=4;k>=0;k--){const a=k/5,yy=top[1]+(foot[1]-top[1])*a,base=top[1]+(foot[1]-top[1])*(a+.30),ww=w*(.42+k*.22);const g=ctx.createLinearGradient(top[0]-ww,yy,top[0]+ww,base);g.addColorStop(0,"#779451");g.addColorStop(.42,"#385d36");g.addColorStop(1,"#193a2b");line([[top[0],yy],[top[0]-ww*.65,base-ww*.22],[top[0]-ww,base],[top[0]-ww*.32,base-ww*.10],[top[0],base+ww*.12],[top[0]+ww*.42,base-ww*.08],[top[0]+ww,base],[top[0]+ww*.6,base-ww*.3]],g,null);}
     }
    }
    const {ground}=K.boardLayers(E.land,p);
@@ -235,7 +236,7 @@ function sprite(kind,side,armed,rot){
  // Rasterise the actual 3D geometry once at high resolution, then reuse it for panning and movement.
  const quantized=Math.round(rot/(Math.PI/12))*Math.PI/12,key=[kind,side,armed,angle,pitch,quantized].join(":");
  if(sprites.has(key))return sprites.get(key);
- const unit=128,p=K.projection(angle,pitch,unit,0,0),faces=K.transform(model(kind,side,armed),7.5,7.5,0,quantized).map(f=>{const points=f.points.map(p);return {p:points,depth:points.reduce((n,a)=>n+a[2],0)/points.length,fill:K.shade(f.color,f.points)};}).sort((a,b)=>a.depth-b.depth);
+ const unit=192,p=K.projection(angle,pitch,unit,0,0),faces=K.transform(model(kind,side,armed),7.5,7.5,0,quantized).map(f=>{const points=f.points.map(p);return {p:points,depth:points.reduce((n,a)=>n+a[2],0)/points.length,fill:K.shade(f.color,f.points)};}).sort((a,b)=>a.depth-b.depth);
  const xs=faces.flatMap(f=>f.p.map(p=>p[0])),ys=faces.flatMap(f=>f.p.map(p=>p[1])),left=Math.floor(Math.min(...xs))-2,top=Math.floor(Math.min(...ys))-2,w=Math.ceil(Math.max(...xs))-left+2,h=Math.ceil(Math.max(...ys))-top+2;
  const c=makeCanvas(w,h),g=c.getContext("2d");g.translate(-left,-top);
  for(const f of faces){g.beginPath();f.p.forEach((v,i)=>i?g.lineTo(v[0],v[1]):g.moveTo(v[0],v[1]));g.closePath();g.fillStyle=f.fill;g.fill();}
@@ -267,7 +268,7 @@ function paint(){
   const ship=E.isBoat(p),boat=p.boat?E.get(s,p.boat):null;let pose=K.piecePose(s,p,E.land);if(!pose)continue;
   if(motion&&(motion.action.id===p.id||p.boat===motion.action.id)){const prev=E.get(motion.before,p.id);if(prev)pose=K.setPose(K.piecePose(motion.before,prev,E.land),pose,t,ship||!!boat);}
   const {x,y,z,angle:rot,scale:sz}=pose,armed=s.axes.some(a=>a.carrier===p.id);
-  if(!boat){const shadow=project([x,y,height(p.x,p.y)+.015]);ctx.fillStyle="#0005";ctx.beginPath();ctx.ellipse(shadow[0]+scale*.04,shadow[1]+scale*.05,scale*(ship&&p.kind==="longship"?.78:.38),scale*.22,0,0,Math.PI*2);ctx.fill();}
+  if(!boat){const shadow=project([x,y,height(p.x,p.y)+.015]);ctx.save();ctx.translate(shadow[0]+scale*.09,shadow[1]+scale*.07);ctx.scale(ship&&p.kind==="longship"?1.8:1,.55);const g=ctx.createRadialGradient(0,0,scale*.06,0,0,scale*.49);g.addColorStop(0,"#101a16a8");g.addColorStop(1,"#101a1600");ctx.fillStyle=g;ctx.fillRect(-scale*.5,-scale*.5,scale,scale);ctx.restore();}
   push(p.kind,p.side,armed,x,y,z,rot,sz,{x:boat?boat.x:p.x,y:boat?boat.y:p.y},boat?.04:0);
  }
  for(const a of s.axes)if(!a.carrier){const occupied=E.at(s,a.x,a.y);push("axe",a.side,false,a.x+.5+(occupied?.28:0),a.y+.5+(occupied?.24:0),height(a.x,a.y)+.015,0,occupied?.5:1,{x:a.x,y:a.y});}
