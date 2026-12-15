@@ -211,3 +211,5 @@ body.match-active{overflow:hidden;overscroll-behavior:none}
 #abilityBar{display:flex;flex-wrap:wrap;justify-content:center;gap:4px;padding:4px;background:#171c22;border-top:1px solid #8e7448;flex-shrink:0}#abilityBar button{font-size:12px;padding:6px 9px;min-height:32px}#abilityBar button:disabled{opacity:.5}#abilityBar [hidden]{display:none!important}
 
 .cell.forest{background-color:#355c35!important;background-image:radial-gradient(ellipse at 20% 20%,#193d26 0 12%,transparent 14%),radial-gradient(ellipse at 80% 75%,#193d26 0 12%,transparent 14%)}
+
+.cell.forest{background-color:#35552e!important;box-shadow:inset 0 0 0 2px #77975b}.cell.forest.legal{outline:2px solid #e8c66c;outline-offset:-2px}

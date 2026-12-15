@@ -45,6 +45,8 @@ globalThis.AxtKlaue=(function engine(){
  const forest=(x,y)=>land(x,y)&&((x===5&&y===6)||(x===9&&y===8)||(x===4&&y===7)||(x===10&&y===7)||(x===3&&y===2)||(x===11&&y===12)||(x===11&&y===2)||(x===3&&y===12));
  function concealed(s,p,viewer){return !!p&&p.side!==viewer&&p.side!=="neutral"&&!p.boat&&canCarryAxe(p)&&forest(p.x,p.y)&&!s.pieces.some(q=>q.side===viewer&&!q.boat&&cells(q).some(c=>near(c,[p.x,p.y])));}
 
+ const forest=(x,y)=>land(x,y)&&((x===4&&y===2)||(x===10&&y===12)||(x===5&&y===6)||(x===9&&y===8)||(x===5&&y===9)||(x===9&&y===5)||(x===1&&y===7)||(x===13&&y===7));
+ function concealed(s,p,viewer){return !!p&&p.side!==viewer&&p.side!=="neutral"&&!p.boat&&canCarryAxe(p)&&forest(p.x,p.y)&&!s.pieces.some(q=>q.side===viewer&&!q.boat&&cells(q).some(c=>near(c,[p.x,p.y])));}
  function actions(s,id){
   const p=get(s,id); if(!p||s.winner||p.side!==s.turn)return [];
   const out=[], add=(type,x,y,extra={})=>out.push({type,id,x,y,...extra});
