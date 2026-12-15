@@ -262,3 +262,17 @@ body.match-active{overflow:hidden;overscroll-behavior:none}
  #gameScreen #eventNotice:not(:empty){left:10vw;right:16vw}
  .match-command .match-selection{padding:7px}
 }
+
+/* Alpha 0.2.4: actionable unit roster, using the command-panel space without covering the map. */
+.match-roster{border-top:1px solid #6f5c3c;padding-top:9px;margin:9px 0 3px}
+.roster-heading{display:flex;align-items:baseline;justify-content:space-between;gap:4px;margin-bottom:7px}
+.roster-heading h3{margin:0;color:#e4c891;font-size:14px;letter-spacing:.015em}
+#rosterCount{color:#9eafbf;font-size:10px;white-space:nowrap}
+#rosterUnits{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:5px}
+.match-selection .roster-unit{display:flex;align-items:center;justify-content:space-between;gap:3px;min-width:0;min-height:37px;padding:5px 7px;border:1px solid #816c49;border-radius:6px;background:linear-gradient(145deg,#23374a,#152333);color:#e6d9ba;font-size:clamp(10px,2.9vw,13px);line-height:1.18;text-align:left}
+.roster-unit span{min-width:0;overflow-wrap:anywhere}.roster-unit strong{flex-shrink:0;color:#f6dfa2;font-size:12px;font-variant-numeric:tabular-nums}
+.match-selection .roster-unit[aria-pressed="true"]{border-color:#e4ba63;background:#33475b;box-shadow:inset 0 0 0 1px #e4ba6348}
+.match-selection .roster-unit:disabled{opacity:.55}
+.match-selection #ownership,.match-selection #lastMove{font-size:clamp(10px,2.8vw,13px);line-height:1.35;color:#a6b5c5;margin-top:8px}
+@media (orientation:landscape){#rosterUnits{grid-template-columns:repeat(2,minmax(0,1fr))}.match-selection .roster-unit{flex-direction:column;align-items:flex-start;min-height:36px;font-size:10px;padding:3px}.roster-unit strong{font-size:10px}.roster-heading{flex-wrap:wrap}.match-selection #ownership,.match-selection #lastMove{font-size:10px}}
+@media (orientation:portrait) and (max-height:620px){#rosterUnits{grid-template-columns:repeat(4,minmax(0,1fr))}.match-selection .roster-unit{font-size:10px;min-height:30px;padding:3px}.match-roster{margin-top:5px;padding-top:5px}}

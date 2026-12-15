@@ -94,3 +94,21 @@ test("Nordic atlas quads share their projected alpha-aware hit geometry and pres
 test("Nordic texture is included, fallback stays available and actual game cell identities remain in the overlay",()=>{
  const fs=require("node:fs"),path=require("node:path"),root=path.join(__dirname,"../public"),code=fs.readFileSync(path.join(root,"board3d.js"),"utf8"),atlas=fs.readFileSync(path.join(root,"nordic-atlas.webp"));assert.equal(atlas.subarray(8,12).toString(),"WEBP");assert.ok(atlas.length<600000);assert.match(code,/ready:\(\)=>!!artImage/);assert.match(code,/K\.artHit\(f,x,y,artAlpha/);assert.match(code,/E\.cells\(p\)/);assert.match(code,/gpuActive=!!gpu&&gpu\.ready\(\)/);assert.match(code,/artLoad\.onerror/);assert.match(code,/gl\.TEXTURE1/);assert.match(code,/staticPitch!==pitch/);
 });
+test("soft directional shadows stay bounded, local and deterministic",()=>{
+ const n=K.shadowSize,a=new Uint8Array(n*n),b=new Uint8Array(n*n),get=(x,y)=>a[Math.floor((y+2.5)*n/20)*n+Math.floor((x+2.5)*n/20)];
+ K.splatShadow(a,7.5,7.5,1.5,.9);K.splatShadow(b,7.5,7.5,1.5,.9);
+ assert.deepEqual(a,b);assert.ok(get(7.85,7.85)>get(7.15,7.15));assert.equal(get(1,1),0);
+ for(let i=0;i<20;i++)K.splatShadow(a,7.5,7.5,1.5,.9);
+ assert.ok(a.every(v=>v<=235));const snapshot=a.slice();K.splatShadow(a,NaN,7,1,1);assert.deepEqual(a,snapshot);
+});
+test("own-unit roster selects and cycles without changing game state or allowing an opponent's selection",()=>{
+ const fs=require("node:fs"),path=require("node:path"),app=fs.readFileSync(path.join(__dirname,"../public/app.js"),"utf8"),src=app.slice(app.indexOf("function renderRoster("),app.indexOf("function render(transition=null)"));
+ const element=()=>({children:[],attrs:{},append(...nodes){this.children.push(...nodes)},replaceChildren(){this.children=[]},setAttribute(k,v){this.attrs[k]=v}}),nodes={rosterUnits:element(),rosterTitle:element(),rosterCount:element()},document={createElement:element},s=E.initial(),before=JSON.stringify(s);
+ let renders=0;
+ const api=new Function("E","$","s","gameMode","aiTurn","render","document","let selected=null,mode=false;"+src+";return {renderRoster,selected:()=>selected};")(E,id=>nodes[id],s,"local",()=>false,()=>renders++,document);
+ const own=s.pieces.filter(q=>q.side===s.turn),warriors=own.filter(q=>q.kind==="warrior");
+ assert.ok(warriors.length>=2);api.renderRoster(s.turn);assert.equal(nodes.rosterCount.textContent,own.length+" im Spiel");
+ const warrior=()=>nodes.rosterUnits.children.find(b=>b.children[0].textContent===E.names.warrior);
+ warrior().onclick();assert.equal(api.selected(),warriors[0].id);api.renderRoster(s.turn);assert.equal(warrior().attrs["aria-pressed"],"true");warrior().onclick();assert.equal(api.selected(),warriors[1].id);
+ api.renderRoster(s.turn==="blue"?"red":"blue");assert.ok(nodes.rosterUnits.children.every(b=>b.disabled));warrior().onclick();assert.equal(api.selected(),warriors[1].id);assert.equal(renders,2);assert.equal(JSON.stringify(s),before);
+});
