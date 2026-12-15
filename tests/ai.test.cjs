@@ -3,3 +3,5 @@ test("AI chooses only legal moves for all difficulties",()=>{const s=E.initial()
 test("AI takes an immediate axe victory",()=>{const s=E.initial();s.pieces=[{id:"blue-jarl",kind:"jarl",side:"blue",x:7,y:7},{id:"red-jarl",kind:"jarl",side:"red",x:7,y:8},{id:"blue-w0",kind:"warrior",side:"blue",x:5,y:8}];s.axes=[{id:"blue-axe",side:"blue",carrier:"blue-w0",x:null,y:null}];const a=AI.choose(s,"hard");assert.equal(a.type,"move");assert.equal(E.apply(s,a).winner,"blue");});
 test("AI does not move after game ends",()=>{const s=E.initial();s.winner="red";assert.equal(AI.choose(s),null)});
 test("a sequence of AI moves remains valid",()=>{let s=E.initial();for(let i=0;i<12&&!s.winner;i++){const a=AI.choose(s,"easy",()=>0);assert.ok(a);s=E.apply(s,a)}assert.ok(s.number>1)});
+
+test("AI respects adjacency and exhausted dragon budget",()=>{const s=E.initial();s.pieces=[{id:"t",kind:"traitor",side:"blue",x:5,y:7},{id:"d",kind:"dragon",side:"blue",x:7,y:7},{id:"w",kind:"warrior",side:"red",x:8,y:7}];s.dragonAttacks.blue=0;assert.ok(AI.moves(s).every(a=>a.type!=="betray"&&a.type!=="strike"));});
