@@ -112,3 +112,23 @@ test("own-unit roster selects and cycles without changing game state or allowing
  warrior().onclick();assert.equal(api.selected(),warriors[0].id);api.renderRoster(s.turn);assert.equal(warrior().attrs["aria-pressed"],"true");warrior().onclick();assert.equal(api.selected(),warriors[1].id);
  api.renderRoster(s.turn==="blue"?"red":"blue");assert.ok(nodes.rosterUnits.children.every(b=>b.disabled));warrior().onclick();assert.equal(api.selected(),warriors[1].id);assert.equal(renders,2);assert.equal(JSON.stringify(s),before);
 });
+test("Jarl uses unique human sprites, not the static watchtower or regular warrior",()=>{
+ const blue=K.artSpec({kind:"jarl",side:"blue"},{scale:1}),red=K.artSpec({kind:"jarl",side:"red"},{scale:1}),warrior=K.artSpec({kind:"warrior",side:"blue"},{scale:1});
+ assert.equal(blue.id,13);assert.equal(red.id,14);assert.ok(blue.h>warrior.h);assert.ok(blue.h<2);assert.notEqual(blue.id,warrior.id);
+ for(const id of [13,14]){const [u,v,U,V,aspect]=K.artBoxes[id];assert.ok(u>=0&&U<=1&&v>.75&&V<=1&&U>u&&V>v&&aspect>.4&&aspect<1.1);}
+ assert.ok(K.artBoxes[4][3]<.75&&K.artBoxes[5][3]<.75);
+});
+test("forest contour follows only opaque pixels of the sprite and mirrors with the atlas UV",()=>{
+ const alpha=new Uint8ClampedArray(16*16*4);
+ for(let y=3;y<12;y++)for(let x=2;x<7;x++)alpha[(y*16+x)*4+3]=255;
+ const uv=[[0,1],[1,1],[1,0],[0,0]],mirror=[[1,1],[0,1],[0,0],[1,0]],edges=K.alphaContour(alpha,16,16,uv,32),flipped=K.alphaContour(alpha,16,16,mirror,32);
+ assert.ok(edges.length>0);assert.equal(edges.length,flipped.length);assert.equal(Math.min(...edges.flatMap(e=>[e[0],e[2]])),2/16);assert.equal(Math.max(...flipped.flatMap(e=>[e[0],e[2]])),14/16);
+ assert.deepEqual(K.alphaContour(new Uint8ClampedArray(16*16*4),16,16,uv),[]);assert.deepEqual(K.alphaContour(null,16,16,uv),[]);
+});
+test("forest contours respect the actual viewer and never reveal hidden units or passengers",()=>{
+ const s=E.initial(),blue=s.pieces.find(p=>p.side==="blue"&&p.kind==="warrior"&&E.forest(p.x,p.y)),red=s.pieces.find(p=>p.side==="red"&&p.kind==="warrior"&&E.forest(p.x,p.y));
+ assert.ok(blue&&red);s.viewer="blue";s.turn="red";assert.ok(K.forestOutlineAllowed(E,s,blue));assert.equal(K.forestOutlineAllowed(E,s,red),false);
+ s.viewer="red";assert.equal(K.forestOutlineAllowed(E,s,blue),false);assert.ok(K.forestOutlineAllowed(E,s,red));
+ assert.equal(K.forestOutlineAllowed(E,s,{...red,boat:"red-long"}),false);
+ s.viewer="blue";s.pieces.push({id:"scout",kind:"warrior",side:"blue",x:red.x+1,y:red.y});assert.equal(E.concealed(s,red,"blue"),false);assert.ok(K.forestOutlineAllowed(E,s,red));
+});

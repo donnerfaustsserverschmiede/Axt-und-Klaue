@@ -108,11 +108,11 @@ globalThis.AxtSceneKit=(function sceneKit(){
   tube(m,v(0,0,.27),v(0,0,.82),.028,.018,dark,"stone");tube(m,v(0,-.25,.72),v(0,.25,.72),.025,.02,light,"stone");
   for(let i=0;i<8;i++){const a=-.255+i*.51/8,b=a+.51/8,bow=y=>.11*(1-(y/.255)**2);slab(m,[v(bow(a),a,.77),v(bow(b),b,.77),v(bow(b)+.03,b*.86,.40),v(bow(a)+.03,a*.86,.40)],[.022,0,0],i%2===0?team[side]:"#e9d8b5",i%2===0?"ownership":"stone");}return m;
  }
- // The fixed perspective art shares its world quad with the hit test. The atlas is a 4x3 sprite sheet.
- const artBoxes=[[0.04296875, 0.015625, 0.20703125, 0.3168402777777778, 0.7262247838616714], [0.271484375, 0.03298611111111111, 0.4778645833333333, 0.3003472222222222, 1.0292207792207793], [0.5221354166666666, 0.035590277777777776, 0.7278645833333334, 0.2977430555555556, 1.0463576158940397], [0.763671875, 0.025173611111111112, 0.986328125, 0.3072916666666667, 1.0523076923076924], [0.05078125, 0.3489583333333333, 0.19856770833333334, 0.6510416666666666, 0.6522988505747126], [0.30078125, 0.3489583333333333, 0.44921875, 0.6510416666666666, 0.6551724137931034], [0.5091145833333334, 0.3689236111111111, 0.7408854166666666, 0.6310763888888888, 1.1788079470198676], [0.7610677083333334, 0.3532986111111111, 0.9889322916666666, 0.6467013888888888, 1.0355029585798816], [0.042317708333333336, 0.6831597222222222, 0.20703125, 0.9826388888888888, 0.7333333333333333], [0.2740885416666667, 0.6831597222222222, 0.4752604166666667, 0.9826388888888888, 0.8956521739130435], [0.5078125, 0.6927083333333334, 0.7421875, 0.9730902777777778, 1.1145510835913313], [0.7701822916666666, 0.6866319444444444, 0.9791666666666666, 0.9791666666666666, 0.9525222551928784]];
+ // The fixed perspective art shares its world quad with the hit test. The atlas is a 4x4 sprite sheet; 4/5 remain watchtowers, 13/14 are Jarls.
+ const artBoxes=[[0.04296875,0.01171875,0.20703125,0.23763020833333334,0.7262247838616714],[0.271484375,0.024739583333333336,0.4778645833333333,0.22526041666666666,1.0292207792207793],[0.5221354166666666,0.026692708333333332,0.7278645833333334,0.22330729166666669,1.0463576158940397],[0.763671875,0.018880208333333336,0.986328125,0.23046875,1.0523076923076924],[0.05078125,0.26171875,0.19856770833333334,0.48828125,0.6522988505747126],[0.30078125,0.26171875,0.44921875,0.48828125,0.6551724137931034],[0.5091145833333334,0.2766927083333333,0.7408854166666666,0.47330729166666663,1.1788079470198676],[0.7610677083333334,0.2649739583333333,0.9889322916666666,0.48502604166666663,1.0355029585798816],[0.042317708333333336,0.5123697916666666,0.20703125,0.7369791666666666,0.7333333333333333],[0.2740885416666667,0.5123697916666666,0.4752604166666667,0.7369791666666666,0.8956521739130435],[0.5078125,0.51953125,0.7421875,0.7298177083333334,1.1145510835913313],[0.7701822916666666,0.5149739583333333,0.9791666666666666,0.734375,0.9525222551928784],[0.7701822916666666,0.5149739583333333,0.9791666666666666,0.734375,0.9525222551928784],[0.04,0.7591666666666667,0.20916666666666667,0.9908333333333333,0.7302158273381295],[0.29083333333333333,0.7591666666666667,0.45916666666666667,0.9908333333333333,0.7266187050359713]];
  function viewPitch(w,h){return w>h?Math.PI/5.5:cameraPitch;}
  function artSpec(p,pose){const red=p.side==="red",neutral=p.side==="neutral",scale=pose.scale||1;let id,h,flip=false,widthScale=1,bright=1;
-  if(p.kind==="jarl"){id=red?5:4;h=2.05;}
+  if(p.kind==="jarl"){id=red?14:13;h=1.84;bright=1.04;}
   else if(p.kind==="dragon"){id=10;h=1.70;flip=red;widthScale=1.06;}
   else if(p.kind==="longship"||p.kind==="kingship"){id=red?12:11;h=p.kind==="longship"?1.62:1.04;flip=red;if(p.vertical){widthScale=.67;h*=1.08;}}
   else {id=red?9:8;h=p.kind==="warrior"?1.44:1.48;widthScale=red?.84:1;flip=p.kind==="traitor";bright=1.04;}
@@ -121,6 +121,24 @@ globalThis.AxtSceneKit=(function sceneKit(){
  function artFace(id,x,y,z,h,pitch,bright=1,flip=false,widthScale=1,neutral=false){const [u,v,U,V,aspect]=artBoxes[id===12?11:id],w=h*Math.cos(pitch)*aspect*widthScale;const a=x-w/2,b=x+w/2;const uv=flip?[[U,V],[u,V],[u,v],[U,v]]:[[u,V],[U,V],[U,v],[u,v]];return {points:[[a,y,z],[b,y,z],[b,y,z+h],[a,y,z+h]],uv,bright,material:neutral?5:id===12?4:3,color:"#ffffff"};}
  function artScreen(face,project){const [a,b,c,d]=face.points.map(project),left=Math.min(a[0],b[0]),right=Math.max(a[0],b[0]),top=Math.min(c[1],d[1]),bottom=Math.max(a[1],b[1]);return {left,top,w:right-left,h:bottom-top,depth:Math.max(...[a,b,c,d].map(p=>p[2])),uv:face.uv};}
  function artHit(f,x,y,alpha,w,h){if(f.w<=0||f.h<=0||x<f.left||y<f.top||x>=f.left+f.w||y>=f.top+f.h)return false;const ax=(x-f.left)/f.w,ay=(y-f.top)/f.h,[a,b,c,d]=f.uv;const u=d[0]+(c[0]-d[0])*ax,v=d[1]+(a[1]-d[1])*ay;const i=Math.min(w-1,Math.max(0,Math.floor(u*w))),j=Math.min(h-1,Math.max(0,Math.floor(v*h)));return !alpha||alpha[(j*w+i)*4+3]>114;}
+ // Trace the actual opaque sprite pixels in normalized coordinates. The tactical overlay
+ // can render this above trees without adding a rectangle or exposing concealed opponents.
+ function alphaContour(alpha,w,h,uv,res=80){
+  if(!alpha||w<1||h<1||alpha.length<w*h*4)return [];
+  const [a,b,c,d]=uv,ratio=Math.abs((c[0]-d[0])*w/((a[1]-d[1])*h||1)),rows=res,cols=Math.max(8,Math.min(res*2,Math.round(res*ratio))),mask=new Uint8Array(cols*rows);
+  for(let y=0;y<rows;y++)for(let x=0;x<cols;x++){
+   const u=d[0]+(c[0]-d[0])*(x+.5)/cols,v=d[1]+(a[1]-d[1])*(y+.5)/rows,i=Math.max(0,Math.min(w-1,Math.floor(u*w))),j=Math.max(0,Math.min(h-1,Math.floor(v*h)));
+   mask[y*cols+x]=alpha[(j*w+i)*4+3]>114?1:0;
+  }
+  const opaque=(x,y)=>x>=0&&x<cols&&y>=0&&y<rows&&mask[y*cols+x],edges=[];
+  for(let y=0;y<rows;y++)for(let x=0;x<cols;x++)if(opaque(x,y)){
+   const l=x/cols,r=(x+1)/cols,t=y/rows,b=(y+1)/rows;
+   if(!opaque(x-1,y))edges.push([l,t,l,b]);if(!opaque(x+1,y))edges.push([r,t,r,b]);
+   if(!opaque(x,y-1))edges.push([l,t,r,t]);if(!opaque(x,y+1))edges.push([l,b,r,b]);
+  }
+  return edges;
+ }
+ function forestOutlineAllowed(E,s,p){return !!p&&!p.boat&&!E.isBoat(p)&&p.side!=="neutral"&&E.forest(p.x,p.y)&&!E.concealed(s,p,s.viewer||s.turn);}
  // The shadow field covers the same world domain as the terrain texture. It is decorative only.
  const shadowSize=256;
  function splatShadow(field,x,y,h,width,strength=.65){
@@ -193,7 +211,7 @@ globalThis.AxtSceneKit=(function sceneKit(){
   const long=ship.kind==="longship",angle=ship.vertical?PI/2:0,x=ship.x+.5+(long&&!ship.vertical?.5:0),y=ship.y+.5+(long&&ship.vertical?.5:0);
   return passengers.map((p,i)=>{const offset=long?(passengers.length===1?.43:i===0?-.44:.44):0;return {p,x:x+Math.cos(angle)*offset,y:y+Math.sin(angle)*offset,z:.295,angle:angle+PI/2,scale:long?.38:.30};});
  }
- return {model,transform,projection,shade,hit,prism,face,team,stone,boardLayers,fitProjection,cameraView,zoomPan,zoomSteps,shipCrew,pieceSize,sizedMesh,piecePose,setPose,screenZoom,cameraPitch,viewPitch,artSpec,artFace,artScreen,artHit,artBoxes,shadowSize,splatShadow};
+ return {model,transform,projection,shade,hit,prism,face,team,stone,boardLayers,fitProjection,cameraView,zoomPan,zoomSteps,shipCrew,pieceSize,sizedMesh,piecePose,setPose,screenZoom,cameraPitch,viewPitch,artSpec,artFace,artScreen,artHit,artBoxes,alphaContour,forestOutlineAllowed,shadowSize,splatShadow};
 })();
 if(typeof module!=='undefined')module.exports=globalThis.AxtSceneKit;
 if(typeof document!=='undefined'){(()=>{"use strict";
@@ -209,10 +227,10 @@ function line(poly,fill,stroke,width=1){ctx.beginPath();poly.forEach((p,i)=>i?ct
 function trace(poly){ctx.beginPath();poly.forEach((p,i)=>i?ctx.lineTo(p[0],p[1]):ctx.moveTo(p[0],p[1]));ctx.closePath();}
 function randomAt(x,y,k){const v=Math.sin(x*127.1+y*311.7+k*74.7)*43758.5453;return v-Math.floor(v);}
 function makeCanvas(w,h){const c=document.createElement("canvas");c.width=w;c.height=h;return c;}
-let worldImage=null,seaImage=null,artImage=null,artAlpha=null,gpuActive=false;
+let worldImage=null,seaImage=null,artImage=null,artAlpha=null,gpuActive=false;const artContours=new Map();
 const world=new Image();world.onload=()=>{worldImage=world;terrainRevision++;terrainAtlas=null;schedule()};world.src="terrain-islands.webp";
 const sea=new Image();sea.onload=()=>{seaImage=sea;schedule()};sea.src="terrain-sea.png";
-const artLoad=new Image();artLoad.onload=()=>{artImage=artLoad;try{const c=makeCanvas(artLoad.naturalWidth,artLoad.naturalHeight),g=c.getContext("2d");g.drawImage(artLoad,0,0);artAlpha=g.getImageData(0,0,c.width,c.height).data;}catch(e){artAlpha=null;}schedule()};artLoad.onerror=()=>{console.warn("Grafikatlas fehlt; klassische Ansicht bleibt verfügbar.");schedule()};artLoad.src="nordic-atlas.webp";
+const artLoad=new Image();artLoad.onload=()=>{artImage=artLoad;artContours.clear();try{const c=makeCanvas(artLoad.naturalWidth,artLoad.naturalHeight),g=c.getContext("2d");g.drawImage(artLoad,0,0);artAlpha=g.getImageData(0,0,c.width,c.height).data;}catch(e){artAlpha=null;}schedule()};artLoad.onerror=()=>{console.warn("Grafikatlas fehlt; klassische Ansicht bleibt verfügbar.");schedule()};artLoad.src="nordic-atlas.webp";
 function worldPlane(project,z=0){const p=project([0,0,z]),x=project([1,0,z]),y=project([0,1,z]);return [x[0]-p[0],x[1]-p[1],y[0]-p[0],y[1]-p[1],p[0],p[1]];}
 function drawOcean(g,project,W,H){
  g.fillStyle="#102e43";g.fillRect(0,0,W,H);
@@ -313,6 +331,25 @@ function sprite(kind,side,armed,rot){
 }
 function spriteHit(f,x,y){if(f.art)return K.artHit(f,x,y,artAlpha,artImage.naturalWidth,artImage.naturalHeight);if(!f.sprite)return K.hit(f.p,x,y);const u=Math.floor((x-f.left)/f.r),v=Math.floor((y-f.top)/f.r);return u>=0&&v>=0&&u<f.sprite.w&&v<f.sprite.h&&f.sprite.alpha[(v*f.sprite.w+u)*4+3]>64;}
 
+function paintForestOutline(f,col,scale){
+ let edges,w,h;
+ if(f.art&&artImage&&artAlpha){
+  const key=f.uv.flat().join(",");
+  if(!artContours.has(key))artContours.set(key,K.alphaContour(artAlpha,artImage.naturalWidth,artImage.naturalHeight,f.uv));
+  edges=artContours.get(key);w=f.w;h=f.h;
+ }else if(f.sprite){
+  const sp=f.sprite;if(!sp.contour)sp.contour=K.alphaContour(sp.alpha,sp.w,sp.h,[[0,1],[1,1],[1,0],[0,0]]);
+  edges=sp.contour;w=sp.w*f.r;h=sp.h*f.r;
+ }
+ if(!edges?.length||w<=0||h<=0)return;
+ ctx.save();ctx.beginPath();
+ for(const [x,y,a,b] of edges){ctx.moveTo(f.left+x*w,f.top+y*h);ctx.lineTo(f.left+a*w,f.top+b*h);}
+ ctx.lineJoin="round";ctx.lineCap="round";
+ const width=Math.max(1.05,Math.min(2.4,scale*.042));
+ ctx.strokeStyle="#102134a8";ctx.lineWidth=width+1.6;ctx.stroke();
+ ctx.strokeStyle=col;ctx.lineWidth=width;ctx.stroke();ctx.restore();
+}
+
 // GPU depth-tested scene. Existing canvas remains the input and tactical overlay.
 function gpuScene(){
  const layer=document.createElement("canvas");layer.style.cssText="position:absolute;inset:0;width:100%;height:100%;pointer-events:none;z-index:0;";
@@ -387,7 +424,7 @@ function paint(){
  if(gpuActive){try{gpu.render(s,project,W,H,ratio,selected,options,poseFor);ctx.clearRect(0,0,W,H);}catch(e){console.warn("3D fallback",e);gpu.layer.remove();gpu.water.remove();gpu=null;gpuActive=false;ctx.fillStyle="#17384b";ctx.fillRect(0,0,W,H);terrain(project,scale,W,H);}}else{ctx.fillStyle="#17384b";ctx.fillRect(0,0,W,H);terrain(project,scale,W,H);}
  const models=[],markers=[];
  const height=surfaceHeight;
- const push=(kind,side,armed,x,y,z,rot,sz,cell,depthOffset=0)=>{const sp=sprite(kind,side,armed,rot),p=project([x,y,z]),r=scale*sz/sp.unit,left=p[0]+sp.left*r,top=p[1]+sp.top*r;if(left>W||top>H||left+sp.w*r<0||top+sp.h*r<0)return;models.push({sprite:sp,left,top,r,cell,depth:p[2]+depthOffset});};
+ const push=(kind,side,armed,x,y,z,rot,sz,cell,depthOffset=0)=>{const sp=sprite(kind,side,armed,rot),p=project([x,y,z]),r=scale*sz/sp.unit,left=p[0]+sp.left*r,top=p[1]+sp.top*r;if(left>W||top>H||left+sp.w*r<0||top+sp.h*r<0)return;const f={sprite:sp,left,top,r,cell,depth:p[2]+depthOffset};models.push(f);return f;};
  const gkey=[W,H,angle,pitch,zoom,panX,panY].join(":");if(!groundCache||groundCache.key!==gkey)groundCache={key:gkey,ground:K.boardLayers(E.land,project).ground};const ground=gpuActive?groundCache.ground.map(f=>f.tag==="tile"&&f.cell?{...f,p:f.points.map(([x,y,z])=>project([x,y,surfaceHeight(f.cell.x,f.cell.y)+.004]))}:f):groundCache.ground;
  picks=[];targetHits=[];if(t>=1)motion=null;
  // Reuse the cached terrain and projected pick geometry; never redraw the landscape on each move.
@@ -405,12 +442,15 @@ function paint(){
   const {x,y,z,angle:rot,scale:sz}=pose,armed=s.axes.some(a=>a.carrier===p.id);
   if(!gpuActive&&!boat){const shadow=project([x,y,height(p.x,p.y)+.015]);ctx.save();ctx.translate(shadow[0]+scale*.09,shadow[1]+scale*.07);ctx.scale(ship&&p.kind==="longship"?1.8:1,.55);const g=ctx.createRadialGradient(0,0,scale*.06,0,0,scale*.49);g.addColorStop(0,"#101a16a8");g.addColorStop(1,"#101a1600");ctx.fillStyle=g;ctx.fillRect(-scale*.5,-scale*.5,scale,scale);ctx.restore();}
   const cell={x:boat?boat.x:p.x,y:boat?boat.y:p.y};
-  if(gpuActive){const a=K.artSpec(p,pose),f=K.artScreen(K.artFace(a.id,x,y,z,a.h,pitch,a.bright,a.flip,a.widthScale,a.neutral),project);models.push({...f,art:true,cell,depth:project([x,y,z])[2]+(boat?.04:0)});if(!boat)markers.push({p,pose,cell,armed,screen:f});}
-  else push(p.kind,p.side,armed,x,y,z,rot,sz,cell,boat?.04:0);
+  if(gpuActive){const a=K.artSpec(p,pose),f=K.artScreen(K.artFace(a.id,x,y,z,a.h,pitch,a.bright,a.flip,a.widthScale,a.neutral),project);const m={...f,art:true,cell,depth:project([x,y,z])[2]+(boat?.04:0),piece:p};models.push(m);if(!boat)markers.push({p,pose,cell,armed,screen:m});}
+  else {const m=push(p.kind,p.side,armed,x,y,z,rot,sz,cell,boat?.04:0);if(m)m.piece=p;}
  }
  for(const a of s.axes)if(!a.carrier){const occupied=E.at(s,a.x,a.y);push("axe",a.side,false,a.x+.5+(occupied?.28:0),a.y+.5+(occupied?.24:0),height(a.x,a.y)+.015,0,occupied?.43:.65,{x:a.x,y:a.y});}
  models.sort((a,b)=>a.depth-b.depth);
  for(const f of models){if(!gpuActive&&f.sprite)ctx.drawImage(f.sprite.c,f.left,f.top,f.sprite.w*f.r,f.sprite.h*f.r);picks.push(f);}
+ // Outline forest units after the depth-tested scene and before role markers. The viewer-specific
+ // concealment test is also enforced here so no hidden opponent can acquire an outline.
+ for(const f of models)if(K.forestOutlineAllowed(E,s,f.piece))paintForestOutline(f,f.piece.side==="blue"?"#80d3ff":"#ff9b8b",scale);
  // Tactical ownership marks remain legible above the scene. Hidden enemies never reach this renderer.
  if(gpuActive)for(const {p,pose,cell,armed} of markers){
   const col=p.side==="blue"?"#99cbff":p.side==="red"?"#ffad94":"#e9e4d7",sel=p.id===selected,base=project([pose.x,pose.y,pose.z+.006]);
