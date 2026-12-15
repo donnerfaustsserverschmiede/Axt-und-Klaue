@@ -29,16 +29,24 @@ for j in range(15):
     for i in range(15):
         assert bool(distance[int((j+3)*N/20),int((i+3)*N/20)]>0)==world["mask"][j][i],(i,j)
 coarse=noise(18);medium=noise(76);fine=noise(260)
-strata=np.sin((x*.65+y*1.8+coarse*.85)*18)
-vein=np.exp(-((np.sin(x*2.7+y*1.3+coarse*4.3))/.055)**2)
 bevel=smooth(distance/.19)
 gy,gx=np.gradient(bevel)
-lum=.50+.12*(coarse-.5)+.095*(medium-.5)+.065*(fine-.5)+.018*strata-.045*vein
-lum=lum*(.76+.24*bevel)+np.clip(-gx*1.9-gy*2.4,-.14,.16)
-rgb=np.stack([lum*.94,lum*.98,lum*1.045],axis=-1)
+grass=np.array([.30,.43,.20],np.float32)
+shade=(coarse-.5)*.24+(medium-.5)*.16+(fine-.5)*.10
+rgb=grass+shade[...,None]*np.array([.8,1,.65])
+rock=np.array([.39,.38,.32])+shade[...,None]*.7
+sand=np.array([.57,.51,.36])+shade[...,None]*.6
+edge=smooth(distance/.30)[...,None]
+rgb=rock*(1-edge)+rgb*edge
+beach=(smooth((.17-distance)/.13)*smooth((coarse-.36)/.3))[...,None]
+rgb=rgb*(1-beach)+sand*beach
+river=np.abs(x-(7.5+.48*np.sin(y*1.7)+.20*np.sin(y*3.1)))
+stream=(1-smooth((river-.065)/.10))*smooth((y-4.1)/.4)*smooth((10.9-y)/.4)
+rgb=rgb*(1-stream[...,None])+np.array([.13,.37,.40])*stream[...,None]
+rgb+=np.clip(-gx*1.9-gy*2.4,-.14,.16)[...,None]
 alpha=smooth((distance+.012)/.035)
 rgba=np.concatenate([np.clip(rgb,0,1),alpha[...,None]],axis=-1)
-Image.fromarray(np.uint8(rgba*255),"RGBA").save(root/"terrain-islands.webp",quality=76,method=6,alpha_quality=80)
+Image.fromarray(np.uint8(rgba*255),"RGBA").save(root/"terrain-islands.webp",quality=68,method=6,alpha_quality=80)
 T=640
 u,v=np.meshgrid(np.arange(T,dtype=np.float32)/T,np.arange(T,dtype=np.float32)/T)
 waves=np.zeros((T,T),np.float32)
@@ -46,9 +54,9 @@ for k in range(24):
     fx=int(rng.integers(1,12));fy=int(rng.integers(5,35))
     waves+=np.sin(2*np.pi*(fx*u+fy*v)+rng.uniform(0,2*np.pi))*rng.uniform(.1,.45)
 waves/=max(1.,float(np.max(np.abs(waves))))
-lum=.012*waves+.009*np.sin(2*np.pi*(u+v))
-water=np.clip(np.array([.094,.166,.268],np.float32)+lum[...,None]*np.array([.6,.9,1.1],np.float32),0,1)
+lum=.035*waves+.014*np.sin(2*np.pi*(u+v))
+water=np.clip(np.array([.075,.23,.29],np.float32)+lum[...,None]*np.array([.6,.9,1.1],np.float32),0,1)
 Image.fromarray(np.uint8(water*255),"RGB").save(root/"terrain-sea.png",optimize=True)
 for name in ("terrain-grass.jpg","terrain-rock.jpg","terrain-world.jpg","terrain-islands.png","terrain-water.jpg"):
     (root/name).unlink(missing_ok=True)
-print("Baked five carved slate islands; all 225 grid centres checked.")
+print("Baked five green Nordic islands; all 225 grid centres checked.")
