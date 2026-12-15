@@ -254,17 +254,17 @@ function gpuScene(){
  function render(s,project,W,H,ratio,selected,options){
  layer.hidden=false;if(layer.width!==Math.round(W*ratio)||layer.height!==Math.round(H*ratio)){layer.width=Math.round(W*ratio);layer.height=Math.round(H*ratio);}gl.viewport(0,0,layer.width,layer.height);gl.clearColor(.055,.19,.25,1);gl.clear(gl.COLOR_BUFFER_BIT|gl.DEPTH_BUFFER_BIT);gl.enable(gl.DEPTH_TEST);gl.useProgram(program);
  const data=[],faces=[];const add=(points,color)=>faces.push({points,color});
- const height=(x,y)=>.23+.16*Math.sin(x*1.1)*Math.sin(y*.9)+.09*Math.cos(x*2+y);
+ const height=(x,y)=>.32+.19*Math.sin(x*1.1)*Math.sin(y*.9)+.07*Math.cos(x*2+y)-((x>4&&x<11&&y>4&&y<11)? .16*Math.exp(-Math.pow((x-7.5-.48*Math.sin(y*1.7))/.24,2)):0);
  const zAt=(x,y)=>E.land(Math.floor(x),Math.floor(y))?height(x,y):0;
  const ring=(x,y,z,r,n)=>Array.from({length:n},(_,i)=>[x+r*Math.cos(i*6.283/n),y+r*Math.sin(i*6.283/n),z]);
  function cone(x,y,z,r,h,color,n=9){const a=ring(x,y,z,r,n);for(let i=0;i<n;i++)add([a[i],a[(i+1)%n],[x,y,z+h]],color);}
  function rock(x,y,z,r,h){const a=ring(x,y,z,r,7),b=ring(x+.04,y,z+h,r*.42,7);add(b,"#8b8b77");for(let i=0;i<7;i++)add([a[i],a[(i+1)%7],b[(i+1)%7],b[i]],"#777b6c");}
- add([[-50,-50,-.06],[65,-50,-.06],[65,65,-.06],[-50,65,-.06]],"#20566a");
+ for(let y=-20;y<35;y+=.65)for(let x=-20;x<35;x+=.65){const wave=(a,b)=>-.07+.023*Math.sin(a*5+b*3)+.014*Math.cos(b*9-a*2);const q=randomAt(x,y,77);add([[x,y,wave(x,y)],[x+.65,y,wave(x+.65,y)],[x+.65,y+.65,wave(x+.65,y+.65)],[x,y+.65,wave(x,y+.65)]],q>.93?"#47808a":q>.5?"#245c70":"#205369");}
  for(let y=0;y<15;y++)for(let x=0;x<15;x++){
  if(!E.land(x,y))continue;
- const n=5;for(let i=0;i<n;i++)for(let k=0;k<n;k++){const a=x+i/n,b=y+k/n,d=1/n;const p=[[a,b,height(a,b)],[a+d,b,height(a+d,b)],[a+d,b+d,height(a+d,b+d)],[a,b+d,height(a,b+d)]];const q=randomAt(a,b,3);add([p[0],p[1],p[2]],q>.5?"#607d3d":"#536e36");add([p[0],p[2],p[3]],q>.5?"#607d3d":"#536e36");}
- for(const [dx,dy,a,b] of [[0,-1,[x,y],[x+1,y]],[1,0,[x+1,y],[x+1,y+1]],[0,1,[x+1,y+1],[x,y+1]],[-1,0,[x,y+1],[x,y]]])if(!E.land(x+dx,y+dy))add([[...a,0],[...b,0],[...b,height(...b)],[...a,height(...a)]],"#777263");
- if(E.forest(x,y)){for(let i=0;i<12;i++){const tx=x+.08+randomAt(x,y,i*3)*.84,ty=y+.08+randomAt(x,y,i*3+1)*.84,z=height(tx,ty),h=.65+randomAt(x,y,i*3+2)*.55;cone(tx,ty,z,.045,h*.85,"#654b32",6);for(let k=0;k<4;k++)cone(tx,ty,z+h*(.2+k*.17),.23*(1-k*.17),h*.46,k%2?"#365b32":"#426d39");}}
+ const n=5;for(let i=0;i<n;i++)for(let k=0;k<n;k++){const a=x+i/n,b=y+k/n,d=1/n;const p=[[a,b,height(a,b)],[a+d,b,height(a+d,b)],[a+d,b+d,height(a+d,b+d)],[a,b+d,height(a,b+d)]];const q=randomAt(a,b,3),river=x>=5&&x<=9&&y>=5&&y<=9&&Math.abs(a+d/2-7.5-.48*Math.sin((b+d/2)*1.7))<.17,col=river?"#39889d":q>.85?"#87934c":q>.5?"#687e39":"#526b32";add([p[0],p[1],p[2]],col);add([p[0],p[2],p[3]],col);}
+ for(const [dx,dy,a,b] of [[0,-1,[x,y],[x+1,y]],[1,0,[x+1,y],[x+1,y+1]],[0,1,[x+1,y+1],[x,y+1]],[-1,0,[x,y+1],[x,y]]])if(!E.land(x+dx,y+dy)){add([[...a,0],[...b,0],[...b,height(...b)],[...a,height(...a)]],"#777263");for(let k=0;k<5;k++){const t=(k+.5)/5,rx=a[0]+(b[0]-a[0])*t+dx*.06,ry=a[1]+(b[1]-a[1])*t+dy*.06;rock(rx,ry,-.025,.12+randomAt(rx,ry,31)*.12,height(rx,ry)*(.7+randomAt(rx,ry,32)*.5));const fx=rx+dx*.16,fy=ry+dy*.16;add([[fx-.09,fy-.04,.005],[fx+.09,fy-.04,.005],[fx+.08,fy+.015,.005],[fx-.08,fy+.015,.005]],"#a4c6c4");}}
+ if(E.forest(x,y)){for(let i=0;i<12;i++){const tx=x+.08+randomAt(x,y,i*3)*.84,ty=y+.08+randomAt(x,y,i*3+1)*.84,z=height(tx,ty),h=.65+randomAt(x,y,i*3+2)*.55;cone(tx,ty,z,.045,h*.85,"#654b32",6);for(let k=0;k<6;k++){const rr=.25*(1-k*.135);cone(tx,ty,z+h*(.14+k*.135),rr,h*.39,k%2?"#35582b":"#53733a",11);for(let n=0;n<5;n++){const a=n*1.256+k*.9;cone(tx+Math.cos(a)*rr*.47,ty+Math.sin(a)*rr*.47,z+h*(.13+k*.135),rr*.55,h*.23,"#426431",5);}}}}
  else {for(let i=0;i<14;i++){const a=x+randomAt(x,y,i+90),b=y+randomAt(x,y,i+140),z=height(a,b);add([[a-.018,b,z],[a+.018,b,z],[a+.035,b+.025,z+.09]],"#78934b");}if(randomAt(x,y,8)>.82)rock(x+.17,y+.19,height(x+.17,y+.19),.16,.19);}
  }
  for(const p of s.pieces){let pose=K.piecePose(s,p,E.land);if(!pose)continue;const z=pose.z+(E.land(p.x,p.y)&&!p.boat?height(pose.x,pose.y)-.23:0);for(const f of K.transform(model(p.kind,p.side,s.axes.some(a=>a.carrier===p.id)),pose.x,pose.y,z,pose.angle,pose.scale))faces.push(f);}
@@ -281,7 +281,7 @@ function paint(){
  const W=canvas.clientWidth,H=canvas.clientHeight;if(!W||!H)return;const ratio=Math.min(2,window.devicePixelRatio||1);if(canvas.width!==Math.round(W*ratio)||canvas.height!==Math.round(H*ratio)){canvas.width=Math.round(W*ratio);canvas.height=Math.round(H*ratio);}ctx.setTransform(ratio,0,0,ratio,0,0);
  if(automaticZoom){const next=K.screenZoom(angle,pitch,W,H);if(Math.abs(next-zoom)>.0001){zoom=next;panX=0;panY=0;controls();}}
  const view=K.cameraView(angle,pitch,W,H,zoom,panX,panY),{scale,project}=view;panX=view.panX;panY=view.panY;
- if(gpu){gpu.render(s,project,W,H,ratio,selected,options);ctx.clearRect(0,0,W,H);}else{ctx.fillStyle="#17384b";ctx.fillRect(0,0,W,H);terrain(project,scale,W,H);}
+ if(gpu){try{gpu.render(s,project,W,H,ratio,selected,options);ctx.clearRect(0,0,W,H);}catch(e){console.warn("3D fallback",e);gpu.layer.remove();gpu=null;ctx.fillStyle="#17384b";ctx.fillRect(0,0,W,H);terrain(project,scale,W,H);}}else{ctx.fillStyle="#17384b";ctx.fillRect(0,0,W,H);terrain(project,scale,W,H);}
  const models=[],landZ=.23;
  const height=(x,y)=>E.land(x,y)?landZ:0;
  const push=(kind,side,armed,x,y,z,rot,sz,cell,depthOffset=0)=>{const sp=sprite(kind,side,armed,rot),p=project([x,y,z]),r=scale*sz/sp.unit,left=p[0]+sp.left*r,top=p[1]+sp.top*r;if(left>W||top>H||left+sp.w*r<0||top+sp.h*r<0)return;models.push({sprite:sp,left,top,r,cell,depth:p[2]+depthOffset});};
