@@ -67,3 +67,6 @@ Replaces turned pegs with compact carved Viking statues based on the supplied Hn
 
 ## Alpha 0.1.15 – Drei frei geformte Inseln
 Die Landschaft wird aus drei kontinuierlichen, unregelmäßigen Küstenkurven erzeugt, unabhängig vom Raster. Das 15×15-Raster bestimmt keine Inselkonturen mehr; Land- und Wasserfelder werden aus den Kurven abgeleitet. Grasbewachsene Startinseln, felsige Mittelinsel mit Drache, Verräter und Komplize. Startschiffe und Truppen bleiben legal, Grundregeln unverändert. Alte Fünf-Insel-Partien können nach Bestätigung archiviert und durch eine neue Partie ersetzt werden; Profilfortschritt bleibt. Keine native Änderung.
+
+## Alpha 0.1.16
+Restores the original five island arrangement and exactly the original 225-cell land/water classification, including separate islands for the traitor and accomplice. Natural coastline contours retain original cell centres. One subtle seamless calm-sea texture under transparent islands and coastal shallows replaces the mirrored storm-photo background; no visible rectangular seam. Both 2D and 3D use the same local materials. Existing three-island matches are archived on confirmed new match; no change to progression or rules. Visual check on device pending.

@@ -42,4 +42,4 @@ def save(name, download):
     raise RuntimeError(f"Unable to obtain licensed texture {name}") from error
 save("terrain-grass.jpg",lambda:poly("aerial_grass_rock"))
 save("terrain-rock.jpg",lambda:poly("rock_3"))
-save("terrain-water.jpg",lambda:read("https://upload.wikimedia.org/wikipedia/commons/5/5e/Ocean_water_surface.jpg"))
+

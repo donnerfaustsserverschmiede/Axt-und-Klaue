@@ -162,40 +162,29 @@ if(!ctx)return;
 let snapshot=null,angle=0,pitch=49*Math.PI/180,flat=false,picks=[],scheduled=false,zoom=1,panX=0,panY=0,drag=null,gesture=null;
 let automaticZoom=true;const flatViewport=document.getElementById("flatViewport"),boardViewport=document.getElementById("boardViewport");
 const pointers=new Map(),mode3d=document.getElementById("view3d"),mode2d=document.getElementById("view2d"),plus=document.getElementById("zoomIn"),minus=document.getElementById("zoomOut"),zoomControls=document.getElementById("zoomControls"),zoomLabel=document.getElementById("zoomLabel");
-const cache=new Map(),sprites=new Map(),PI2=2*Math.PI;let motion=null;let targetHits=[],terrainAtlas=null,terrainRevision=0,groundCache=null;const textures={};
+const cache=new Map(),sprites=new Map(),PI2=2*Math.PI;let motion=null;let targetHits=[],terrainAtlas=null,terrainRevision=0,groundCache=null;
 function model(kind,side,armed){const key=kind+":"+side+":"+armed;if(!cache.has(key))cache.set(key,K.sizedMesh(K.model(kind,side,armed),kind));return cache.get(key);}
 function schedule(){if(scheduled)return;scheduled=true;requestAnimationFrame(()=>{scheduled=false;paint()});}
 function line(poly,fill,stroke,width=1){ctx.beginPath();poly.forEach((p,i)=>i?ctx.lineTo(p[0],p[1]):ctx.moveTo(p[0],p[1]));ctx.closePath();if(fill){ctx.fillStyle=fill;ctx.fill()}if(stroke){ctx.strokeStyle=stroke;ctx.lineWidth=width;ctx.stroke()}}
 function trace(poly){ctx.beginPath();poly.forEach((p,i)=>i?ctx.lineTo(p[0],p[1]):ctx.moveTo(p[0],p[1]));ctx.closePath();}
 function randomAt(x,y,k){const v=Math.sin(x*127.1+y*311.7+k*74.7)*43758.5453;return v-Math.floor(v);}
 function makeCanvas(w,h){const c=document.createElement("canvas");c.width=w;c.height=h;return c;}
-function loadTexture(name,file,water=false){
- const image=new Image();image.onload=()=>{const c=makeCanvas(768,768),g=c.getContext("2d");
- if(water){ // Real ocean photograph, cropped to exclude sky and horizon.
-  g.drawImage(image,0,image.naturalHeight*.67,image.naturalWidth,image.naturalHeight*.33,0,0,768,768);
-  g.globalCompositeOperation="color";g.fillStyle="#315b6b";g.fillRect(0,0,768,768);g.globalCompositeOperation="source-over";g.fillStyle="#16394c35";g.fillRect(0,0,768,768);
- }else g.drawImage(image,0,0,768,768);
- // Mirror the photo at its edges, eliminating abrupt visible repeat seams.
- const tile=makeCanvas(1536,1536),t=tile.getContext("2d");t.drawImage(c,0,0);t.save();t.translate(1536,0);t.scale(-1,1);t.drawImage(c,0,0);t.restore();t.save();t.translate(0,1536);t.scale(1,-1);t.drawImage(c,0,0);t.restore();t.save();t.translate(1536,1536);t.scale(-1,-1);t.drawImage(c,0,0);t.restore();
- textures[name]=tile;terrainRevision++;terrainAtlas=null;schedule();
- };image.onerror=()=>{};image.src=file;
-}
-loadTexture("water","terrain-water.jpg",true);
-let worldImage=null;
-const world=new Image();world.onload=()=>{worldImage=world;terrainRevision++;terrainAtlas=null;schedule()};world.src="terrain-world.jpg";
+let worldImage=null,seaImage=null;
+const world=new Image();world.onload=()=>{worldImage=world;terrainRevision++;terrainAtlas=null;schedule()};world.src="terrain-islands.png";
+const sea=new Image();sea.onload=()=>{seaImage=sea;schedule()};sea.src="terrain-sea.png";
 function worldPlane(project,z=0){const p=project([0,0,z]),x=project([1,0,z]),y=project([0,1,z]);return [x[0]-p[0],x[1]-p[1],y[0]-p[0],y[1]-p[1],p[0],p[1]];}
 function terrain(project,scale,W,H){
  const key=angle+":"+pitch+":"+terrainRevision;
  if(!terrainAtlas||terrainAtlas.key!==key){
   const c=makeCanvas(2000,1800),fit=K.fitProjection(angle,pitch,c.width,c.height),p=fit.project,real=ctx;ctx=c.getContext("2d");
   try{
-   // The map is a single baked landscape with irregular shores, not a series of tiles.
+   // Transparent islands and coastal shallows are separate from the calm sea.
    ctx.save();ctx.transform(...worldPlane(p,.12));
    if(worldImage)ctx.drawImage(worldImage,-2.5,-2.5,20,20);
-   else{ctx.fillStyle="#23536b";ctx.fillRect(-3,-3,21,21);for(const island of E.islands){const outline=E.islandOutline(island);line(outline,island.rock>.5?"#85847c":"#747d57",null);}}
+   else{for(const island of E.islands){const outline=E.islandOutline(island);line(outline,island.rock>.5?"#85847c":"#747d57",null);}}
    ctx.restore();
    const {ground}=K.boardLayers(E.land,p);
-   // Land grid is a distinct overlay clipped to the three free-form islands.
+   // Land grid is a distinct overlay clipped to the five free-form islands.
    ctx.save();ctx.beginPath();for(const island of E.islands){const outline=E.islandOutline(island).map(([x,y])=>p([x,y,.12]));outline.forEach((v,i)=>i?ctx.lineTo(v[0],v[1]):ctx.moveTo(v[0],v[1]));ctx.closePath();}ctx.clip();
    for(const f of ground)if(f.tag==="tile"&&E.land(f.cell.x,f.cell.y)){line(f.p,null,"#15271c65",2.5);line(f.p,null,"#f0e5c4a0",.85);}ctx.restore();
    for(const f of ground)if(f.tag==="tile"&&!E.land(f.cell.x,f.cell.y)){
@@ -206,8 +195,10 @@ function terrain(project,scale,W,H){
   }finally{ctx=real;}
  }
  const atlas=terrainAtlas,origin=project([0,0,0]),r=scale/atlas.scale;
- // Extend the continuous sea photo beyond the visible map, never show an opaque brown base.
- if(textures.water){const pat=ctx.createPattern(textures.water,"repeat");if(pat){const q=project([0,0,.12]);pat.setTransform(new DOMMatrix().translate(q[0],q[1]).scale(Math.max(.12,scale*12/textures.water.width)));ctx.fillStyle=pat;ctx.fillRect(0,0,W,H);}}
+ // The entire viewport uses one calm seamless surface. No mirrored photographs,
+ // no rectangle of different water under the islands, even at 100% or while panning.
+ ctx.fillStyle="#2a5363";ctx.fillRect(0,0,W,H);
+ if(seaImage){const pat=ctx.createPattern(seaImage,"repeat");if(pat){const matrix=new DOMMatrix(worldPlane(project,.12));matrix.scaleSelf(10/seaImage.naturalWidth,10/seaImage.naturalHeight);pat.setTransform(matrix);ctx.fillStyle=pat;ctx.fillRect(0,0,W,H);}}
  ctx.drawImage(atlas.c,origin[0]-atlas.origin[0]*r,origin[1]-atlas.origin[1]*r,atlas.c.width*r,atlas.c.height*r);
 }
 function sprite(kind,side,armed,rot){

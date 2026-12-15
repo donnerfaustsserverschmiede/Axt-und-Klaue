@@ -1,14 +1,16 @@
 globalThis.AxtKlaue=(function engine(){
  const N=15, dirs=[[1,0],[-1,0],[0,1],[0,-1]], all=[...dirs,[1,1],[1,-1],[-1,1],[-1,-1]], other=c=>c==="blue"?"red":"blue";
  const inside=(x,y)=>x>=0&&y>=0&&x<N&&y<N;
- // Three free-form coastlines in continuous world coordinates. The grid samples them, never defines them.
- const mapVersion=2;
+ // Original five-island layout; independent curved shorelines preserve all original tile centres.
+ const mapVersion=3;
  const islands=Object.freeze([
-  Object.freeze({cx:7.5,cy:1.45,rx:5.7,ry:1.82,p:3.2,phase:.8,rock:.18}),
-  Object.freeze({cx:7.5,cy:7.5,rx:3.65,ry:2.7,p:2.1,phase:1.8,rock:.92}),
-  Object.freeze({cx:7.5,cy:13.55,rx:5.7,ry:1.82,p:3.2,phase:2.5,rock:.12})
+  Object.freeze({cx:7.5,cy:1.5,rx:4.7,ry:1.62,p:5.2,phase:.8,rock:.18}),
+  Object.freeze({cx:7.5,cy:7.5,rx:3.58,ry:3.58,p:1.10,phase:1.8,rock:.76}),
+  Object.freeze({cx:7.5,cy:13.5,rx:4.7,ry:1.62,p:5.2,phase:2.5,rock:.12}),
+  Object.freeze({cx:1.5,cy:7.5,rx:1.58,ry:1.58,p:4.4,phase:3.6,rock:.8}),
+  Object.freeze({cx:13.5,cy:7.5,rx:1.58,ry:1.58,p:4.4,phase:5.1,rock:.3})
  ]);
- const radius=(t,phase)=>1+.08*Math.sin(3*t+phase)+.055*Math.cos(5*t-phase)+.025*Math.sin(8*t+phase);
+ const radius=(t,phase)=>1+.025*Math.sin(3*t+phase)+.018*Math.cos(5*t-phase)+.012*Math.sin(8*t+phase);
  function coastDistance(x,y,s){const u=(x-s.cx)/s.rx,v=(y-s.cy)/s.ry,t=Math.atan2(v,u);return (radius(t,s.phase)-Math.pow(Math.abs(u)**s.p+Math.abs(v)**s.p,1/s.p))*Math.min(s.rx,s.ry);}
  function islandOutline(s,n=180){return Array.from({length:n},(_,i)=>{const t=i*2*Math.PI/n,c=Math.cos(t),v=Math.sin(t),r=radius(t,s.phase)/Math.pow(Math.abs(c)**s.p+Math.abs(v)**s.p,1/s.p);return [s.cx+s.rx*c*r,s.cy+s.ry*v*r];});}
  const landMask=Array.from({length:N},(_,y)=>Array.from({length:N},(_,x)=>islands.some(s=>coastDistance(x+.5,y+.5,s)>0)));
@@ -34,7 +36,7 @@ globalThis.AxtKlaue=(function engine(){
    s.pieces.push({id:side+"-long",kind:"longship",side,x:b?10:3,y:b?11:3,vertical:false},{id:side+"-king",kind:"kingship",side,x:7,y:b?11:3});
    s.axes.push({id:side+"-axe",side,x:7,y,carrier:null});
   }
-  s.pieces.push({id:"dragon",kind:"dragon",side:"neutral",x:7,y:7},{id:"traitor",kind:"traitor",side:"neutral",x:5,y:7},{id:"accomplice",kind:"accomplice",side:"neutral",x:9,y:7});
+  s.pieces.push({id:"dragon",kind:"dragon",side:"neutral",x:7,y:7},{id:"traitor",kind:"traitor",side:"neutral",x:1,y:7},{id:"accomplice",kind:"accomplice",side:"neutral",x:13,y:7});
   s.repetitions[key(s)]=1;return s;
  }
  const canCarryAxe=p=>["warrior","traitor","accomplice"].includes(p.kind);

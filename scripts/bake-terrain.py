@@ -38,7 +38,7 @@ land=np.zeros((N,N),np.float32); height=np.zeros_like(land);rock=np.zeros_like(l
 for s in world["islands"]:
     u=(x-s["cx"])/s["rx"];v=(y-s["cy"])/s["ry"]
     theta=np.arctan2(v,u);phase=s["phase"]
-    radial=1+.08*np.sin(3*theta+phase)+.055*np.cos(5*theta-phase)+.025*np.sin(8*theta+phase)
+    radial=1+.025*np.sin(3*theta+phase)+.018*np.cos(5*theta-phase)+.012*np.sin(8*theta+phase)
     d=(radial-(np.abs(u)**s["p"]+np.abs(v)**s["p"])**(1/s["p"]))*min(s["rx"],s["ry"])
     distance=np.maximum(distance,d)
     mask=smooth((d+.012)/.035)
@@ -50,14 +50,22 @@ for s in world["islands"]:
 for j in range(15):
     for i in range(15):
         assert bool(distance[int((j+3)*N/20),int((i+3)*N/20)]>0)==world["mask"][j][i],(i,j)
-# Photographic sea, tonal depth, translucent shallow shelf and broken foam.
-water=tex("terrain-water.jpg",2,True)
-lum=water@np.array([.2126,.7152,.0722],dtype=np.float32)
-sea=np.stack([.07+.22*lum,.20+.34*lum,.29+.39*lum],axis=-1)
-shelf=np.exp(-np.maximum(-distance,0)*5)*(1-land)
-sea=sea*(1-shelf[...,None]*.46)+np.array([.23,.52,.52],np.float32)*shelf[...,None]*.46
-foam=np.exp(-((distance+.055+(fine-.5)*.07)/.045)**2)*(1-land)*(.25+.55*detail)
-sea=sea*(1-foam[...,None]*.75)+np.array([.82,.91,.86],np.float32)*foam[...,None]*.75
+# Calm, periodic water surface, with very small ripples rather than mirrored storm waves.
+# Integer Fourier modes make the tile seamless in both directions. No photo repetition seams.
+T=640
+u,v=np.meshgrid(np.arange(T,dtype=np.float32)/T,np.arange(T,dtype=np.float32)/T)
+waves=np.zeros((T,T),np.float32)
+for k in range(32):
+    fx=int(rng.integers(1,12));fy=int(rng.integers(5,35))
+    waves+=np.sin(2*np.pi*(fx*u+fy*v)+rng.uniform(0,2*np.pi))*rng.uniform(.1,.45)
+waves/=max(1.,float(np.max(np.abs(waves))))
+slow=.55*np.sin(2*np.pi*(u+v))+.25*np.cos(2*np.pi*(2*u-v))
+lum=.017*waves+.012*slow
+water=np.clip(np.array([.165,.326,.388],np.float32)+lum[...,None]*np.array([.7,1.,1.1],np.float32),0,1)
+Image.fromarray(np.uint8(water*255),"RGB").save(root/"terrain-sea.png",optimize=True)
+# Transparent coastal shelf and faint foam; the open water is not baked into the island image.
+shelf=np.exp(-np.maximum(-distance,0)*5)*(1-land)*.38
+foam=np.exp(-((distance+.045+(fine-.5)*.045)/.034)**2)*(1-land)*(.08+.17*detail)
 grass=tex("terrain-grass.jpg",3);stone=tex("terrain-rock.jpg",3)
 # Retain the photograph's variation with a restrained natural colour balance.
 grass=np.clip(grass*np.array([.84,.93,.76],np.float32)+.025,0,1)
@@ -67,8 +75,23 @@ ground=grass*(1-rock[...,None])+stone*rock[...,None]
 gy,gx=np.gradient(height+.018*fine*land)
 shade=np.clip(.92-11*gx-15*gy+.14*coarse,.50,1.24)
 ground=np.clip(ground*shade[...,None],0,1)
-shadow=np.roll(np.roll(height,6,axis=0),7,axis=1)*(1-land)
-sea*=1-np.clip(shadow[...,None]*.6,0,.35)
-image=sea*(1-land[...,None])+ground*land[...,None]
-Image.fromarray(np.uint8(np.clip(image,0,1)*255),"RGB").save(root/"terrain-world.jpg",quality=92,optimize=True)
-print("Baked terrain-world.jpg, three independently shaped islands; all 225 cell centres checked.")
+# Composite the alpha layer in premultiplied form, then unpremultiply for PNG.
+shadow=np.roll(np.roll(height,6,axis=0),7,axis=1)*(1-land)*.18
+rgb=np.zeros((N,N,3),np.float32); alpha=np.zeros((N,N),np.float32)
+def over(c,a):
+    global rgb,alpha
+    a=np.clip(a,0,1)
+    rgb=rgb*(1-a[...,None])+np.asarray(c,dtype=np.float32)*a[...,None]
+    alpha=alpha*(1-a)+a
+over([.10,.19,.23],shadow)
+over([.29,.50,.48],shelf)
+over([.76,.86,.81],foam)
+over(ground,land)
+rgb=np.divide(rgb,alpha[...,None],out=np.zeros_like(rgb),where=alpha[...,None]>1e-6)
+rgba=np.concatenate([rgb,alpha[...,None]],axis=-1)
+Image.fromarray(np.uint8(np.clip(rgba,0,1)*255),"RGBA").save(root/"terrain-islands.png",optimize=True)
+# Keep legacy JPG asset for older cached views, generated from the same calm sea.
+base=np.tile(water,(3,3,1))[:N,:N]
+image=base*(1-alpha[...,None])+rgb*alpha[...,None]
+Image.fromarray(np.uint8(np.clip(image,0,1)*255),"RGB").save(root/"terrain-world.jpg",quality=90,optimize=True)
+print("Baked five original islands and seamless calm sea; all 225 cell centres checked.")

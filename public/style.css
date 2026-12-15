@@ -173,3 +173,7 @@ body.match-active{overflow:hidden;overscroll-behavior:none}
 #gameScreen .cell.land,#gameScreen .cell.land.alt{background:transparent;border:1px solid #e8e4ce65}
 #gameScreen .cell.water{background:transparent;border-color:transparent}
 #gameScreen .cell.water:not(.legal):before{content:"";position:absolute;width:3px;height:3px;border-radius:50%;background:#c9e6e955;pointer-events:none}
+
+/* Seamless calm sea, transparent islands; no storm photo in either view. */
+#gameScreen #flatViewport{background:#2a5363 url("terrain-sea.png") center/384px 384px repeat}
+#gameScreen #board{background-image:url("terrain-islands.png"),url("terrain-sea.png");background-size:133.333% 133.333%,66.667% 66.667%;background-repeat:no-repeat,repeat;background-position:center,center;background-color:#2a5363}

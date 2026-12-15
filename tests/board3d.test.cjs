@@ -61,7 +61,7 @@ test("terrain and piece rasters are cached, and AI has cooperative entry point",
 });
 
 test("world atlas is drawn as a continuous photograph, sea has no square grid",()=>{
- const fs=require("node:fs"),path=require("node:path"),code=fs.readFileSync(path.join(__dirname,"../public/board3d.js"),"utf8");assert.match(code,/drawImage\(worldImage,-2\.5,-2\.5,20,20\)/);assert.match(code,/terrain-world\.jpg/);assert.doesNotMatch(code,/function texturedSurface/);
+ const fs=require("node:fs"),path=require("node:path"),code=fs.readFileSync(path.join(__dirname,"../public/board3d.js"),"utf8");assert.match(code,/drawImage\(worldImage,-2\.5,-2\.5,20,20\)/);assert.match(code,/terrain-islands\.png/);assert.match(code,/terrain-sea\.png/);assert.doesNotMatch(code,/terrain-water\.jpg/);assert.doesNotMatch(code,/function texturedSurface/);
 });
 
 test("coastlines are drawn independently of land tile outlines",()=>{const fs=require("node:fs"),path=require("node:path"),code=fs.readFileSync(path.join(__dirname,"../public/board3d.js"),"utf8");assert.match(code,/E\.islandOutline\(island\)/);assert.match(code,/ctx\.clip\(\)/);});
