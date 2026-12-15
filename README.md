@@ -82,3 +82,6 @@ Natural curved asymmetric dragon and skerry coastlines, including bay and cape. 
 
 ## Alpha 0.1.20
 Original procedural stone-on-stone sound: dry short scrape followed by a heavy landing clack, generated locally with three variations and cached audio buffers. Plays only after successful move/disembark (human or AI), in both views; no ship sounds or menu clicks. Effect volume 0–100% and preview in settings. No new native APK revision or third-party audio dependency.
+
+## Alpha 0.1.21
+Removes all intentional impact and periodic click sounds. Uses short continuous friction excerpts from Bini_trns, 'Stone scratching over rock (close up), continuously, H6.wav', https://freesound.org/people/Bini_trns/sounds/354100/ (CC0). Public preview is processed at build time into three 330ms snippets with even energy and soft fades. If preview unavailable, a non-tonal continuous filtered-noise scrape is bundled instead (CI warning). All audio remains local; existing sound trigger and volume retained.

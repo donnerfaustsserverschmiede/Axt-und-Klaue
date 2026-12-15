@@ -10,7 +10,7 @@ out.mkdir(exist_ok=True)
 version=re.search(r"ALPHA (\d+\.\d+\.\d+)"," ".join((root/"index.html").read_text().split())).group(1)+"-alpha"
 meta={"app":"axt-und-klaue","protocol":1,"revision":revision,"version":version}
 (root/"content-version.json").write_text(json.dumps(meta))
-required={"index.html","style.css","engine.js","app.js","menu.js","board3d.js","sound.js","ai.js","progress.js","hero-menu.webp","storm-sea.svg","content-version.json"}
+required={"index.html","style.css","engine.js","app.js","menu.js","board3d.js","sound.js","stone-recording.js","ai.js","progress.js","hero-menu.webp","storm-sea.svg","content-version.json"}
 files=sorted(root.iterdir())
 assert required<={p.name for p in files}
 assert len(files)<=150
