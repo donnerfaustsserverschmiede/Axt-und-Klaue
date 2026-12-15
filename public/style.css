@@ -199,3 +199,5 @@ body.match-active{overflow:hidden;overscroll-behavior:none}
 .norse-menu .norse-header,.norse-menu .norse-lobby{flex-shrink:0;}
 
 .online-lobby-grid{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:12px}.online-table{border:1px solid #b88b49;border-radius:12px;padding:8px;margin-bottom:12px;background:#15243a}.online-seats{display:grid;grid-template-columns:1fr 1fr;gap:6px}.online-seats button{min-width:0;overflow-wrap:anywhere}.online-chat{height:180px;overflow:auto;overflow-wrap:anywhere;border:1px solid #806438;padding:6px}.online-lobby-grid input{width:100%;min-width:0;box-sizing:border-box}
+
+.profile-emblem.frame-shop-rune{border:4px double #b9a17a;box-shadow:0 0 8px #b9a17a}.profile-emblem.frame-shop-dragon{border:5px double #d4af37;box-shadow:0 0 14px #d4af37}.profile-emblem.banner-shop-raven{background:linear-gradient(135deg,#101d30,#67778a)}.profile-emblem.banner-shop-aurora{background:linear-gradient(135deg,#102438,#389b88,#183353)}
