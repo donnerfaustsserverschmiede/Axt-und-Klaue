@@ -204,9 +204,9 @@ function terrain(project,scale,W,H){
    ctx.restore();
    // Small evergreen groves at cell corners, baked behind all movable pieces.
    for(let y=0;y<15;y++)for(let x=0;x<15;x++){
-    if(!E.land(x,y)||randomAt(x,y,31)>.38)continue;
-    for(let i=0;i<2;i++){
-     const tx=x+.15+i*.17,ty=y+.16+randomAt(x,y,i+44)*.12;
+    if(!E.forest(x,y))continue;
+    for(let i=0;i<5;i++){
+     const tx=x+.12+(i%3)*.32,ty=y+.14+Math.floor(i/3)*.58+randomAt(x,y,i+44)*.10;
      const foot=p([tx,ty,.235]),h=.20+randomAt(x,y,i+52)*.19;
      const top=p([tx,ty,.235+h]),w=fit.scale*.09;
      ctx.fillStyle="#142a2080";ctx.beginPath();ctx.ellipse(foot[0]+w*.4,foot[1]+w*.2,w*1.3,w*.5,0,0,Math.PI*2);ctx.fill();

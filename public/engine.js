@@ -42,6 +42,9 @@ globalThis.AxtKlaue=(function engine(){
   s.repetitions[key(s)]=1;return s;
  }
  const canCarryAxe=p=>["warrior","traitor","accomplice"].includes(p.kind);
+ const forest=(x,y)=>land(x,y)&&((x===5&&y===6)||(x===9&&y===8)||(x===4&&y===7)||(x===10&&y===7)||(x===3&&y===2)||(x===11&&y===12)||(x===11&&y===2)||(x===3&&y===12));
+ function concealed(s,p,viewer){return !!p&&p.side!==viewer&&p.side!=="neutral"&&!p.boat&&canCarryAxe(p)&&forest(p.x,p.y)&&!s.pieces.some(q=>q.side===viewer&&!q.boat&&cells(q).some(c=>near(c,[p.x,p.y])));}
+
  function actions(s,id){
   const p=get(s,id); if(!p||s.winner||p.side!==s.turn)return [];
   const out=[], add=(type,x,y,extra={})=>out.push({type,id,x,y,...extra});
@@ -79,7 +82,7 @@ globalThis.AxtKlaue=(function engine(){
   }
   for(const [dx,dy] of dirs){
    const x=p.x+dx,y=p.y+dy,q=at(s,x,y);if(!q||q.side!==other(p.side))continue;
-   if(p.kind==="dragon"&&(s.dragonAttacks?.[p.side]??3)>0&&(["warrior","traitor","accomplice"].includes(q.kind)||isBoat(q)))add("strike",x,y,{target:q.id});
+   if(p.kind==="dragon"&&!concealed(s,q,p.side)&&(s.dragonAttacks?.[p.side]??3)>0&&(["warrior","traitor","accomplice"].includes(q.kind)||isBoat(q)))add("strike",x,y,{target:q.id});
   }
   return out;
  }
@@ -170,6 +173,6 @@ globalThis.AxtKlaue=(function engine(){
  function preview(state,a){const next=apply(state,a);return {claimed:next.pieces.filter(p=>p.side===state.turn&&get(state,p.id)?.side==="neutral").map(p=>p.id),axes:next.axes.filter(ax=>ax.carrier===a.id&&!state.axes.some(old=>old.id===ax.id&&old.carrier===a.id)).map(ax=>ax.id),removed:state.pieces.filter(p=>!get(next,p.id)).map(p=>p.id)};}
  function resign(state){if(state.winner)return state;const s=clone(state);finish(s,other(s.turn),color(s.turn)+" gibt auf.");return s;}
  function draw(state){if(state.winner)return state;const s=clone(state);finish(s,"draw","Beide Parteien haben sich geeinigt.");return s;}
- return {N,mapVersion,islands,islandOutline,coastDistance,land,at,get,cells,isBoat,shipStrength,actions,betrayal,apply,preview,initial,range,names,color,resign,draw,key};
+ return {N,mapVersion,islands,islandOutline,coastDistance,land,forest,concealed,at,get,cells,isBoat,shipStrength,actions,betrayal,apply,preview,initial,range,names,color,resign,draw,key};
 })();
 if(typeof module!=='undefined')module.exports=globalThis.AxtKlaue;
