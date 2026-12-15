@@ -185,3 +185,8 @@ body.match-active{overflow:hidden;overscroll-behavior:none}
 .setting-row.sound-volume{display:grid;grid-template-columns:1fr minmax(75px,1fr) 46px;gap:8px;align-items:center}.sound-volume input[type=range]{width:100%;min-width:0;accent-color:#e5bf74}.sound-value{text-align:right;font-size:.85em;font-variant-numeric:tabular-nums}
 
 #gameScreen .piece.tafl-counter{color:#202a33;background:radial-gradient(ellipse at 33% 24%,#d1d6d7,#9ba3a8 48%,#656f78 80%);box-shadow:0 2px 3px #000b}
+
+/* Keep the play action directly below the menu tiles; spare height follows the footer. */
+.norse-menu .norse-lobby{flex:0 0 auto;}
+.norse-menu .norse-play-area{margin:0 auto;padding-top:16px;padding-bottom:16px;}
+.norse-menu .norse-footer{margin-top:0;}
