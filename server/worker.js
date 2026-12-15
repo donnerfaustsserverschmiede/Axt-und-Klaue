@@ -10,6 +10,7 @@ async function session(db,id){const token=random();await db.prepare("INSERT INTO
 const cors={"Access-Control-Allow-Origin":"https://app.axtundklaue.local","Access-Control-Allow-Methods":"GET,POST,DELETE,OPTIONS","Access-Control-Allow-Headers":"Content-Type,Authorization"};
 const handler={async fetch(req,env){const u=new URL(req.url),p=u.pathname;if(!p.startsWith("/api/"))return env.ASSETS.fetch(req);try{
 const db=env.DB;
+if(p==="/api/news"&&req.method==="GET"){const upstream=await fetch("https://donnerfausts-interactive.donnergardfollowers.workers.dev/api/game-status/axt-und-klaue");if(!upstream.ok)return json({error:"News momentan nicht verfügbar"},503);const data=await upstream.json();return json({announcements:Array.isArray(data.announcements)?data.announcements:[]})}
 if(p==="/api/health"&&req.method==="GET"){await db.prepare("SELECT 1 FROM accounts LIMIT 1").all();return json({ok:true})}
 if(req.method==="POST"&&(p==="/api/register"||p==="/api/login")){
 const raw=await req.text();if(raw.length>4096)return json({error:"Anfrage zu groß"},413);
