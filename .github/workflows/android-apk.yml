@@ -83,19 +83,22 @@ jobs:
         run: |
           set -euo pipefail
           mkdir -p dist
-          if [[ -n "$AXT_KEYSTORE_BASE64" ]]; then
-            export AXT_SIGNING_STORE="$RUNNER_TEMP/axt-release.jks"
-            umask 077
-            printf '%s' "$AXT_KEYSTORE_BASE64" | base64 --decode > "$AXT_SIGNING_STORE"
-            gradle -p android :app:assembleRelease --no-daemon
-            cp android/app/build/outputs/apk/release/app-release.apk dist/Axt-und-Klaue.apk
-            echo "release" > dist/signing.txt
-            rm -f "$AXT_SIGNING_STORE"
-          else
-            gradle -p android :app:assembleDebug --no-daemon
-            cp android/app/build/outputs/apk/debug/app-debug.apk dist/Axt-und-Klaue.apk
-            echo "debug-test-key" > dist/signing.txt
+          # Production APKs must use the owner's permanent signing key.
+          for secret in AXT_KEYSTORE_BASE64 AXT_SIGNING_PASSWORD AXT_SIGNING_ALIAS AXT_SIGNING_KEY_PASSWORD; do
+            if [[ -z "${!secret:-}" ]]; then echo "::error::Missing repository secret: $secret"; exit 1; fi
+          done
+          export AXT_SIGNING_STORE="$RUNNER_TEMP/axt-release.jks"
+          umask 077
+          trap 'rm -f "$AXT_SIGNING_STORE"' EXIT
+          printf '%s' "$AXT_KEYSTORE_BASE64" | base64 --decode > "$AXT_SIGNING_STORE"
+          if ! keytool -list -keystore "$AXT_SIGNING_STORE" -storepass:env AXT_SIGNING_PASSWORD -alias "$AXT_SIGNING_ALIAS" >/dev/null 2>&1; then
+            echo "::error::Keystore, store password or alias is invalid."
+            exit 1
           fi
+          echo "Permanent signing keystore and alias validated."
+          gradle -p android :app:assembleRelease --no-daemon
+          cp android/app/build/outputs/apk/release/app-release.apk dist/Axt-und-Klaue.apk
+          echo "release" > dist/signing.txt
       - name: Verify APK signature and contents
         shell: bash
         run: |
