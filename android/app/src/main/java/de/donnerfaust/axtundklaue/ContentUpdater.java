@@ -43,14 +43,25 @@ final class ContentUpdater {
         if(!safeName(name))throw new IOException("invalid path");
         return active==null?context.getAssets().open(name):new FileInputStream(new File(active,name));
     }
-    File refresh()throws Exception{
+    interface Progress { void changed(int percent,String stage); }
+    String currentVersion(File dir){try(InputStream in=open(dir,"content-version.json")){return new JSONObject(new String(read(in,16384),"UTF-8")).getString("version");}catch(Exception e){return "Unbekannt";}}
+    JSONObject check()throws Exception{
         File previous=cached();long current=previous==null?bundled:revision(previous);
-        JSONObject m=new JSONObject(new String(fetch(BASE+"content.json",16384),"UTF-8"));
+        JSONObject m=new JSONObject(new String(fetch(BASE+"content.json?t="+System.currentTimeMillis(),16384,20000,null),"UTF-8"));
         if(!"axt-und-klaue".equals(m.optString("app"))||m.optInt("protocol")!=PROTOCOL)throw new IOException("Inkompatibles Inhaltsupdate");
-        long rev=m.getLong("revision");if(rev<=current)return previous;
+        long rev=m.getLong("revision");if(rev<=current)return null;
         String asset=m.getString("asset"),sha=m.getString("sha256");long declared=m.getLong("size");
         if(rev<=0||!asset.equals("content-"+rev+".zip")||!sha.matches("[a-f0-9]{64}")||declared<=0||declared>MAX_ZIP)throw new IOException("Ungültiges Update");
-        byte[] zip=fetch(BASE+asset,MAX_ZIP);
+        return m;
+    }
+    synchronized File install(JSONObject m,Progress progress)throws Exception{
+        File previous=cached();long current=previous==null?bundled:revision(previous);
+        long rev=m.getLong("revision");if(rev<=current)return previous;
+        String asset=m.getString("asset"),sha=m.getString("sha256");long declared=m.getLong("size");
+        if(!"axt-und-klaue".equals(m.optString("app"))||m.optInt("protocol")!=PROTOCOL||!asset.equals("content-"+rev+".zip")||!sha.matches("[a-f0-9]{64}")||declared<=0||declared>MAX_ZIP)throw new IOException("Ungültiges Update");
+        progress.changed(0,"Wird heruntergeladen …");
+        byte[] zip=fetch(BASE+asset,MAX_ZIP,120000,n->progress.changed((int)Math.min(99,n*100L/declared),"Wird heruntergeladen …"));
+        progress.changed(100,"Dateien werden geprüft …");
         if(zip.length!=declared||!sha.equals(hex(MessageDigest.getInstance("SHA-256").digest(zip))))throw new IOException("Prüfsumme stimmt nicht");
         if(!root.isDirectory()&&!root.mkdirs())throw new IOException("Speicher nicht verfügbar");
         File stage=new File(root,"v-"+rev+"-"+UUID.randomUUID().toString().replace("-",""));
@@ -69,6 +80,7 @@ final class ContentUpdater {
                     in.closeEntry();
                 }
             }
+            progress.changed(100,"Update wird vorbereitet …");
             if(!complete(stage)||revision(stage)!=rev)throw new IOException("Unvollständige Spielversion");
             JSONObject state=new JSONObject().put("revision",rev).put("directory",stage.getName());
             FileOutputStream out=pointer.startWrite();
@@ -80,15 +92,16 @@ final class ContentUpdater {
     void cleanup(File active){File[] dirs=root.listFiles();if(dirs==null)return;for(File d:dirs){if(!d.isDirectory()||d.equals(active)||!d.getName().matches("v-[0-9]+-[a-f0-9]{32}"))continue;File[] files=d.listFiles();if(files!=null)for(File f:files)f.delete();d.delete();}}
     private static String hex(byte[] b){StringBuilder s=new StringBuilder();for(byte v:b)s.append(String.format(Locale.ROOT,"%02x",v&255));return s.toString();}
     private static byte[] read(InputStream in,int max)throws IOException{ByteArrayOutputStream out=new ByteArrayOutputStream();byte[] buf=new byte[16384];int n;while((n=in.read(buf))!=-1){if(out.size()+n>max)throw new IOException("Datei zu groß");out.write(buf,0,n);}return out.toByteArray();}
-    private static byte[] fetch(String address,int max)throws IOException{
+    interface BytesProgress { void received(int count); }
+    private static byte[] fetch(String address,int max,long timeout,BytesProgress progress)throws IOException{
         URL u=new URL(address);
-        long deadline=android.os.SystemClock.elapsedRealtime()+18000;
+        long deadline=android.os.SystemClock.elapsedRealtime()+timeout;
         for(int i=0;i<5;i++){
             String h=u.getHost();
             if(!"https".equals(u.getProtocol())||u.getUserInfo()!=null||(u.getPort()!=-1&&u.getPort()!=443)||!(h.equals("github.com")||h.equals("release-assets.githubusercontent.com")||h.equals("objects.githubusercontent.com")))throw new IOException("Unzulässige Updatequelle");
             int remaining=(int)(deadline-android.os.SystemClock.elapsedRealtime());if(remaining<=0)throw new IOException("Zeitüberschreitung");
-            HttpURLConnection c=(HttpURLConnection)u.openConnection();c.setInstanceFollowRedirects(false);c.setConnectTimeout(Math.min(5000,remaining));c.setReadTimeout(Math.min(7000,remaining));c.setRequestProperty("User-Agent","Axt-Klaue-Content/1");c.setRequestProperty("Cache-Control","no-cache");
-            try{int status=c.getResponseCode();if(status>=300&&status<400){String location=c.getHeaderField("Location");if(location==null)throw new IOException("Weiterleitung ungültig");u=new URL(u,location);continue;}if(status!=200)throw new IOException("HTTP "+status);try(InputStream in=c.getInputStream()){return read(in,max);}}finally{c.disconnect();}
+            HttpURLConnection c=(HttpURLConnection)u.openConnection();c.setInstanceFollowRedirects(false);c.setConnectTimeout(Math.min(10000,remaining));c.setReadTimeout(Math.min(15000,remaining));c.setRequestProperty("User-Agent","Axt-Klaue-Content/1");c.setUseCaches(false);c.setRequestProperty("Cache-Control","no-cache, no-store");c.setRequestProperty("Pragma","no-cache");
+            try{int status=c.getResponseCode();if(status>=300&&status<400){String location=c.getHeaderField("Location");if(location==null)throw new IOException("Weiterleitung ungültig");u=new URL(u,location);continue;}if(status!=200)throw new IOException("HTTP "+status);try(InputStream in=c.getInputStream();ByteArrayOutputStream out=new ByteArrayOutputStream()){byte[] buf=new byte[16384];int n;while((n=in.read(buf))!=-1){if(android.os.SystemClock.elapsedRealtime()>deadline)throw new IOException("Zeitüberschreitung");if(out.size()+n>max)throw new IOException("Datei zu groß");out.write(buf,0,n);if(progress!=null)progress.received(out.size());}return out.toByteArray();}}finally{c.disconnect();}
         }
         throw new IOException("Zu viele Weiterleitungen");
     }

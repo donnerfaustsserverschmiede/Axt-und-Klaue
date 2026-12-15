@@ -73,3 +73,6 @@ Restores the original five island arrangement and exactly the original 225-cell 
 
 ## Alpha 0.1.17 – compact live delivery
 The full-resolution island layer is encoded as transparent WebP and unused source textures are excluded. The same calm sea and five-island layout remain. CI checks the content manifest, expected assets and a maximum 800 kB package size before publishing. Live content is published before Android compilation, preserving the existing protocol 1 and revision numbering. This mitigates startup timeout/download issues without requiring a new APK. Device-side cause of previous update failure is not confirmed.
+
+## Alpha 0.1.18 – sichtbare Updateabfrage
+Native revision 2: startup checks only metadata, displays installed and available version and size, requests approval before downloading, shows percentage, validates SHA-256 and activates atomically, then opens new game version after confirmation. Retry/offline choices on failure; no silent twelve-second fallback. Local WebView origin and profiles unchanged. Requires one native APK update from older launcher. Android package signing must match; unsigned test builds cannot guarantee in-place upgrade.

@@ -24,7 +24,9 @@ public final class MainActivity extends Activity {
     private volatile java.io.File activeContent;
     private boolean started=false;
     private android.widget.TextView loading;
-    private final android.os.Handler startupHandler=new android.os.Handler(android.os.Looper.getMainLooper());
+    private boolean updateBusy=false;
+    private android.widget.ProgressBar downloadBar;
+    private android.widget.LinearLayout updateScreen;
     @Override public void onCreate(Bundle state) {
         super.onCreate(state);
         FrameLayout root = new FrameLayout(this);
@@ -75,30 +77,79 @@ public final class MainActivity extends Activity {
         });
         root.addView(web, new FrameLayout.LayoutParams(-1,-1));
         web.setVisibility(android.view.View.INVISIBLE);
+        updateScreen=new android.widget.LinearLayout(this);
+        updateScreen.setOrientation(android.widget.LinearLayout.VERTICAL);
+        updateScreen.setGravity(android.view.Gravity.CENTER);
+        updateScreen.setPadding(32,32,32,32);
         loading=new android.widget.TextView(this);
-        loading.setText("DONNERFAUST INTERACTIVE\n\nAXT & KLAUE\n\nSpielinhalte werden aktualisiert …");
         loading.setTextColor(Color.rgb(229,191,116));loading.setTextSize(20);loading.setGravity(android.view.Gravity.CENTER);
-        loading.setPadding(24,24,24,24);
-        root.addView(loading,new FrameLayout.LayoutParams(-1,-1));
+        updateScreen.addView(loading,new android.widget.LinearLayout.LayoutParams(-1,-2));
+        downloadBar=new android.widget.ProgressBar(this,null,android.R.attr.progressBarStyleHorizontal);
+        downloadBar.setMax(100);downloadBar.setVisibility(android.view.View.GONE);
+        android.widget.LinearLayout.LayoutParams barParams=new android.widget.LinearLayout.LayoutParams(-1,-2);barParams.topMargin=24;
+        updateScreen.addView(downloadBar,barParams);
+        root.addView(updateScreen,new FrameLayout.LayoutParams(-1,-1));
         setContentView(root);
-        // Keep the installed version usable even when the update host is unreachable.
-        startupHandler.postDelayed(()->launch(activeContent),12000);
+        checkContent();
+    }
+    private boolean alive(){return !isFinishing()&&!isDestroyed();}
+    private void checkContent(){
+        if(updateBusy||!alive()||started)return;
+        updateBusy=true;downloadBar.setVisibility(android.view.View.GONE);
+        loading.setText("DONNERFAUST INTERACTIVE\n\nAXT & KLAUE\n\nSuche nach Updates …\nInstalliert: "+content.currentVersion(activeContent));
         new Thread(()->{
-            java.io.File next=activeContent;
-            try{next=content.refresh();}catch(Exception ignored){}
-            final java.io.File result=next;
-            runOnUiThread(()->{
-                if(!isFinishing()&&!isDestroyed()&&!started){launch(result);new Thread(()->content.cleanup(result),"axt-content-cleanup").start();}
-                // If offline fallback already opened, activate downloaded content only at the next start.
-            });
-        },"axt-content-update").start();
+            try{
+                org.json.JSONObject next=content.check();
+                runOnUiThread(()->{
+                    if(!alive())return;updateBusy=false;
+                    if(next==null){launch(activeContent);return;}
+                    String version=next.optString("version","Neue Version");
+                    String size=String.format(java.util.Locale.GERMANY,"%.2f MB",next.optLong("size")/1000000.0);
+                    new AlertDialog.Builder(this).setTitle("Neues Update verfügbar")
+                        .setMessage("Installiert: "+content.currentVersion(activeContent)+"\nNeue Version: "+version+"\nDownload: "+size+"\n\nLade die neuen Spielinhalte herunter. Dein Profil und deine Spielstände bleiben erhalten.")
+                        .setCancelable(false)
+                        .setNegativeButton("Später",(d,w)->launch(activeContent))
+                        .setPositiveButton("Jetzt herunterladen",(d,w)->downloadContent(next)).show();
+                });
+            }catch(Exception e){runOnUiThread(()->{if(!alive())return;updateBusy=false;updateError("Updateprüfung fehlgeschlagen",e,()->checkContent());});}
+        },"axt-content-check").start();
+    }
+    private void updateError(String title,Exception error,Runnable retry){
+        downloadBar.setVisibility(android.view.View.GONE);
+        loading.setText("AXT & KLAUE\n\n"+title+"\nInstalliert: "+content.currentVersion(activeContent));
+        new AlertDialog.Builder(this).setTitle(title)
+            .setMessage("Die bisherige Version bleibt erhalten.\n\n"+(error.getMessage()==null?error.getClass().getSimpleName():error.getMessage()))
+            .setCancelable(false)
+            .setNegativeButton("Offline spielen",(d,w)->launch(activeContent))
+            .setPositiveButton("Erneut versuchen",(d,w)->retry.run()).show();
+    }
+    private void downloadContent(org.json.JSONObject next){
+        if(updateBusy||!alive()||started)return;
+        updateBusy=true;downloadBar.setProgress(0);downloadBar.setVisibility(android.view.View.VISIBLE);
+        loading.setText("AXT & KLAUE\n\nUpdate wird heruntergeladen …\n0 %");
+        new Thread(()->{
+            try{
+                java.io.File result=content.install(next,(percent,stage)->runOnUiThread(()->{
+                    if(alive()){downloadBar.setProgress(percent);loading.setText("AXT & KLAUE\n\n"+stage+"\n"+percent+" %");}
+                }));
+                runOnUiThread(()->{
+                    if(!alive())return;updateBusy=false;activeContent=result;
+                    downloadBar.setProgress(100);
+                    loading.setText("AXT & KLAUE\n\nUpdate erfolgreich installiert.\n"+content.currentVersion(result));
+                    new AlertDialog.Builder(this).setTitle("Update abgeschlossen")
+                        .setMessage("Version "+content.currentVersion(result)+" ist bereit. Das Spiel wird mit der neuen Version gestartet.")
+                        .setCancelable(false).setPositiveButton("Spiel starten",(d,w)->launch(result)).show();
+                });
+            }catch(Exception e){runOnUiThread(()->{if(!alive())return;updateBusy=false;updateError("Download fehlgeschlagen",e,()->checkContent());});}
+        },"axt-content-download").start();
     }
     private void launch(java.io.File directory){
-        if(started||isFinishing()||isDestroyed())return;
-        started=true;startupHandler.removeCallbacksAndMessages(null);activeContent=directory;
-        loading.setVisibility(android.view.View.GONE);web.setVisibility(android.view.View.VISIBLE);
+        if(started||!alive())return;
+        started=true;activeContent=directory;
+        updateScreen.setVisibility(android.view.View.GONE);web.setVisibility(android.view.View.VISIBLE);
         web.clearCache(false);
         web.loadUrl("https://"+HOST+"/index.html");
+        new Thread(()->content.cleanup(directory),"axt-content-cleanup").start();
         new UpdateManager(this).check();
     }
     private static boolean trusted(Uri uri) {
@@ -108,7 +159,7 @@ public final class MainActivity extends Activity {
         return new WebResourceResponse("text/plain","UTF-8",404,"Not Found",Collections.emptyMap(),new ByteArrayInputStream(new byte[0]));
     }
     @Override public void onBackPressed() {
-        if (web == null || !started) { finish(); return; }
+        if (web == null || !started) { if(!updateBusy)finish(); return; }
         web.evaluateJavascript("typeof AxtMenuBack === 'function' && AxtMenuBack()", result -> {
             if ("true".equals(result)) return;
             new AlertDialog.Builder(this).setTitle("Axt & Klaue").setMessage("Spiel verlassen? Der letzte Spielzug bleibt lokal gespeichert.")
@@ -117,5 +168,5 @@ public final class MainActivity extends Activity {
     }
     @Override protected void onPause() { super.onPause(); if(web!=null)web.onPause(); }
     @Override protected void onResume() { super.onResume(); if(web!=null)web.onResume(); }
-    @Override protected void onDestroy() { startupHandler.removeCallbacksAndMessages(null); if(web!=null){web.destroy();web=null;}super.onDestroy(); }
+    @Override protected void onDestroy() { if(web!=null){web.destroy();web=null;}super.onDestroy(); }
 }
