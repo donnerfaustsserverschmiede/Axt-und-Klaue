@@ -64,3 +64,6 @@ Die gesamte WebView steht dem Spielfeld zur Verfügung (kleine Kopfzeile mit Zug
 
 ## Alpha 0.1.14
 Replaces turned pegs with compact carved Viking statues based on the supplied Hnefatafl reference: helmet, mail hood, cloak, engraved shield, larger crowned Jarl; only the base ring indicates allegiance. Continuous photo-composited world texture with rounded shores, coastal foam, photographic stone/grass, baked relief shadows. Original five islands and 225 legal cells unchanged; land grid overlaid, water navigation marked by small dots. Map and models remain cached; no new native requirement. 2D uses the same baked map. Source photos remain credited above. This is a photo-textured rendered landscape, not a photographic scan of an actual island.
+
+## Alpha 0.1.15 – Drei frei geformte Inseln
+Die Landschaft wird aus drei kontinuierlichen, unregelmäßigen Küstenkurven erzeugt, unabhängig vom Raster. Das 15×15-Raster bestimmt keine Inselkonturen mehr; Land- und Wasserfelder werden aus den Kurven abgeleitet. Grasbewachsene Startinseln, felsige Mittelinsel mit Drache, Verräter und Komplize. Startschiffe und Truppen bleiben legal, Grundregeln unverändert. Alte Fünf-Insel-Partien können nach Bestätigung archiviert und durch eine neue Partie ersetzt werden; Profilfortschritt bleibt. Keine native Änderung.

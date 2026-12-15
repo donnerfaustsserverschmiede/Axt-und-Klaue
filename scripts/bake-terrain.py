@@ -1,8 +1,9 @@
 """Bake a continuous terrain photo composite, with irregular relief and coastlines.
-The exact game land mask is preserved at every tile centre; decorative shores
-may extend slightly beyond it. Uses existing CC0/gemeinfrei photographic inputs.
+The continuous island contours define land independently of grid cells;
+the game samples those contours at cell centres. Uses existing CC0/gemeinfrei photographic inputs.
 """
 from pathlib import Path
+import subprocess, json
 import numpy as np
 from PIL import Image, ImageFilter
 N=1800
@@ -30,34 +31,25 @@ def tex(name, repeats=2, water=False):
             if j%2:v=v.transpose(Image.Transpose.FLIP_TOP_BOTTOM)
             canvas.paste(v,(i*side,j*side))
     return np.asarray(canvas,dtype=np.float32)/255
-# Exact cells grouped into five connected islands.
-groups=[[(i,j) for j in range(3) for i in range(3,12)],[(i,j) for j in range(12,15) for i in range(3,12)],[(i,j) for j in range(15) for i in range(15) if abs(i-7)+abs(j-7)<=3],[(i,j) for i in range(3) for j in range(6,9)],[(i,j) for i in range(12,15) for j in range(6,9)]]
-# Signed distance to a rounded union of cells. Closing corners is decorative;
-# land and sea cell centres remain on their correct side of the coastline.
+# World-first geometry: use the exact free-form island definitions from the JS engine.
+world=json.loads(subprocess.check_output(["node","-e",'const E=require("./public/engine.js"); console.log(JSON.stringify({islands:E.islands,mask:Array.from({length:15},(_,y)=>Array.from({length:15},(_,x)=>E.land(x,y)))}))'],text=True))
 coarse=noise(19); fine=noise(83); detail=noise(310)
-jitter=(coarse-.5)*.24+(fine-.5)*.15+(detail-.5)*.045
 land=np.zeros((N,N),np.float32); height=np.zeros_like(land);rock=np.zeros_like(land);distance=np.full_like(land,-30)
-for k,cells in enumerate(groups):
-    d=np.full_like(land,-30)
-    for i,j in cells:
-        dx=np.abs(x-(i+.5))-.51;dy=np.abs(y-(j+.5))-.51
-        signed=-(np.hypot(np.maximum(dx,0),np.maximum(dy,0))+np.minimum(np.maximum(dx,dy),0))
-        d=np.maximum(d,signed)
-    # Smooth the stepped shape of the cell union, while not losing the legal centres.
-    di=Image.fromarray(np.uint8(np.clip((d+.8)/1.6,0,1)*255))
-    d=(np.asarray(di.filter(ImageFilter.GaussianBlur(10)),dtype=np.float32)/255)*1.6-.8+jitter+.045
-    for i,j in cells:assert d[int((j+3)*N/20),int((i+3)*N/20)]>0, (i,j)
+for s in world["islands"]:
+    u=(x-s["cx"])/s["rx"];v=(y-s["cy"])/s["ry"]
+    theta=np.arctan2(v,u);phase=s["phase"]
+    radial=1+.08*np.sin(3*theta+phase)+.055*np.cos(5*theta-phase)+.025*np.sin(8*theta+phase)
+    d=(radial-(np.abs(u)**s["p"]+np.abs(v)**s["p"])**(1/s["p"]))*min(s["rx"],s["ry"])
     distance=np.maximum(distance,d)
     mask=smooth((d+.012)/.035)
     interior=smooth(d/.65)
     relief=mask*(.16+interior*(.17+.28*coarse+.10*fine))
     height=np.maximum(height,relief)
     land=np.maximum(land,mask)
-    stone=1 if k in (2,3) else .16
-    rock=np.maximum(rock,mask*np.clip(stone+(1-interior)*.8+(fine-.5)*.5,0,1))
+    rock=np.maximum(rock,mask*np.clip(s["rock"]+(1-interior)*.8+(fine-.5)*.5,0,1))
 for j in range(15):
     for i in range(15):
-        if not any((i,j) in g for g in groups):assert distance[int((j+3)*N/20),int((i+3)*N/20)]<0,(i,j)
+        assert bool(distance[int((j+3)*N/20),int((i+3)*N/20)]>0)==world["mask"][j][i],(i,j)
 # Photographic sea, tonal depth, translucent shallow shelf and broken foam.
 water=tex("terrain-water.jpg",2,True)
 lum=water@np.array([.2126,.7152,.0722],dtype=np.float32)
@@ -79,4 +71,4 @@ shadow=np.roll(np.roll(height,6,axis=0),7,axis=1)*(1-land)
 sea*=1-np.clip(shadow[...,None]*.6,0,.35)
 image=sea*(1-land[...,None])+ground*land[...,None]
 Image.fromarray(np.uint8(np.clip(image,0,1)*255),"RGB").save(root/"terrain-world.jpg",quality=92,optimize=True)
-print("Baked terrain-world.jpg, five natural islands; all 225 cell centres checked.")
+print("Baked terrain-world.jpg, three independently shaped islands; all 225 cell centres checked.")

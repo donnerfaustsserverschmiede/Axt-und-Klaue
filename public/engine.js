@@ -1,7 +1,19 @@
 globalThis.AxtKlaue=(function engine(){
  const N=15, dirs=[[1,0],[-1,0],[0,1],[0,-1]], all=[...dirs,[1,1],[1,-1],[-1,1],[-1,-1]], other=c=>c==="blue"?"red":"blue";
  const inside=(x,y)=>x>=0&&y>=0&&x<N&&y<N;
- const land=(x,y)=>inside(x,y)&&(((y<=2||y>=12)&&x>=3&&x<=11)||Math.abs(x-7)+Math.abs(y-7)<=3||((x<=2||x>=12)&&y>=6&&y<=8));
+ // Three free-form coastlines in continuous world coordinates. The grid samples them, never defines them.
+ const mapVersion=2;
+ const islands=Object.freeze([
+  Object.freeze({cx:7.5,cy:1.45,rx:5.7,ry:1.82,p:3.2,phase:.8,rock:.18}),
+  Object.freeze({cx:7.5,cy:7.5,rx:3.65,ry:2.7,p:2.1,phase:1.8,rock:.92}),
+  Object.freeze({cx:7.5,cy:13.55,rx:5.7,ry:1.82,p:3.2,phase:2.5,rock:.12})
+ ]);
+ const radius=(t,phase)=>1+.08*Math.sin(3*t+phase)+.055*Math.cos(5*t-phase)+.025*Math.sin(8*t+phase);
+ function coastDistance(x,y,s){const u=(x-s.cx)/s.rx,v=(y-s.cy)/s.ry,t=Math.atan2(v,u);return (radius(t,s.phase)-Math.pow(Math.abs(u)**s.p+Math.abs(v)**s.p,1/s.p))*Math.min(s.rx,s.ry);}
+ function islandOutline(s,n=180){return Array.from({length:n},(_,i)=>{const t=i*2*Math.PI/n,c=Math.cos(t),v=Math.sin(t),r=radius(t,s.phase)/Math.pow(Math.abs(c)**s.p+Math.abs(v)**s.p,1/s.p);return [s.cx+s.rx*c*r,s.cy+s.ry*v*r];});}
+ const landMask=Array.from({length:N},(_,y)=>Array.from({length:N},(_,x)=>islands.some(s=>coastDistance(x+.5,y+.5,s)>0)));
+ const land=(x,y)=>inside(x,y)&&Number.isInteger(x)&&Number.isInteger(y)&&landMask[y][x];
+
  const range={jarl:1,warrior:3,longship:3,kingship:2,dragon:5,traitor:3,accomplice:3};
  const names={jarl:"Jarl",warrior:"Krieger",longship:"Langschiff",kingship:"Königsschiff",dragon:"Drache",traitor:"Verräter",accomplice:"Komplize"};
  const isBoat=p=>p&&["longship","kingship"].includes(p.kind);
@@ -14,7 +26,7 @@ globalThis.AxtKlaue=(function engine(){
  const clone=s=>JSON.parse(JSON.stringify(s));
  const key=s=>JSON.stringify([s.turn,s.used,s.lastEnemy,s.pieces.map(p=>[p.id,p.kind,p.side,p.x,p.y,p.boat||"",!!p.vertical]).sort((a,b)=>a[0].localeCompare(b[0])),s.axes.map(a=>[a.id,a.x,a.y,a.carrier||"",a.side])]);
  function initial(){
-  const s={version:1,turn:"blue",number:1,pieces:[],axes:[],log:[],winner:null,reason:"",used:{blue:false,red:false},lastEnemy:null,repetitions:{}};
+  const s={version:1,mapVersion,turn:"blue",number:1,pieces:[],axes:[],log:[],winner:null,reason:"",used:{blue:false,red:false},lastEnemy:null,repetitions:{}};
   for(const side of ["red","blue"]){
    const b=side==="blue", y=b?13:1;
    s.pieces.push({id:side+"-jarl",kind:"jarl",side,x:7,y:b?14:0});
@@ -22,7 +34,7 @@ globalThis.AxtKlaue=(function engine(){
    s.pieces.push({id:side+"-long",kind:"longship",side,x:b?10:3,y:b?11:3,vertical:false},{id:side+"-king",kind:"kingship",side,x:7,y:b?11:3});
    s.axes.push({id:side+"-axe",side,x:7,y,carrier:null});
   }
-  s.pieces.push({id:"dragon",kind:"dragon",side:"neutral",x:7,y:7},{id:"traitor",kind:"traitor",side:"neutral",x:1,y:7},{id:"accomplice",kind:"accomplice",side:"neutral",x:13,y:7});
+  s.pieces.push({id:"dragon",kind:"dragon",side:"neutral",x:7,y:7},{id:"traitor",kind:"traitor",side:"neutral",x:5,y:7},{id:"accomplice",kind:"accomplice",side:"neutral",x:9,y:7});
   s.repetitions[key(s)]=1;return s;
  }
  const canCarryAxe=p=>["warrior","traitor","accomplice"].includes(p.kind);
@@ -128,6 +140,6 @@ globalThis.AxtKlaue=(function engine(){
  function preview(state,a){const next=apply(state,a);return {claimed:next.pieces.filter(p=>p.side===state.turn&&get(state,p.id)?.side==="neutral").map(p=>p.id),axes:next.axes.filter(ax=>ax.carrier===a.id&&!state.axes.some(old=>old.id===ax.id&&old.carrier===a.id)).map(ax=>ax.id),removed:state.pieces.filter(p=>!get(next,p.id)).map(p=>p.id)};}
  function resign(state){if(state.winner)return state;const s=clone(state);finish(s,other(s.turn),color(s.turn)+" gibt auf.");return s;}
  function draw(state){if(state.winner)return state;const s=clone(state);finish(s,"draw","Beide Parteien haben sich geeinigt.");return s;}
- return {N,land,at,get,cells,isBoat,actions,betrayal,apply,preview,initial,range,names,color,resign,draw,key};
+ return {N,mapVersion,islands,islandOutline,coastDistance,land,at,get,cells,isBoat,actions,betrayal,apply,preview,initial,range,names,color,resign,draw,key};
 })();
 if(typeof module!=='undefined')module.exports=globalThis.AxtKlaue;

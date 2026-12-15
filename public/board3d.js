@@ -192,14 +192,15 @@ function terrain(project,scale,W,H){
    // The map is a single baked landscape with irregular shores, not a series of tiles.
    ctx.save();ctx.transform(...worldPlane(p,.12));
    if(worldImage)ctx.drawImage(worldImage,-2.5,-2.5,20,20);
-   else{ctx.fillStyle="#23536b";ctx.fillRect(-3,-3,21,21);for(let y=0;y<15;y++)for(let x=0;x<15;x++)if(E.land(x,y)){ctx.fillStyle="#747d57";ctx.fillRect(x,y,1,1);}}
+   else{ctx.fillStyle="#23536b";ctx.fillRect(-3,-3,21,21);for(const island of E.islands){const outline=E.islandOutline(island);line(outline,island.rock>.5?"#85847c":"#747d57",null);}}
    ctx.restore();
    const {ground}=K.boardLayers(E.land,p);
-   // Land grid only; thin engraved outlines and discreet sea navigation dots.
-   for(const f of ground)if(f.tag==="tile"){
+   // Land grid is a distinct overlay clipped to the three free-form islands.
+   ctx.save();ctx.beginPath();for(const island of E.islands){const outline=E.islandOutline(island).map(([x,y])=>p([x,y,.12]));outline.forEach((v,i)=>i?ctx.lineTo(v[0],v[1]):ctx.moveTo(v[0],v[1]));ctx.closePath();}ctx.clip();
+   for(const f of ground)if(f.tag==="tile"&&E.land(f.cell.x,f.cell.y)){line(f.p,null,"#15271c65",2.5);line(f.p,null,"#f0e5c4a0",.85);}ctx.restore();
+   for(const f of ground)if(f.tag==="tile"&&!E.land(f.cell.x,f.cell.y)){
     const {x,y}=f.cell;
-    if(E.land(x,y)){line(f.p,null,"#15271c65",2.5);line(f.p,null,"#f0e5c4a0",.85);}
-    else{const q=p([x+.5,y+.5,.006]);ctx.beginPath();ctx.arc(q[0],q[1],2.1,0,Math.PI*2);ctx.fillStyle="#e4f6ed55";ctx.fill();}
+    const q=p([x+.5,y+.5,.006]);ctx.beginPath();ctx.arc(q[0],q[1],2.1,0,Math.PI*2);ctx.fillStyle="#e4f6ed55";ctx.fill();
    }
    terrainAtlas={key,c,scale:fit.scale,origin:p([0,0,0])};
   }finally{ctx=real;}
