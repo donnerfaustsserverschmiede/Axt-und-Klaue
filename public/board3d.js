@@ -249,7 +249,7 @@ function gpuScene(){
  const layer=document.createElement("canvas");layer.style.cssText="position:absolute;inset:0;width:100%;height:100%;pointer-events:none;z-index:0;";
  const gl=layer.getContext("webgl",{alpha:false,antialias:true});if(!gl)return null;
  const shader=(type,src)=>{const s=gl.createShader(type);gl.shaderSource(s,src);gl.compileShader(s);if(!gl.getShaderParameter(s,gl.COMPILE_STATUS))throw Error(gl.getShaderInfoLog(s));return s;};
- const program=gl.createProgram();gl.attachShader(program,shader(gl.VERTEX_SHADER,"attribute vec3 p;attribute vec3 c;varying vec3 col;void main(){gl_Position=vec4(p,1.);col=c;}"));gl.attachShader(program,shader(gl.FRAGMENT_SHADER,"precision mediump float;varying vec3 col;void main(){gl_FragColor=vec4(col,1.);}"));gl.linkProgram(program);if(!gl.getProgramParameter(program,gl.LINK_STATUS))return null;
+ const program=gl.createProgram();gl.attachShader(program,shader(gl.VERTEX_SHADER,"attribute vec3 p;attribute vec3 c;attribute vec3 world;varying vec3 col;varying vec3 pos;void main(){gl_Position=vec4(p,1.);col=c;pos=world;}"));gl.attachShader(program,shader(gl.FRAGMENT_SHADER,"precision mediump float;varying vec3 col;varying vec3 pos;void main(){vec3 c=col;float a=sin(pos.x*36.0+sin(pos.y*19.0)*2.0)*sin(pos.y*43.0+pos.x*9.0);float b=sin(pos.x*9.0+pos.y*7.0);if(pos.z<-.06){float w=sin(pos.x*11.0+pos.y*5.0+sin(pos.y*8.0)*1.7);c*=.95+.13*w+.07*b;c+=vec3(.09,.13,.14)*pow(max(0.0,w),16.0);}else{c*=1.0+.08*a+.07*b;}gl_FragColor=vec4(c,1.);}"));gl.linkProgram(program);if(!gl.getProgramParameter(program,gl.LINK_STATUS))return null;
  const buffer=gl.createBuffer();canvas.parentElement.insertBefore(layer,canvas);canvas.style.position="relative";canvas.style.zIndex="1";canvas.style.background="transparent";
  function render(s,project,W,H,ratio,selected,options){
  layer.hidden=false;if(layer.width!==Math.round(W*ratio)||layer.height!==Math.round(H*ratio)){layer.width=Math.round(W*ratio);layer.height=Math.round(H*ratio);}gl.viewport(0,0,layer.width,layer.height);gl.clearColor(.055,.19,.25,1);gl.clear(gl.COLOR_BUFFER_BIT|gl.DEPTH_BUFFER_BIT);gl.enable(gl.DEPTH_TEST);gl.useProgram(program);
@@ -259,11 +259,18 @@ function gpuScene(){
  const ring=(x,y,z,r,n)=>Array.from({length:n},(_,i)=>[x+r*Math.cos(i*6.283/n),y+r*Math.sin(i*6.283/n),z]);
  function cone(x,y,z,r,h,color,n=9){const a=ring(x,y,z,r,n);for(let i=0;i<n;i++)add([a[i],a[(i+1)%n],[x,y,z+h]],color);}
  function rock(x,y,z,r,h){const a=ring(x,y,z,r,7),b=ring(x+.04,y,z+h,r*.42,7);add(b,"#8b8b77");for(let i=0;i<7;i++)add([a[i],a[(i+1)%7],b[(i+1)%7],b[i]],"#777b6c");}
- for(let y=-20;y<35;y+=.65)for(let x=-20;x<35;x+=.65){const wave=(a,b)=>-.07+.023*Math.sin(a*5+b*3)+.014*Math.cos(b*9-a*2);const q=randomAt(x,y,77);add([[x,y,wave(x,y)],[x+.65,y,wave(x+.65,y)],[x+.65,y+.65,wave(x+.65,y+.65)],[x,y+.65,wave(x,y+.65)]],q>.93?"#47808a":q>.5?"#245c70":"#205369");}
+ // Continuous coastline mesh: radial rings follow the original organic island outline.
+ add([[-50,-50,-.08],[65,-50,-.08],[65,65,-.08],[-50,65,-.08]],"#245c70");
+ for(const island of E.islands){
+ const outline=E.islandOutline(island),n=outline.length,levels=18;
+ const at=(i,t)=>{const a=outline[(i+n)%n],x=island.cx+(a[0]-island.cx)*t,y=island.cy+(a[1]-island.cy)*t;return [x,y,height(x,y)];};
+ for(let i=0;i<n;i++){const k=(i+1)%n,a=at(i,1),c=at(k,1),foot=p=>[island.cx+(p[0]-island.cx)*1.025,island.cy+(p[1]-island.cy)*1.025,-.025];add([foot(a),foot(c),c,a],"#777263");
+ if(i%3===0){const t=randomAt(i,island.cy,31);rock(a[0],a[1],-.025,.12+t*.18,a[2]*(.7+t*.7));}
+ for(let l=0;l<levels;l++){const p=at(i,l/levels),q=at(i,(l+1)/levels),u=at(k,(l+1)/levels),v=at(k,l/levels);const x=(p[0]+u[0])/2,y=(p[1]+u[1])/2,river=island.central&&Math.abs(x-7.5-.48*Math.sin(y*1.7))<.13;const col=river?"#39889d":"#657b39";add([p,q,u],col);if(l)add([p,u,v],col);}
+ }
+ }
  for(let y=0;y<15;y++)for(let x=0;x<15;x++){
  if(!E.land(x,y))continue;
- const n=5;for(let i=0;i<n;i++)for(let k=0;k<n;k++){const a=x+i/n,b=y+k/n,d=1/n;const p=[[a,b,height(a,b)],[a+d,b,height(a+d,b)],[a+d,b+d,height(a+d,b+d)],[a,b+d,height(a,b+d)]];const q=randomAt(a,b,3),river=x>=5&&x<=9&&y>=5&&y<=9&&Math.abs(a+d/2-7.5-.48*Math.sin((b+d/2)*1.7))<.17,col=river?"#39889d":q>.85?"#87934c":q>.5?"#687e39":"#526b32";add([p[0],p[1],p[2]],col);add([p[0],p[2],p[3]],col);}
- for(const [dx,dy,a,b] of [[0,-1,[x,y],[x+1,y]],[1,0,[x+1,y],[x+1,y+1]],[0,1,[x+1,y+1],[x,y+1]],[-1,0,[x,y+1],[x,y]]])if(!E.land(x+dx,y+dy)){add([[...a,0],[...b,0],[...b,height(...b)],[...a,height(...a)]],"#777263");for(let k=0;k<5;k++){const t=(k+.5)/5,rx=a[0]+(b[0]-a[0])*t+dx*.06,ry=a[1]+(b[1]-a[1])*t+dy*.06;rock(rx,ry,-.025,.12+randomAt(rx,ry,31)*.12,height(rx,ry)*(.7+randomAt(rx,ry,32)*.5));const fx=rx+dx*.16,fy=ry+dy*.16;add([[fx-.09,fy-.04,.005],[fx+.09,fy-.04,.005],[fx+.08,fy+.015,.005],[fx-.08,fy+.015,.005]],"#a4c6c4");}}
  if(E.forest(x,y)){for(let i=0;i<12;i++){const tx=x+.08+randomAt(x,y,i*3)*.84,ty=y+.08+randomAt(x,y,i*3+1)*.84,z=height(tx,ty),h=.65+randomAt(x,y,i*3+2)*.55;cone(tx,ty,z,.045,h*.85,"#654b32",6);for(let k=0;k<6;k++){const rr=.25*(1-k*.135);cone(tx,ty,z+h*(.14+k*.135),rr,h*.39,k%2?"#35582b":"#53733a",11);for(let n=0;n<5;n++){const a=n*1.256+k*.9;cone(tx+Math.cos(a)*rr*.47,ty+Math.sin(a)*rr*.47,z+h*(.13+k*.135),rr*.55,h*.23,"#426431",5);}}}}
  else {for(let i=0;i<14;i++){const a=x+randomAt(x,y,i+90),b=y+randomAt(x,y,i+140),z=height(a,b);add([[a-.018,b,z],[a+.018,b,z],[a+.035,b+.025,z+.09]],"#78934b");}if(randomAt(x,y,8)>.82)rock(x+.17,y+.19,height(x+.17,y+.19),.16,.19);}
  }
@@ -272,8 +279,8 @@ function gpuScene(){
  for(const [x,y,side] of [[3,1,"red"],[11,1,"red"],[3,13,"blue"],[11,13,"blue"],[5,7,"blue"],[9,7,"red"]])if(E.land(x,y)&&!E.forest(x,y))tower(x+.16,y+.16,side);
  for(const p of s.pieces){let pose=K.piecePose(s,p,E.land);if(!pose)continue;const z=pose.z+(E.land(p.x,p.y)&&!p.boat?height(pose.x,pose.y)-.23:0);for(const f of K.transform(model(p.kind,p.side,s.axes.some(a=>a.carrier===p.id)),pose.x,pose.y,z,pose.angle,pose.scale))faces.push(f);}
  for(const a of s.axes)if(!a.carrier)for(const f of K.transform(model("axe",a.side,false),a.x+.5,a.y+.5,zAt(a.x+.5,a.y+.5),0,.65))faces.push(f);
- for(const f of faces){const color=K.shade(f.color,f.points).match(/\d+/g).map(Number).map(v=>v/255);for(let i=1;i<f.points.length-1;i++)for(const p of [f.points[0],f.points[i],f.points[i+1]]){const q=project(p);data.push(q[0]*2/W-1,1-q[1]*2/H,-q[2]/100,...color);}}
- gl.bindBuffer(gl.ARRAY_BUFFER,buffer);gl.bufferData(gl.ARRAY_BUFFER,new Float32Array(data),gl.DYNAMIC_DRAW);for(const [name,offset] of [["p",0],["c",12]]){const a=gl.getAttribLocation(program,name);gl.enableVertexAttribArray(a);gl.vertexAttribPointer(a,3,gl.FLOAT,false,24,offset);}gl.drawArrays(gl.TRIANGLES,0,data.length/6);
+ for(const f of faces){const color=K.shade(f.color,f.points).match(/\d+/g).map(Number).map(v=>v/255);for(let i=1;i<f.points.length-1;i++)for(const p of [f.points[0],f.points[i],f.points[i+1]]){const q=project(p);data.push(q[0]*2/W-1,1-q[1]*2/H,-q[2]/100,...color,...p);}}
+ gl.bindBuffer(gl.ARRAY_BUFFER,buffer);gl.bufferData(gl.ARRAY_BUFFER,new Float32Array(data),gl.DYNAMIC_DRAW);for(const [name,offset] of [["p",0],["c",12],["world",24]]){const a=gl.getAttribLocation(program,name);gl.enableVertexAttribArray(a);gl.vertexAttribPointer(a,3,gl.FLOAT,false,36,offset);}gl.drawArrays(gl.TRIANGLES,0,data.length/9);
  }
  return {render,layer};
 }
