@@ -25,6 +25,9 @@ public final class MainActivity extends Activity {
     private boolean started=false;
     private android.widget.TextView loading;
     private boolean updateBusy=false;
+    private boolean mandatory=false;
+    private final android.os.Handler updateTimer=new android.os.Handler(android.os.Looper.getMainLooper());
+    private final Runnable periodicCheck=new Runnable(){public void run(){if(alive()){if(started&&!updateBusy)checkContent();updateTimer.postDelayed(this,30000);}}};
     private android.widget.ProgressBar downloadBar;
     private android.widget.LinearLayout updateScreen;
     @Override public void onCreate(Bundle state) {
@@ -90,11 +93,13 @@ public final class MainActivity extends Activity {
         updateScreen.addView(downloadBar,barParams);
         root.addView(updateScreen,new FrameLayout.LayoutParams(-1,-1));
         setContentView(root);
+        mandatory=getPreferences(0).getBoolean("mandatoryContent",false);
         checkContent();
+        updateTimer.postDelayed(periodicCheck,30000);
     }
     private boolean alive(){return !isFinishing()&&!isDestroyed();}
     private void checkContent(){
-        if(updateBusy||!alive()||started)return;
+        if(updateBusy||!alive())return;
         updateBusy=true;downloadBar.setVisibility(android.view.View.GONE);
         loading.setText("DONNERFAUST INTERACTIVE\n\nAXT & KLAUE\n\nSuche nach Updates …\nInstalliert: "+content.currentVersion(activeContent));
         new Thread(()->{
@@ -102,26 +107,28 @@ public final class MainActivity extends Activity {
                 org.json.JSONObject next=content.check();
                 runOnUiThread(()->{
                     if(!alive())return;updateBusy=false;
-                    if(next==null){launch(activeContent);return;}
+                    if(next==null){if(!started){mandatory=false;getPreferences(0).edit().remove("mandatoryContent").apply();launch(activeContent);}return;}
+                    mandatory=true;getPreferences(0).edit().putBoolean("mandatoryContent",true).commit();
+                    if(started){web.setVisibility(android.view.View.INVISIBLE);updateScreen.setVisibility(android.view.View.VISIBLE);web.evaluateJavascript("(function(){try{var k='axt-klaue-profiles-v1',p=JSON.parse(localStorage.getItem(k)||'[]');for(var x of p){if(x.game&&!x.game.winner){x.game=null;x.matchId=null;x.credited=null;}if(x.singleGame&&x.singleGame.game&&!x.singleGame.game.winner)delete x.singleGame;}localStorage.setItem(k,JSON.stringify(p));}catch(e){}})()",v->{if(alive())web.loadUrl("about:blank");});started=false;}
                     String version=next.optString("version","Neue Version");
                     String size=String.format(java.util.Locale.GERMANY,"%.2f MB",next.optLong("size")/1000000.0);
                     new AlertDialog.Builder(this).setTitle("Neues Update verfügbar")
-                        .setMessage("Installiert: "+content.currentVersion(activeContent)+"\nNeue Version: "+version+"\nDownload: "+size+"\n\nLade die neuen Spielinhalte herunter. Dein Profil und deine Spielstände bleiben erhalten.")
+                        .setMessage("Installiert: "+content.currentVersion(activeContent)+"\nNeue Version: "+version+"\nDownload: "+size+"\n\nLade die neuen Spielinhalte herunter. Dein Profil bleibt erhalten. Laufende Partien werden beendet.")
                         .setCancelable(false)
-                        .setNegativeButton("Später",(d,w)->launch(activeContent))
                         .setPositiveButton("Jetzt herunterladen",(d,w)->downloadContent(next)).show();
                 });
-            }catch(Exception e){runOnUiThread(()->{if(!alive())return;updateBusy=false;updateError("Updateprüfung fehlgeschlagen",e,()->checkContent());});}
+            }catch(Exception e){runOnUiThread(()->{if(!alive())return;updateBusy=false;if(!started)updateError("Updateprüfung fehlgeschlagen",e,()->checkContent());});}
         },"axt-content-check").start();
     }
     private void updateError(String title,Exception error,Runnable retry){
         downloadBar.setVisibility(android.view.View.GONE);
         loading.setText("AXT & KLAUE\n\n"+title+"\nInstalliert: "+content.currentVersion(activeContent));
-        new AlertDialog.Builder(this).setTitle(title)
+        AlertDialog.Builder errorDialog=new AlertDialog.Builder(this).setTitle(title)
             .setMessage("Die bisherige Version bleibt erhalten.\n\n"+(error.getMessage()==null?error.getClass().getSimpleName():error.getMessage()))
             .setCancelable(false)
-            .setNegativeButton("Offline spielen",(d,w)->launch(activeContent))
-            .setPositiveButton("Erneut versuchen",(d,w)->retry.run()).show();
+            .setPositiveButton("Erneut versuchen",(d,w)->retry.run());
+        if(!mandatory)errorDialog.setNegativeButton("Offline spielen",(d,w)->launch(activeContent));
+        errorDialog.show();
     }
     private void downloadContent(org.json.JSONObject next){
         if(updateBusy||!alive()||started)return;
@@ -133,7 +140,7 @@ public final class MainActivity extends Activity {
                     if(alive()){downloadBar.setProgress(percent);loading.setText("AXT & KLAUE\n\n"+stage+"\n"+percent+" %");}
                 }));
                 runOnUiThread(()->{
-                    if(!alive())return;updateBusy=false;activeContent=result;
+                    if(!alive())return;updateBusy=false;activeContent=result;mandatory=false;getPreferences(0).edit().remove("mandatoryContent").commit();
                     downloadBar.setProgress(100);
                     loading.setText("AXT & KLAUE\n\nUpdate erfolgreich installiert.\n"+content.currentVersion(result));
                     new AlertDialog.Builder(this).setTitle("Update abgeschlossen")
@@ -159,7 +166,7 @@ public final class MainActivity extends Activity {
         return new WebResourceResponse("text/plain","UTF-8",404,"Not Found",Collections.emptyMap(),new ByteArrayInputStream(new byte[0]));
     }
     @Override public void onBackPressed() {
-        if (web == null || !started) { if(!updateBusy)finish(); return; }
+        if (web == null || !started) { if(!updateBusy&&!mandatory)finish(); return; }
         web.evaluateJavascript("typeof AxtMenuBack === 'function' && AxtMenuBack()", result -> {
             if ("true".equals(result)) return;
             new AlertDialog.Builder(this).setTitle("Axt & Klaue").setMessage("Spiel verlassen? Der letzte Spielzug bleibt lokal gespeichert.")
@@ -168,5 +175,5 @@ public final class MainActivity extends Activity {
     }
     @Override protected void onPause() { super.onPause(); if(web!=null)web.onPause(); }
     @Override protected void onResume() { super.onResume(); if(web!=null)web.onResume(); }
-    @Override protected void onDestroy() { if(web!=null){web.destroy();web=null;}super.onDestroy(); }
+    @Override protected void onDestroy() { updateTimer.removeCallbacks(periodicCheck);if(web!=null){web.destroy();web=null;}super.onDestroy(); }
 }
