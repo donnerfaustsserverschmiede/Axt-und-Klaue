@@ -45,8 +45,6 @@ globalThis.AxtKlaue=(function engine(){
  const forest=(x,y)=>land(x,y)&&((x===5&&y===6)||(x===9&&y===8)||(x===4&&y===7)||(x===10&&y===7)||(x===3&&y===2)||(x===11&&y===12)||(x===11&&y===2)||(x===3&&y===12));
  function concealed(s,p,viewer){return !!p&&p.side!==viewer&&p.side!=="neutral"&&!p.boat&&canCarryAxe(p)&&forest(p.x,p.y)&&!s.pieces.some(q=>q.side===viewer&&!q.boat&&cells(q).some(c=>near(c,[p.x,p.y])));}
 
- const forest=(x,y)=>land(x,y)&&((x===4&&y===2)||(x===10&&y===12)||(x===5&&y===6)||(x===9&&y===8)||(x===5&&y===9)||(x===9&&y===5)||(x===1&&y===7)||(x===13&&y===7));
- function concealed(s,p,viewer){return !!p&&p.side!==viewer&&p.side!=="neutral"&&!p.boat&&canCarryAxe(p)&&forest(p.x,p.y)&&!s.pieces.some(q=>q.side===viewer&&!q.boat&&cells(q).some(c=>near(c,[p.x,p.y])));}
  function actions(s,id){
   const p=get(s,id); if(!p||s.winner||p.side!==s.turn)return [];
   const out=[], add=(type,x,y,extra={})=>out.push({type,id,x,y,...extra});
@@ -163,7 +161,7 @@ globalThis.AxtKlaue=(function engine(){
   if(!s.winner)navalCapture(s,side,notes);
   if(!s.winner)capture(s,other(side),notes,false);
   if(!s.winner)navalCapture(s,other(side),notes);
-  s.log.push(`${s.number}. ${color(side)} · ${names[p.kind]} ${a.type==="betray"?"– Verrat":String.fromCharCode(65+a.x)+(a.y+1)}${notes.length?" · "+notes.join("; "):""}`);
+  s.log.push(`${s.number}. ${color(side)} · ${names[p.kind]} ${a.type==="betray"?"– Verrat":concealed(s,get(s,p.id),other(side))?"– im Wald verborgen":String.fromCharCode(65+a.x)+(a.y+1)}${notes.length?" · "+notes.join("; "):""}`);
   s.lastEnemy=a.type==="betray"?null:p.id;s.number++;s.turn=other(side);
   if(!s.winner){
    const k=key(s);s.repetitions[k]=(s.repetitions[k]||0)+1;
