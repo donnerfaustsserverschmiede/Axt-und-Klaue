@@ -110,7 +110,7 @@ public final class MainActivity extends Activity {
                     if(!alive())return;updateBusy=false;
                     if(next==null){if(!started){mandatory=false;getPreferences(0).edit().remove("mandatoryContent").apply();launch(activeContent);}return;}
                     mandatory=true;getPreferences(0).edit().putBoolean("mandatoryContent",true).commit();
-                    if(started){web.setVisibility(android.view.View.INVISIBLE);updateScreen.setVisibility(android.view.View.VISIBLE);web.evaluateJavascript("(function(){try{var k='axt-klaue-profiles-v1',p=JSON.parse(localStorage.getItem(k)||'[]');for(var x of p){if(x.game&&!x.game.winner){x.game=null;x.matchId=null;x.credited=null;}if(x.singleGame&&x.singleGame.game&&!x.singleGame.game.winner)delete x.singleGame;}localStorage.setItem(k,JSON.stringify(p));}catch(e){}})()",v->{if(alive())web.loadUrl("about:blank");});started=false;}
+                    if(started){web.setVisibility(android.view.View.INVISIBLE);updateScreen.setVisibility(android.view.View.VISIBLE);web.evaluateJavascript("(function(){try{globalThis.AxtAbortForUpdate?.();var k='axt-klaue-profiles-v1',p=JSON.parse(localStorage.getItem(k)||'[]');for(var x of p){if(x.game&&!x.game.winner){x.game=null;x.matchId=null;x.credited=null;}if(x.singleGame&&x.singleGame.game&&!x.singleGame.game.winner)delete x.singleGame;}localStorage.setItem(k,JSON.stringify(p));}catch(e){}})()",v->{if(alive())web.loadUrl("about:blank");});started=false;}
                     String version=next.optString("version","Neue Version");
                     String size=String.format(java.util.Locale.GERMANY,"%.2f MB",next.optLong("size")/1000000.0);
                     new AlertDialog.Builder(this).setTitle("Neues Update verfügbar")
