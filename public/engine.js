@@ -1,25 +1,18 @@
 globalThis.AxtKlaue=(function engine(){
  const N=15, dirs=[[1,0],[-1,0],[0,1],[0,-1]], all=[...dirs,[1,1],[1,-1],[-1,1],[-1,-1]], other=c=>c==="blue"?"red":"blue";
  const inside=(x,y)=>x>=0&&y>=0&&x<N&&y<N;
- // Original five-island layout; independent curved shorelines preserve all original tile centres.
- const mapVersion=3;
+ // Four elongated edge islands, with smaller lateral islands and a large central plateau.
+ const mapVersion=4;
  const islands=Object.freeze([
-  Object.freeze({cx:7.5,cy:1.5,rx:4.7,ry:1.62,p:5.2,phase:.8,rock:.18}),
-  Object.freeze({cx:7.5,cy:7.5,rx:3.58,ry:3.58,p:1.10,phase:1.8,rock:.76,shape:'dragon'}),
-  Object.freeze({cx:7.5,cy:13.5,rx:4.7,ry:1.62,p:5.2,phase:2.5,rock:.12}),
-  Object.freeze({cx:1.5,cy:7.5,rx:1.58,ry:1.58,p:4.4,phase:3.6,rock:.8,shape:'skerry'}),
-  Object.freeze({cx:13.5,cy:7.5,rx:1.58,ry:1.58,p:4.4,phase:5.1,rock:.3,shape:'skerry'})
+  Object.freeze({cx:7.5,cy:1.5,rx:5.5,ry:1.63,p:3.3,phase:.8,rotation:0,rock:1}),
+  Object.freeze({cx:7.5,cy:7.5,rx:3.55,ry:3.25,p:2.7,phase:0,rotation:0,rock:1,central:true}),
+  Object.freeze({cx:7.5,cy:13.5,rx:5.5,ry:1.63,p:3.3,phase:.8,rotation:Math.PI,rock:1}),
+  Object.freeze({cx:1.12,cy:7.5,rx:1.08,ry:3.3,p:2.9,phase:2,rotation:0,rock:1}),
+  Object.freeze({cx:13.88,cy:7.5,rx:1.08,ry:3.3,p:2.9,phase:2,rotation:Math.PI,rock:1})
  ]);
- const radius=(t,phase)=>1+.025*Math.sin(3*t+phase)+.018*Math.cos(5*t-phase)+.012*Math.sin(8*t+phase);
- // Natural asymmetric outlines; start islands retain their original geometry.
- const angular=(t,c)=>Math.atan2(Math.sin(t-c),Math.cos(t-c));
- function naturalRadius(t,s){
-  if(s.shape==="dragon")return 2.87+.30*Math.cos(4*t)+.095*Math.sin(3*t+4.6)+.055*Math.cos(5*t-.7)+.035*Math.sin(7*t+2)-.32*Math.exp(-((angular(t,.36)/.24)**2))+.13*Math.exp(-((angular(t,1.10)/.25)**2));
-  if(s.shape==="skerry")return 1.63+.13*Math.cos(4*t)+.055*Math.sin(3*t+s.phase)+.035*Math.cos(5*t-s.phase);
-  return 0;
- }
- function coastDistance(x,y,s){if(s.shape){const dx=x-s.cx,dy=y-s.cy;return naturalRadius(Math.atan2(dy,dx),s)-Math.hypot(dx,dy);}const u=(x-s.cx)/s.rx,v=(y-s.cy)/s.ry,t=Math.atan2(v,u);return (radius(t,s.phase)-Math.pow(Math.abs(u)**s.p+Math.abs(v)**s.p,1/s.p))*Math.min(s.rx,s.ry);}
- function islandOutline(s,n=180){return Array.from({length:n},(_,i)=>{const t=i*2*Math.PI/n,c=Math.cos(t),v=Math.sin(t);if(s.shape){const r=naturalRadius(t,s);return [s.cx+c*r,s.cy+v*r];}const r=radius(t,s.phase)/Math.pow(Math.abs(c)**s.p+Math.abs(v)**s.p,1/s.p);return [s.cx+s.rx*c*r,s.cy+s.ry*v*r];});}
+ function radius(t,s){return s.central?1+.07*Math.cos(4*t+.8)+.035*Math.sin(6*t+1.6)+.025*Math.cos(10*t-.7):1+.07*Math.sin(3*t+s.phase)+.045*Math.cos(5*t-s.phase)+.025*Math.sin(8*t+s.phase);}
+ function coastDistance(x,y,s){const u=(x-s.cx)/s.rx,v=(y-s.cy)/s.ry,t=Math.atan2(v,u)-s.rotation;return (radius(t,s)-Math.pow(Math.abs(u)**s.p+Math.abs(v)**s.p,1/s.p))*Math.min(s.rx,s.ry);}
+ function islandOutline(s,n=180){return Array.from({length:n},(_,i)=>{const t=i*2*Math.PI/n,c=Math.cos(t),v=Math.sin(t),r=radius(t-s.rotation,s)/Math.pow(Math.abs(c)**s.p+Math.abs(v)**s.p,1/s.p);return [s.cx+s.rx*c*r,s.cy+s.ry*v*r];});}
  const landMask=Array.from({length:N},(_,y)=>Array.from({length:N},(_,x)=>islands.some(s=>coastDistance(x+.5,y+.5,s)>0)));
  const land=(x,y)=>inside(x,y)&&Number.isInteger(x)&&Number.isInteger(y)&&landMask[y][x];
 

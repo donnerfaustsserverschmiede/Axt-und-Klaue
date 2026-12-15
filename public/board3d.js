@@ -1,5 +1,5 @@
 globalThis.AxtSceneKit=(function sceneKit(){
- const PI=Math.PI, stone="#aaa39a",dark="#77736e",light="#c7c0b5", metal="#858681", wood="#706151";
+ const PI=Math.PI, stone="#a1a5a8",dark="#60666b",light="#c1c5c6", metal="#81888b", wood="#656c70";
  const team={blue:"#315da8",red:"#a93b38",neutral:"#f1eee6"};
  const v=(x,y,z)=>[x,y,z];
  const mix=(a,b,t)=>a.map((x,i)=>x+(b[i]-x)*t);
@@ -39,9 +39,9 @@ globalThis.AxtSceneKit=(function sceneKit(){
  function human(kind,side,armed=false){
   // Single compact carved statue; helmet, mail hood, cloak and relief shield, not separate toy limbs.
   const m=mesh(),j=kind==="jarl",t=kind==="traitor",a=kind==="accomplice",n=18;
-  const ivory="#bdb5a5",rim="#837c70",highlight="#d0c8b7",recess="#776f64";
-  rings(m,[[0,0,0,.34,.31],[0,0,.025,.365,.335],[0,0,.085,.365,.335],[0,0,.11,.32,.29]],rim,"stone",n);
-  rings(m,[[0,0,.028,.368,.338],[0,0,.085,.368,.338]],team[side],"ownership",n);
+  const ivory="#a9aeb0",rim="#777e82",highlight="#c0c5c6",recess="#656c72";
+  rings(m,[[0,0,0,.34,.34],[0,0,.025,.365,.365],[0,0,.05,.365,.365],[0,0,.059,.325,.325],[0,0,.087,.33,.33],[0,0,.115,.285,.285]],rim,"stone",n);
+  rings(m,[[0,0,.028,.368,.368],[0,0,.044,.368,.368]],team[side],"ownership",n);
   // Long rounded cloak, slightly wider at the foot, fused to the base.
   rings(m,[[0,.03,.105,.30,.275],[0,.03,.18,.305,.275],[0,.035,.36,.25,.23],[0,.03,.58,.235,.19],[0,.02,.68,.215,.165],[0,.015,.74,.15,.13]],ivory,"stone",n);
   for(let i=0;i<11;i++){const phi=(i/10)*Math.PI*1.35-.18;const x=Math.cos(phi),y=Math.sin(phi);tube(m,v(x*.288,.035+y*.255,.145),v(x*.205,.03+y*.185,.57),.013,.007,recess,"stone",5);}
@@ -57,6 +57,11 @@ globalThis.AxtSceneKit=(function sceneKit(){
   rings(m,[[0,.005,.814,.193,.165],[0,.005,.838,.193,.165]],rim,"stone",18);
   if(!t)prism(m,0,-.16,.79,.031,.027,.093,highlight,"stone");
   for(let i=0;i<4;i++){const q=i*Math.PI/2;const p=v(Math.cos(q)*.17,Math.sin(q)*.15,.85),r=v(Math.cos(q)*.078,Math.sin(q)*.067,.965);tube(m,p,r,.013,.007,rim,"stone",6);}
+  // Carved helmet silhouette.
+  if(!t){for(const sign of [-1,1]){
+    const a=v(sign*.145,.01,.89),b=v(sign*.22,.005,.99),c=v(sign*.24,-.005,1.10),d=v(sign*.215,-.02,1.15);
+    tube(m,a,b,.043,.031,ivory,"stone",6);tube(m,b,c,.031,.015,ivory,"stone",6);tube(m,c,d,.015,.001,highlight,"stone",6);
+  }}
   if(j){
    // Larger, regal carved figure with broad collar, crown and sceptre.
    rings(m,[[0,.015,.665,.235,.185],[0,.015,.71,.225,.18]],rim,"stone",18);
@@ -77,7 +82,7 @@ globalThis.AxtSceneKit=(function sceneKit(){
   if(armed)axe(m,.27,-.11,.22,.59);
   return m;
  }
- function dragon(side){const m=mesh();base(m,side,true);rings(m,[[0,0,.063,.355,.355],[0,0,.12,.33,.33]],team[side],"ownership",16);
+ function dragon(side){const m=mesh();base(m,side,true);rings(m,[[0,0,.063,.355,.355],[0,0,.12,.33,.33]],dark,"stone",16);
   ell(m,0,.04,.32,.17,.26,.23,stone,"stone");tube(m,v(0,-.08,.42),v(0,-.24,.68),.126,.09,stone,"stone");ell(m,0,-.28,.72,.125,.19,.12,light,"stone");ell(m,0,-.42,.67,.10,.10,.07,dark,"stone");
   for(const sign of [-1,1]){tube(m,v(sign*.07,-.2,.78),v(sign*.16,-.1,.98),.04,.002,light,"stone");tube(m,v(sign*.12,.02,.23),v(sign*.21,-.08,.1),.065,.047,dark,"stone");tube(m,v(sign*.13,.13,.29),v(sign*.24,.24,.1),.08,.05,dark,"stone");const root=v(sign*.10,.0,.45),top=v(sign*.38,.10,.86),tip=v(sign*.56,.23,.60),edge=v(sign*.31,.26,.40),end=v(sign*.18,.32,.35);slab(m,[root,top,tip,edge,end],[0,.032,-.012],stone,"stone");tube(m,root,top,.035,.018,light,"stone");tube(m,top,tip,.023,.005,light,"stone");tube(m,root,edge,.026,.008,dark,"stone");}
   for(const sign of [-1,1]){ell(m,sign*.096,-.32,.757,.029,.037,.023,dark,"stone",8);for(let i=0;i<3;i++){const x=sign*(.09+i*.013);tube(m,v(x,-.42+i*.028,.64),v(x,-.42+i*.028,.59),.014,.002,light,"stone",5);}}
@@ -89,7 +94,7 @@ globalThis.AxtSceneKit=(function sceneKit(){
   for(const sign of [-1,1]){for(const z of [.10,.16,.21]){tube(m,v(-l*.67,sign*.19,z),v(l*.67,sign*.19,z),.009,.009,dark,"stone",6);}tube(m,v(sign*l*.88,0,.28),v(sign*l,0,.48),.045,.038,stone,"stone",10);ell(m,sign*l,0,.49,.065,.046,.048,stone,"stone",10);tube(m,v(sign*l,0,.49),v(sign*(l+.07),0,.51),.031,.02,light,"stone",8);}
   for(const sign of [-1,1]){tube(m,v(sign*l,0,.21),v(sign*(l+.02),0,.46),.065,.025,light,"stone");for(let i=0;i<(long?3:1);i++){let x=long?(i-1)*.39:0;tube(m,v(x,sign*.23,.26),v(x,sign*.28,.26),.125,.125,c,"shield",10);tube(m,v(x,sign*.28,.26),v(x,sign*.31,.26),.038,.035,light,"stone",8);}}
   tube(m,v(0,0,.27),v(0,0,.82),.028,.018,dark,"stone");tube(m,v(0,-.25,.72),v(0,.25,.72),.025,.02,light,"stone");
-  slab(m,[v(0,-.23,.73),v(0,.23,.73),v(.035,.22,.42),v(.035,-.22,.42)],[.028,0,0],light,"stone");return m;
+  for(let i=0;i<8;i++){const a=-.255+i*.51/8,b=a+.51/8,bow=y=>.11*(1-(y/.255)**2);slab(m,[v(bow(a),a,.77),v(bow(b),b,.77),v(bow(b)+.03,b*.86,.40),v(bow(a)+.03,a*.86,.40)],[.022,0,0],light,"stone");}return m;
  }
  function model(kind,side,armed=false){if(kind==="dragon")return dragon(side);if(kind==="longship"||kind==="kingship")return ship(kind,side);if(kind==="axe"){const m=mesh();base(m,side,true);axe(m,-.1,0,.1,1);return m;}return human(kind,side,armed);}
  function transform(m,x,y,z,angle=0,scale=1){const c=Math.cos(angle),s=Math.sin(angle);return m.map(f=>({...f,points:f.points.map(p=>v(x+scale*(p[0]*c-p[1]*s),y+scale*(p[0]*s+p[1]*c),z+scale*p[2]))}));}
@@ -178,15 +183,28 @@ function terrain(project,scale,W,H){
  if(!terrainAtlas||terrainAtlas.key!==key){
   const c=makeCanvas(2000,1800),fit=K.fitProjection(angle,pitch,c.width,c.height),p=fit.project,real=ctx;ctx=c.getContext("2d");
   try{
-   // Transparent islands and coastal shallows are separate from the calm sea.
-   ctx.save();ctx.transform(...worldPlane(p,.12));
+   // Sculpted continuous cliff walls, with flat playing surface at .23.
+   const walls=[];
+   for(const island of E.islands){
+    const outline=E.islandOutline(island);
+    const foot=outline.map(([x,y])=>[island.cx+(x-island.cx)*.992,island.cy+(y-island.cy)*.992]);
+    line(foot.map(([x,y])=>p([x,y,.006])),"#343b43","#121c27",1.3);
+    for(let i=0;i<outline.length;i++){const j=(i+1)%outline.length;
+     const [a,b]=outline[i],[c,d]=outline[j],lo=foot[i],hi=foot[j];
+     const poly=[[...lo,.006],[...hi,.006],[c,d,.23],[a,b,.23]].map(p);
+     const k=.40+.24*(1+Math.sin(Math.atan2(d-b,c-a)+.8))/2+.05*randomAt(i,island.cy,4),col=Math.round(150*k);
+     walls.push({poly,depth:poly.reduce((n,q)=>n+q[2],0)/4,fill:"rgb("+col+","+(col+4)+","+(col+9)+")"});
+    }
+   }
+   for(const wall of walls.sort((a,b)=>a.depth-b.depth))line(wall.poly,wall.fill,null);
+   ctx.save();ctx.transform(...worldPlane(p,.23));
    if(worldImage)ctx.drawImage(worldImage,-2.5,-2.5,20,20);
-   else{for(const island of E.islands){const outline=E.islandOutline(island);line(outline,island.rock>.5?"#85847c":"#747d57",null);}}
+   else{for(const island of E.islands){const outline=E.islandOutline(island);line(outline,"#777e85",null);}}
    ctx.restore();
    const {ground}=K.boardLayers(E.land,p);
-   // Land grid is a distinct overlay clipped to the five free-form islands.
-   ctx.save();ctx.beginPath();for(const island of E.islands){const outline=E.islandOutline(island).map(([x,y])=>p([x,y,.12]));outline.forEach((v,i)=>i?ctx.lineTo(v[0],v[1]):ctx.moveTo(v[0],v[1]));ctx.closePath();}ctx.clip();
-   for(const f of ground)if(f.tag==="tile"&&E.land(f.cell.x,f.cell.y)){line(f.p,null,"#15271c65",2.5);line(f.p,null,"#f0e5c4a0",.85);}ctx.restore();
+   // Continuous stone first, independent grid overlay second.
+   ctx.save();ctx.beginPath();for(const island of E.islands){const outline=E.islandOutline(island).map(([x,y])=>p([x,y,.234]));outline.forEach((v,i)=>i?ctx.lineTo(v[0],v[1]):ctx.moveTo(v[0],v[1]));ctx.closePath();}ctx.clip();
+   for(let i=0;i<=15;i++){for(const pair of [[[i,0,.234],[i,15,.234]],[[0,i,.234],[15,i,.234]]]){const [a,b]=pair.map(p);ctx.beginPath();ctx.moveTo(a[0],a[1]);ctx.lineTo(b[0],b[1]);ctx.strokeStyle="#151c245e";ctx.lineWidth=2;ctx.stroke();ctx.strokeStyle="#d8e1e465";ctx.lineWidth=.65;ctx.stroke();}}ctx.restore();
    for(const f of ground)if(f.tag==="tile"&&!E.land(f.cell.x,f.cell.y)){
     const {x,y}=f.cell;
     const q=p([x+.5,y+.5,.006]);ctx.beginPath();ctx.arc(q[0],q[1],2.1,0,Math.PI*2);ctx.fillStyle="#e4f6ed55";ctx.fill();
@@ -197,8 +215,8 @@ function terrain(project,scale,W,H){
  const atlas=terrainAtlas,origin=project([0,0,0]),r=scale/atlas.scale;
  // The entire viewport uses one calm seamless surface. No mirrored photographs,
  // no rectangle of different water under the islands, even at 100% or while panning.
- ctx.fillStyle="#2a5363";ctx.fillRect(0,0,W,H);
- if(seaImage){const pat=ctx.createPattern(seaImage,"repeat");if(pat){const matrix=new DOMMatrix(worldPlane(project,.12));matrix.scaleSelf(10/seaImage.naturalWidth,10/seaImage.naturalHeight);pat.setTransform(matrix);ctx.fillStyle=pat;ctx.fillRect(0,0,W,H);}}
+ ctx.fillStyle="#192e49";ctx.fillRect(0,0,W,H);
+ if(seaImage){const pat=ctx.createPattern(seaImage,"repeat");if(pat){const matrix=new DOMMatrix(worldPlane(project,0));matrix.scaleSelf(10/seaImage.naturalWidth,10/seaImage.naturalHeight);pat.setTransform(matrix);ctx.fillStyle=pat;ctx.fillRect(0,0,W,H);}}
  ctx.drawImage(atlas.c,origin[0]-atlas.origin[0]*r,origin[1]-atlas.origin[1]*r,atlas.c.width*r,atlas.c.height*r);
 }
 function sprite(kind,side,armed,rot){

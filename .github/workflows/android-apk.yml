@@ -28,9 +28,7 @@ jobs:
           node-version: '22'
       - name: Test rules
         run: node --test tests/*.test.cjs
-      - name: Fetch licensed photographic terrain textures
-        run: python3 scripts/fetch-terrain.py
-      - name: Bake continuous photographic landscape
+      - name: Bake carved slate relief
         run: |
           python3 -m pip install --break-system-packages 'pillow==11.3.0' 'numpy==2.2.6'
           python3 scripts/bake-terrain.py

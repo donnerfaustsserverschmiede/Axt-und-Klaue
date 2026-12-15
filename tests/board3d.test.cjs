@@ -60,7 +60,7 @@ test("terrain and piece rasters are cached, and AI has cooperative entry point",
  const fs=require("node:fs"),path=require("node:path"),read=p=>fs.readFileSync(path.join(__dirname,"../public",p),"utf8");assert.match(read("board3d.js"),/terrainAtlas\.key!==key/);assert.match(read("board3d.js"),/sprites\.has\(key\)/);assert.match(read("board3d.js"),/ctx\.drawImage\(f\.sprite\.c/);assert.match(read("app.js"),/await globalThis\.AxtAI\.chooseAsync/);
 });
 
-test("world atlas is drawn as a continuous photograph, sea has no square grid",()=>{
+test("world atlas is drawn as a continuous stone relief, sea has no square grid",()=>{
  const fs=require("node:fs"),path=require("node:path"),code=fs.readFileSync(path.join(__dirname,"../public/board3d.js"),"utf8");assert.match(code,/drawImage\(worldImage,-2\.5,-2\.5,20,20\)/);assert.match(code,/terrain-islands\.webp/);assert.match(code,/terrain-sea\.png/);assert.doesNotMatch(code,/terrain-water\.jpg/);assert.doesNotMatch(code,/function texturedSurface/);
 });
 
