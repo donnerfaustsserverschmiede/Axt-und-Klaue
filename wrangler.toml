@@ -11,3 +11,11 @@ run_worker_first = ["/api/*"]
 binding = "DB"
 database_name = "axt-und-klaue-db"
 database_id = "3058131d-c0b5-4565-9c74-dcd08cc5951e"
+
+[[durable_objects.bindings]]
+name = "LOBBIES"
+class_name = "LobbyDirectory"
+
+[[migrations]]
+tag = "lobby-v1"
+new_sqlite_classes = ["LobbyDirectory"]
