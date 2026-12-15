@@ -1,3 +1,4 @@
+export {LobbyDirectory} from "./lobbies.js";
 const enc=new TextEncoder();
 const hex=b=>Array.from(new Uint8Array(b),x=>x.toString(16).padStart(2,"0")).join("");
 const random=()=>hex(crypto.getRandomValues(new Uint8Array(32)));
@@ -18,6 +19,7 @@ const a=await db.prepare("SELECT * FROM accounts WHERE login_name=?").bind(login
 }
 const token=(req.headers.get("Authorization")||"").replace(/^Bearer /,"");if(!/^[a-f0-9]{64}$/.test(token))return json({error:"Anmeldung erforderlich"},401);
 const th=await digest(token),a=await db.prepare("SELECT a.* FROM accounts a JOIN account_sessions s ON s.account_id=a.id WHERE s.token_hash=? AND s.expires_at>?").bind(th,Date.now()).first();if(!a)return json({error:"Anmeldung erforderlich"},401);
+if(p==="/api/lobby"&&req.method==="POST"){const raw=await req.text();if(raw.length>4096)return json({error:"Anfrage zu groß"},413);const args=JSON.parse(raw);const profile=JSON.parse(a.profile_json);const stub=env.LOBBIES.get(env.LOBBIES.idFromName("directory"));return stub.fetch("https://internal/lobby",{method:"POST",body:JSON.stringify({...args,actor:{id:a.id,name:a.login_name,avatar:profile.avatar||null}})})}
 if(p==="/api/profile"&&req.method==="GET")return json({profile:JSON.parse(a.profile_json)});
 if(p==="/api/logout"&&req.method==="POST"){await db.prepare("DELETE FROM account_sessions WHERE token_hash=?").bind(th).run();return json({ok:true})}
 if(p==="/api/account"&&req.method==="DELETE"){const raw=await req.text();if(raw.length>4096)return json({error:"Anfrage zu groß"},413);const {password:pw}=JSON.parse(raw);if(typeof pw!=="string"||pw.length>128||!equal(await password(pw,a.password_salt),a.password_hash))return json({error:"Passwort falsch"},403);await db.batch([db.prepare("DELETE FROM account_sessions WHERE account_id=?").bind(a.id),db.prepare("DELETE FROM accounts WHERE id=?").bind(a.id)]);return json({ok:true})}
