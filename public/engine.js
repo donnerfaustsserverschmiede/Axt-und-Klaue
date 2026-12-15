@@ -75,7 +75,6 @@ globalThis.AxtKlaue=(function engine(){
   for(const [dx,dy] of dirs){
    const x=p.x+dx,y=p.y+dy,q=at(s,x,y);if(!q||q.side!==other(p.side))continue;
    if(p.kind==="dragon"&&["warrior","traitor","accomplice"].includes(q.kind))add("strike",x,y,{target:q.id});
-   if(q.kind==="jarl"&&canCarryAxe(p)&&s.axes.some(a=>a.carrier===p.id))add("axe",x,y,{target:q.id});
   }
   return out;
  }
@@ -94,19 +93,27 @@ globalThis.AxtKlaue=(function engine(){
   const a=s.axes.find(a=>!a.carrier&&a.x===p.x&&a.y===p.y);
   if(a){a.carrier=p.id;a.side=p.side;a.x=null;a.y=null;notes.push("Axt aufgenommen");}
  }
- function capture(s,p,notes){
-  if(!p||p.boat||isBoat(p))return;
-  const targets=[];
-  for(const [dx,dy] of dirs){
-   const q=at(s,p.x+dx,p.y+dy),r=at(s,p.x+2*dx,p.y+2*dy);
-   if(!q||!r||r.side!==p.side||isBoat(r)||isBoat(q))continue;
-   if(q.side==="neutral"&&["dragon","traitor","accomplice"].includes(q.kind)&&[p.kind,r.kind].includes("jarl")&&[p.kind,r.kind].includes("warrior"))targets.push({q,sac:p.kind==="warrior"?p:r});
-   else if(q.side===other(p.side)&&q.kind!=="jarl"&&(q.kind!=="dragon"||(p.kind==="warrior"&&r.kind==="warrior")))targets.push({q});
+ // A surrounding pair may occupy any two orthogonal neighbours, not only opposite sides.
+ function neighbours(s,q,side){return dirs.map(([dx,dy])=>at(s,q.x+dx,q.y+dy)).filter(p=>p&&p.side===side&&!p.boat&&!isBoat(p));}
+ function capture(s,side,notes,claimNeutral=false){
+  const enemy=other(side),targets=[];
+  for(const q of s.pieces){
+   if(q.boat||isBoat(q)||(q.side!==enemy&&!(claimNeutral&&q.side==="neutral")))continue;
+   const near=neighbours(s,q,side);
+   if(near.length<2)continue;
+   if(q.side==="neutral"){
+    const warrior=near.find(p=>p.kind==="warrior");
+    if(warrior&&near.some(p=>p.kind==="jarl")&&["dragon","traitor","accomplice"].includes(q.kind))targets.push({q,sac:warrior.id});
+   }else if(q.kind==="jarl"){
+    if(near.some(p=>canCarryAxe(p)&&s.axes.some(a=>a.carrier===p.id))){
+     finish(s,side,"Der gegnerische Jarl wurde eingekesselt und mit der Kriegsaxt besiegt.");notes.push("Jarl eingekesselt und besiegt");return;
+    }
+   }else if(q.kind!=="dragon"||near.filter(p=>p.kind==="warrior").length>=2)targets.push({q});
   }
   for(const t of targets){
    if(!get(s,t.q.id))continue;
-   if(t.sac){if(!get(s,t.sac.id))continue;t.q.side=p.side;remove(s,t.sac);notes.push(names[t.q.kind]+" erobert; Krieger geopfert");}
-   else{remove(s,t.q);notes.push(names[t.q.kind]+" geschlagen");}
+   if(t.sac){const sac=get(s,t.sac);if(!sac)continue;t.q.side=side;remove(s,sac);notes.push(names[t.q.kind]+" erobert; Krieger geopfert");}
+   else{remove(s,t.q);notes.push(names[t.q.kind]+" eingekesselt und geschlagen");}
   }
  }
  function same(a,b){return a.type===b.type&&a.id===b.id&&a.x===b.x&&a.y===b.y&&(a.target||"")===(b.target||"");}
@@ -121,15 +128,17 @@ globalThis.AxtKlaue=(function engine(){
    p.side=side;p.kind="traitor";second.side=side;second.kind="accomplice";
    for(const ax of s.axes)if([p.id,second.id].includes(ax.carrier))ax.side=side;
    s.used[side]=true;notes.push("Zwei gegnerische Krieger wechseln die Seite");
-  }else if(a.type==="axe"){finish(s,side,"Der gegnerische Jarl wurde mit der Axt besiegt.");notes.push("Jarl besiegt");}
-  else if(a.type==="strike"){const q=get(s,a.target);remove(s,q);notes.push("Drache schlägt "+names[q.kind]);}
+  }else if(a.type==="strike"){const q=get(s,a.target);remove(s,q);notes.push("Drache schlägt "+names[q.kind]);}
   else if(a.type==="board"){p.boat=a.target;p.x=null;p.y=null;notes.push("An Bord");}
   else if(a.type==="rotate"){p.vertical=!p.vertical;notes.push("Schiff gedreht");}
   else{
    p.x=a.x;p.y=a.y;delete p.boat;
-   if(!isBoat(p)){pickup(s,p,notes);capture(s,p,notes);}
+   if(!isBoat(p))pickup(s,p,notes);
    if(a.type==="sail")notes.push("Schiff bewegt");if(a.type==="disembark")notes.push("An Land gegangen");
   }
+  // Active side resolves first; stepping into an existing enemy enclosure also loses the piece.
+  capture(s,side,notes,true);
+  if(!s.winner)capture(s,other(side),notes,false);
   s.log.push(`${s.number}. ${color(side)} · ${names[p.kind]} ${a.type==="betray"?"– Verrat":String.fromCharCode(65+a.x)+(a.y+1)}${notes.length?" · "+notes.join("; "):""}`);
   s.lastEnemy=a.type==="betray"?null:p.id;s.number++;s.turn=other(side);
   if(!s.winner){
