@@ -96,6 +96,13 @@ test("active round blocks private reading and sending, but profile and table-sco
   assert.equal(inActiveRound({[room.code]:room},"a",time),true);
   assert.equal(inActiveRound({[room.code]:room},"e",time),false);
   assert.equal((await call("a","/chat",send("private","Verboten",1,{targetId:"b",target:actor("b")}))).data.code,"IN_MATCH");
+  for(const [ch,args] of [["global",{}],["language",{language:"de"}],["clan",{}],["private",{targetId:"b",target:actor("b")}]]){
+   for(const action of [get(ch,args),send(ch,"Gesperrt","blocked-"+ch,args)]){
+    const blocked=await call("a","/chat",action);assert.equal(blocked.status,409);assert.equal(blocked.data.code,"IN_MATCH");
+   }
+  }
+  assert.equal((await call("a","/chat",{action:"contacts"})).data.code,"IN_MATCH");
+
   assert.equal((await call("e","/chat",get("private",{targetId:"b",target:actor("b")}))).status,409);
   let profile=(await call("a","/player-profile",{target:actor("b")})).data.profile;
   assert.equal(profile.level,5);assert.equal(profile.privateAllowed,false);assert.equal(profile.onlineStats.wins,1);assert.equal("coins" in profile,false);

@@ -35,10 +35,9 @@ export class LobbyDirectory {
  const clans=await this.ctx.storage.get("clans-v1")||emptyClans();
  if(route==="/chat"){
   const now=Date.now();
-  if(args.channel==="private"&&["read","send"].includes(action)){
-   const rooms=await this.ctx.storage.get("rooms")||{};
-   if(inActiveRound(rooms,actor.id,now)||inActiveRound(rooms,args.targetId,now))return reply({error:"Private Nachrichten sind während einer laufenden Partie nicht verfügbar.",code:"IN_MATCH"},409);
-  }
+  const rooms=await this.ctx.storage.get("rooms")||{};
+  if(inActiveRound(rooms,actor.id,now))return reply({error:"Während einer laufenden Partie ist ausschließlich der Partie-Chat verfügbar.",code:"IN_MATCH"},409);
+  if(args.channel==="private"&&["read","send"].includes(action)&&inActiveRound(rooms,args.targetId,now))return reply({error:"Der Spieler ist in einer laufenden Partie. Private Nachrichten sind derzeit nicht verfügbar.",code:"IN_MATCH"},409);
   const friends=await this.ctx.storage.get("friends-v1")||emptyFriends();
   const result=this.chatStorage().action(clans,friends,actor,{action,...args},now);return reply(result.data,result.status)
  }

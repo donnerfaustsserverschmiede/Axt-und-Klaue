@@ -81,6 +81,12 @@ try:
         assert status==200,"Waiting lobby player lost chat access"
         status,result=call("/api/chat","POST",{"action":"read","channel":"private","targetId":b["id"]},a["token"])
         assert status==409 and result["code"]=="IN_MATCH","Private chat must be blocked during a match"
+        for channel,args in (("global",{}),("language",{"language":"de"}),("clan",{}),("private",{"targetId":b["id"]})):
+            status,result=call("/api/chat","POST",{"action":"read","channel":channel,**args},a["token"])
+            assert status==409 and result["code"]=="IN_MATCH","External chat must be blocked during a match: "+channel
+        status,result=call("/api/chat","POST",{"action":"contacts"},a["token"])
+        assert status==409 and result["code"]=="IN_MATCH","External private contact list must be blocked during a match"
+
         status,result=call("/api/lobby","POST",{"action":"matchChat","matchId":match_id,"message":"Isolated test table message"},a["token"])
         assert status==200,"Match chat send failed"
         status,result=call("/api/lobby","POST",{"action":"state"},b["token"])
@@ -95,7 +101,7 @@ try:
             status,result=call("/api/lobby","POST",{"action":"returnLobby"},account["token"])
             assert status==200 and result["room"]["chat"][-1]["message"]=="Waiting player test","Lobby chat not restored"
         assert result["room"]["tables"][0]["status"]=="waiting","Finished table unavailable"
-        print("Verified live lobby-to-match chat switching, table isolation, return to lobby and private-chat lock.",flush=True)
+        print("Verified live lobby-to-match chat switching, table isolation, return to lobby and all external chat locks.",flush=True)
     elif status==503 and result.get("code")=="ONLINE_START_BLOCKED":
         print("Private matches disabled by the current operator configuration; live match smoke skipped.",flush=True)
     else: raise RuntimeError("Private lobby creation failed")
