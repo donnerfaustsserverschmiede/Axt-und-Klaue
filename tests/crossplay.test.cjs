@@ -14,7 +14,7 @@ test("PC app manifest and static cache contain the actual game, not API or accou
  assert.equal(qualifies(pc+"/menu.js",{headers:{Authorization:"Bearer private"}}),false);
  assert.equal(qualifies(pc+"/api/lobby",{method:"POST"}),false);
  assert.match(read("public/index.html"),/id="pcInstallLogin"/);
- assert.match(read("public/pc-app.js"),/beforeinstallprompt/);
+ assert.doesNotMatch(read("public/pc-app.js"),/beforeinstallprompt/);
  assert.match(read("public/pc-app.js"),/location.origin!==ORIGIN/);
  assert.match(read("scripts/build-content.py"),/pc-icon-192.png/);
 });
