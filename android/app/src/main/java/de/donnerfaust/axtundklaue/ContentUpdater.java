@@ -12,7 +12,7 @@ import java.util.zip.*;
 final class ContentUpdater {
     private static final String BASE="https://github.com/donnerfaustsserverschmiede/Axt-und-Klaue/releases/download/game-content/";
     private static final int PROTOCOL=1, MAX_ZIP=24*1024*1024, MAX_CONTENT=48*1024*1024;
-    private static final Set<String> REQUIRED=new HashSet<>(Arrays.asList("index.html","style.css","engine.js","app.js","menu.js","board3d.js","ai.js","progress.js","hero-menu.webp","storm-sea.svg","content-version.json"));
+    private static final Set<String> REQUIRED=new HashSet<>(Arrays.asList("index.html","api-transport.js","style.css","engine.js","app.js","menu.js","board3d.js","ai.js","progress.js","hero-menu.webp","storm-sea.svg","content-version.json"));
     private final Context context;
     private final File root;
     private final AtomicFile pointer;

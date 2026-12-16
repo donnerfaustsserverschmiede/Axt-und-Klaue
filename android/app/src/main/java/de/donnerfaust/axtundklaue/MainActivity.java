@@ -22,6 +22,7 @@ import java.util.Collections;
 public final class MainActivity extends Activity {
     private static final String HOST = "app.axtundklaue.local";
     private WebView web;
+    private NativeApiBridge nativeApi;
     private ContentUpdater content;
     private volatile java.io.File activeContent;
     private boolean started=false;
@@ -57,6 +58,8 @@ public final class MainActivity extends Activity {
         web.getSettings().setJavaScriptCanOpenWindowsAutomatically(false);
         web.getSettings().setMixedContentMode(android.webkit.WebSettings.MIXED_CONTENT_NEVER_ALLOW);
         web.setWebChromeClient(new WebChromeClient());
+        nativeApi=new NativeApiBridge();
+        nativeApi.install(web);
         web.setWebViewClient(new WebViewClient() {
             @Override public boolean shouldOverrideUrlLoading(WebView view, WebResourceRequest request) {
                 Uri uri=request.getUrl();
@@ -210,5 +213,5 @@ public final class MainActivity extends Activity {
     }
     @Override protected void onPause() { super.onPause(); if(web!=null)web.onPause(); }
     @Override protected void onResume() { super.onResume(); if(web!=null)web.onResume(); }
-    @Override protected void onDestroy() { updateTimer.removeCallbacks(periodicCheck);if(web!=null){web.destroy();web=null;}super.onDestroy(); }
+    @Override protected void onDestroy() { updateTimer.removeCallbacks(periodicCheck);if(nativeApi!=null)nativeApi.close();if(web!=null){web.destroy();web=null;}super.onDestroy(); }
 }
