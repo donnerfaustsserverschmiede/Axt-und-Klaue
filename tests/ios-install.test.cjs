@@ -38,10 +38,11 @@ test("iOS installer shows accurate Safari steps, icon and safe areas on producti
  const android=fixture({origin:"https://app.axtundklaue.local",navigator:{userAgent:"Android"}});
  assert.equal(android.children.length,0);assert.equal(android.registered.length,0);
 });
-test("installed app hides prompts, desktop install remains available",()=>{
+test("installed iOS app hides prompts; desktop has browser-only entry even with old install link",()=>{
  const ios=fixture({navigator:{...nav,standalone:true}});
  assert.equal(ios.elements.pcInstallLogin.hidden,true);assert.equal(ios.elements.pcInstallHelp.hidden,true);
  const pc=fixture({navigator:{userAgent:"Windows",platform:"Win32"},search:"?install=1",desktop:true});
- assert.equal(pc.elements.pcInstallLogin.hidden,false);assert.equal(pc.classes.has("ios-web-app"),false);
- assert.match(pc.elements.pcInstallLogin.textContent,/jetzt installieren/);
+ assert.equal(pc.elements.pcInstallLogin.hidden,true);assert.equal(pc.classes.has("ios-web-app"),false);
+ assert.equal(pc.elements.pcInstallMenu.hidden,true);assert.equal(pc.registered.length,0);
+ assert.equal(pc.children.some(x=>x.rel==="manifest"),false);
 });
