@@ -19,3 +19,8 @@ class_name = "LobbyDirectory"
 [[migrations]]
 tag = "lobby-v1"
 new_sqlite_classes = ["LobbyDirectory"]
+
+
+[[services]]
+binding = "WEBSITE"
+service = "donnerfausts-interactive"
