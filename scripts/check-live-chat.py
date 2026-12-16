@@ -2,15 +2,20 @@
 import json
 import secrets
 import socket
+import subprocess
 import time
 import urllib.request
 import urllib.error
 
 BASE="https://democrat---the-game.donnergardfollowers.workers.dev"
-def call(path,method="GET",data=None,token=None):
+platforms={}
+def call(path,method="GET",data=None,token=None,platform=None):
     headers={"Cache-Control":"no-cache","User-Agent":"Axt-Klaue-live-smoke"}
     if data is not None: headers["Content-Type"]="application/json"
     if token: headers["Authorization"]="Bearer "+token
+    client=platform or platforms.get(token)
+    if client=="android": headers.update({"Origin":"https://app.axtundklaue.local","User-Agent":"Axt-Klaue-Android-crossplay-smoke"})
+    elif client=="pc": headers.update({"Origin":BASE,"User-Agent":"Axt-Klaue-PC-crossplay-smoke"})
     req=urllib.request.Request(BASE+path,method=method,headers=headers,data=json.dumps(data).encode() if data is not None else None)
     try:
         with urllib.request.urlopen(req,timeout=12) as res:return res.status,json.load(res)
@@ -19,10 +24,10 @@ def call(path,method="GET",data=None,token=None):
         except Exception: return ex.code,{}
 
 dns_failures=0
-for i in range(30):
+for i in range(45):
     try:
         status,health=call("/api/health")
-        if status==200 and health.get("chat")==1 and health.get("chatRevision")==2 and health.get("profileRevision")==1 and health.get("moderationRevision")==1 and health.get("ok") is True:break
+        if status==200 and health.get("chat")==1 and health.get("chatRevision")==2 and health.get("profileRevision")==1 and health.get("moderationRevision")==1 and health.get("crossplayRevision")==1 and health.get("ok") is True:break
         print("Live health response:",status,health,flush=True)
     except urllib.error.URLError as ex:
         print("Live health request failed:",ex.reason,flush=True)
@@ -51,6 +56,15 @@ try:
         assert status==201,"Disposable test registration failed"
         accounts.append({"id":result["profile"]["id"],"token":result["token"],"password":password,"name":name})
     a,b,c=accounts
+    platforms[a["token"]]="android"
+    platforms[b["token"]]="pc"
+    status,other=call("/api/login","POST",{"name":a["name"],"password":a["password"]},platform="pc")
+    assert status==200 and other["profile"]["id"]==a["id"],"PC could not log in to Android account"
+    status,phone=call("/api/lobby","POST",{"action":"seasonRewards"},a["token"])
+    assert status==200,"Android wallet unavailable"
+    status,computer=call("/api/lobby","POST",{"action":"seasonRewards"},other["token"],"pc")
+    assert status==200 and computer["wallet"]==phone["wallet"],"PC and Android wallet mismatch"
+    print("Verified same account and wallet across Android and PC API requests.",flush=True)
     status,result=call("/api/player-profile?id=4d251122-5ebb-4ead-860f-47e3e2da94e3",token=a["token"])
     assert status==200 and result["profile"]["name"]=="ThorsonDonnerfaust" and result["profile"]["staffRole"]=="master" and result["profile"]["canModerate"] is False,"Protected Master binding missing"
     status,_=call("/api/moderation",token=a["token"])
@@ -85,7 +99,14 @@ try:
         for seat,account in enumerate((a,b)):
             status,result=call("/api/lobby","POST",{"action":"seat","table":0,"seat":seat},account["token"])
             assert status==200,"Test private seat failed"
-        match_id=result["room"]["tables"][0]["matchId"]
+        table=result["room"]["tables"][0]
+        match_id=table["matchId"]
+        move=json.loads(subprocess.check_output(["node","-e","const E=require('./public/engine.js');const s=JSON.parse(require('fs').readFileSync(0,'utf8'));console.log(JSON.stringify(s.pieces.filter(p=>p.side===s.turn).flatMap(p=>E.actions(s,p.id)).find(a=>a.type==='move')))"],input=json.dumps(table["game"]).encode()))
+        status,result=call("/api/lobby","POST",{"action":"move","matchId":match_id,"revision":0,"move":move},a["token"])
+        assert status==200,"Android crossplay move failed"
+        status,peer=call("/api/lobby","POST",{"action":"state"},b["token"])
+        assert status==200 and peer["room"]["tables"][0]["revision"]==1 and peer["room"]["tables"][0]["game"]==result["room"]["tables"][0]["game"],"PC did not receive Android move"
+        print("Verified a real cross-platform multiplayer move.",flush=True)
         assert result["room"]["chat"]==[],"Lobby chat exposed to match participants"
         status,result=call("/api/lobby","POST",{"action":"chat","message":"Must be blocked"},a["token"])
         assert status==409 and result["code"]=="IN_MATCH","Lobby chat must be blocked during a match"

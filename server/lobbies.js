@@ -36,7 +36,7 @@ function publicEquipment(snapshot,w,rewards,id){
 }
 function publicPlayerProfile(target,clans,friends,wallets,rooms,actor,now,rewards){
  const wallet=wallets[target.id]||{},stats=profileStats(wallet.onlineStats),clan=getClan(clans,target.id),view=friendView(friends,actor,now),snapshot=wallet.publicProfile;
- return {id:target.id,name:target.name,xp:statNumber(wallet.xp),coins:statNumber(wallet.coins),level:P.level(wallet.xp||0),onlineStats:stats,...(snapshot?profileStats(snapshot):stats),history:snapshot?.history||[],profileSynced:!!snapshot,...publicEquipment(snapshot,wallet,rewards,target.id),clan:clan?{name:clan.name,tag:clan.tag}:null,friendship:target.id===actor.id?"self":view.friends.some(p=>p.id===target.id)?"accepted":view.incoming.some(p=>p.id===target.id)?"incoming":view.outgoing.some(p=>p.id===target.id)?"outgoing":"none",privateAllowed:target.id!==actor.id&&!inActiveRound(rooms,actor.id,now)&&!inActiveRound(rooms,target.id,now)};
+ return {id:target.id,name:target.name,xp:statNumber(wallet.xp),coins:statNumber(wallet.coins),level:P.level(wallet.xp||0),onlineStats:stats,...(snapshot?profileStats(snapshot):stats),history:snapshot?.history||[],profileSynced:!!snapshot,...publicEquipment(wallet.equipment||snapshot,wallet,rewards,target.id),clan:clan?{name:clan.name,tag:clan.tag}:null,friendship:target.id===actor.id?"self":view.friends.some(p=>p.id===target.id)?"accepted":view.incoming.some(p=>p.id===target.id)?"incoming":view.outgoing.some(p=>p.id===target.id)?"outgoing":"none",privateAllowed:target.id!==actor.id&&!inActiveRound(rooms,actor.id,now)&&!inActiveRound(rooms,target.id,now)};
 }
 
 export class LobbyDirectory {
@@ -50,7 +50,7 @@ export class LobbyDirectory {
  const rooms=await this.ctx.storage.get("rooms")||{};const now=Date.now();
  const active=Object.values(rooms).reduce((n,r)=>n+r.tables.filter(t=>t.status==="active"&&t.seats.every(id=>r.players.some(p=>p.id===id&&now-(p.lastSeen||now)<=45000))).length,0);
  let chat=0;try{this.chatStorage().rows("SELECT COUNT(*) AS ok FROM axt_chat_private_read");chat=1}catch{}
- return reply({clans:1,chat,chatRevision:chat===1?2:0,profileRevision:1,stats:{...m,active}});
+ return reply({clans:1,chat,chatRevision:chat===1?2:0,profileRevision:1,crossplayRevision:1,stats:{...m,active}});
  }
  const {actor,action,startBlocked,...args}=await req.json();
  const clans=await this.ctx.storage.get("clans-v1")||emptyClans();
@@ -77,8 +77,16 @@ export class LobbyDirectory {
  const friends=await this.ctx.storage.get("friends-v1")||emptyFriends();touchFriends(friends,actor,now);await this.ctx.storage.put("friends-v1",friends);
  const personal=Object.values(rewards).filter(r=>r.accountId===actor.id);const w=wallet(actor.id);for(const r of personal){if(!w.seasonCredits.includes(r.id)){w.coins+=r.coins??[250,750,1500,3000][r.league];w.xp+=r.xp;w.seasonCredits.push(r.id)}}await this.ctx.storage.put("wallets",wallets);
  if(typeof action==="string"&&action.startsWith("clan")){const result=clanAction(clans,actor,w.xp,action,args,now);await this.ctx.storage.put("clans-v1",clans);await this.scheduleClanAlarm(clans);return reply(result.data,result.status)}
- if(action==="seasonRewards"){const clan=getClan(clans,actor.id);return reply({rewards:personal,wallet:w,clan:clan?{name:clan.name,tag:clan.tag}:null})}
- if(action==="syncProfile"){const snapshot=sanitizedSnapshot(args.profile);if(!snapshot)return reply({error:"Ungültiges Spielerprofil"},400);w.publicProfile=snapshot;await this.ctx.storage.put("wallets",wallets);return reply({ok:true});}
+ if(action==="seasonRewards"){const clan=getClan(clans,actor.id);return reply({rewards:personal,wallet:w,equipment:(w.equipment||w.publicProfile)?publicEquipment(w.equipment||w.publicProfile,w,rewards,actor.id):null,clan:clan?{name:clan.name,tag:clan.tag}:null})}
+ if(action==="syncProfile"){const snapshot=sanitizedSnapshot(args.profile);if(!snapshot)return reply({error:"Ungültiges Spielerprofil"},400);if(args.equipmentMode==="shared"&&!w.equipment)w.equipment=publicEquipment(w.publicProfile||snapshot,w,rewards,actor.id);w.publicProfile=snapshot;await this.ctx.storage.put("wallets",wallets);return reply({ok:true});}
+ if(action==="syncEquipment"){
+  const changes=args.changes,kinds=["title","frame","banner","avatar"];
+  if(!changes||typeof changes!=="object"||Array.isArray(changes)||Object.keys(changes).length===0||Object.keys(changes).some(k=>!kinds.includes(k)||typeof changes[k]!=="string"))return reply({error:"Ungültige Ausrüstung"},400);
+  const old=publicEquipment(w.equipment||w.publicProfile,w,rewards,actor.id);
+  const next=publicEquipment({...old,...changes},w,rewards,actor.id);
+  if(Object.keys(changes).some(k=>next[k]!==changes[k]))return reply({error:"Ausrüstung noch nicht freigeschaltet.",equipment:old},403);
+  w.equipment=next;await this.ctx.storage.put("wallets",wallets);return reply({ok:true,equipment:next});
+ }
  if(action==="progress"){const data=progressView(w,now);await this.ctx.storage.put("wallets",wallets);return reply(data)}
  if(action==="claimProgress"){const result=claimProgress(w,now,args);await this.ctx.storage.put("wallets",wallets);return reply(result.data||{error:result.error},result.status)}
  if(["friendState","friendRequest","friendRespond","friendRemove"].includes(action)){const result=friendAction(friends,actor,action,args,now);await this.ctx.storage.put("friends-v1",friends);return reply(result.data,result.status)}

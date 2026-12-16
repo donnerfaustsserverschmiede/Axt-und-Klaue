@@ -486,3 +486,19 @@ body.match-active{overflow:hidden;overscroll-behavior:none}
 @media(max-width:420px){#moderationTitle{text-align:right;font-size:25px}#moderationClose{padding:8px;font-size:11px}}
 
 .chat-role{display:inline-block;margin-left:.35em;font-family:system-ui,sans-serif;font-size:.74em;font-weight:800;letter-spacing:.015em;white-space:nowrap;vertical-align:baseline}.chat-role-master{color:#f5cf76}.chat-role-admin{color:#f3a5a1}.chat-role-moderator{color:#a7d7f0}.moderation-tile{width:100%;margin-top:8px}
+
+/* PC controls remain separate from Android's touch layout. */
+.pc-install-button{display:block;width:100%;margin-top:14px;min-height:44px;background:linear-gradient(145deg,#2c4052,#101d32);border:1px solid #ac925c;color:#f0d7a1}
+.pc-install-help{color:#d8e2eb;font-size:13px;line-height:1.55;text-align:left}
+.pc-install-menu{font-size:12px;white-space:nowrap;min-height:38px}
+@media(min-width:1000px) and (hover:hover) and (pointer:fine){
+ #gameScreen{grid-template-columns:minmax(150px,13vw) minmax(0,1fr) minmax(240px,19vw)}
+ #gameScreen #eventNotice:not(:empty){left:14vw;right:20vw}
+ .match-abilities,.match-command .match-selection{padding:14px}
+ #abilityBar button{font-size:14px;min-height:46px}
+ #gameScreen .match-bottom{padding:12px}
+ .match-selection .roster-unit{min-height:44px;font-size:12px}
+ .match-selection #ownership,.match-selection #lastMove{font-size:12px}
+ .match-abilities h2,.roster-heading h3{font-size:16px}
+ .norse-header-actions .pc-install-menu{min-width:120px;padding:8px 12px}
+}
