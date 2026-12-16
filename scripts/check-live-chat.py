@@ -19,10 +19,10 @@ def call(path,method="GET",data=None,token=None):
         except Exception: return ex.code,{}
 
 dns_failures=0
-for i in range(15):
+for i in range(30):
     try:
         status,health=call("/api/health")
-        if status==200 and health.get("chat")==1 and health.get("chatRevision")==2 and health.get("profileRevision")==1 and health.get("ok") is True:break
+        if status==200 and health.get("chat")==1 and health.get("chatRevision")==2 and health.get("profileRevision")==1 and health.get("moderationRevision")==1 and health.get("ok") is True:break
         print("Live health response:",status,health,flush=True)
     except urllib.error.URLError as ex:
         print("Live health request failed:",ex.reason,flush=True)
@@ -51,9 +51,15 @@ try:
         assert status==201,"Disposable test registration failed"
         accounts.append({"id":result["profile"]["id"],"token":result["token"],"password":password,"name":name})
     a,b,c=accounts
+    status,result=call("/api/player-profile?id=4d251122-5ebb-4ead-860f-47e3e2da94e3",token=a["token"])
+    assert status==200 and result["profile"]["name"]=="ThorsonDonnerfaust" and result["profile"]["staffRole"]=="master" and result["profile"]["canModerate"] is False,"Protected Master binding missing"
+    status,_=call("/api/moderation",token=a["token"])
+    assert status==403,"Normal player obtained team access"
+    status,_=call("/api/moderation","POST",{"targetId":b["id"],"action":"ban","minutes":-1,"reason":"Smoke test forged role","actorRole":"master"},a["token"])
+    assert status==403,"Forged team access was not blocked"
     msg="Private live chat smoke "+secrets.token_hex(4)
     status,result=call("/api/chat","POST",{"action":"send","channel":"private","targetId":b["id"],"message":msg,"clientId":secrets.token_hex(16)},a["token"])
-    assert status==200 and any(m["message"]==msg and m["mine"] is True for m in result["messages"]),"Private send failed"
+    assert status==200 and any(m["message"]==msg and m["mine"] is True and m["staffRole"]=="player" for m in result["messages"]),"Private send failed"
     status,result=call("/api/chat","POST",{"action":"read","channel":"global"},b["token"])
     assert status==200 and result.get("privateUnread")==1,"Unread private message alert not raised"
     status,result=call("/api/chat","POST",{"action":"read","channel":"private","targetId":a["id"]},b["token"])

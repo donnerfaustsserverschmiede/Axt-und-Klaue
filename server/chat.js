@@ -48,7 +48,7 @@ export class ChatStore{
    const seen=recent.filter(r=>r.author_id===s.recipient).at(-1)?.id;
    if(seen)this.sql.exec("INSERT INTO axt_chat_private_read(reader_id,sender_id,last_id) VALUES(?,?,?) ON CONFLICT(reader_id,sender_id) DO UPDATE SET last_id=MAX(last_id,excluded.last_id)",actor.id,s.recipient,seen);
   }
-  return {roomKey,title:s.title,messages:items,visibleIds:recent.map(r=>r.id),reset:after===0||!!(recent.length&&after<recent[0].id&&recent.length===PAGE),...this.unread(actor,now)};
+  return {roomKey,title:s.title,messages:items,visibleIds:recent.map(r=>r.id),visibleAuthors:[...new Set(recent.map(r=>r.author_id))],reset:after===0||!!(recent.length&&after<recent[0].id&&recent.length===PAGE),...this.unread(actor,now)};
  }
  action(clans,friends,actor,args,now=Date.now()){
   if(!validId(actor?.id)||typeof actor.name!=="string")return err(401,"Anmeldung erforderlich.");

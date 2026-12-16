@@ -1,5 +1,5 @@
 (function(root){"use strict";
-function mount({load,friend,canMessage,onMessage,ownProfile,ownOptions,onOwnNavigate}){
+function mount({load,friend,canMessage,onMessage,ownProfile,ownOptions,onOwnNavigate,onModerate}){
  const dialog=document.getElementById("playerCardDialog"),host=document.getElementById("playerCardContent"),closeButton=document.getElementById("playerCardClose"),title=document.getElementById("playerCardTitle");
  let generation=0,controller=null;
  const n=(tag,text)=>{const a=document.createElement(tag);if(text!=null)a.textContent=text;return a};
@@ -13,7 +13,7 @@ function mount({load,friend,canMessage,onMessage,ownProfile,ownOptions,onOwnNavi
   }
   title.textContent="Spielerprofil";
   const privateDisabled=!canMessage()||!p.privateAllowed;
-  const options={public:true,title:p.equipmentNames?.title||"Wanderer",frameName:p.equipmentNames?.frame||"Standard",bannerName:p.equipmentNames?.banner||"Standard",avatarName:p.equipmentNames?.avatar||"Standard",clan:p.clan,statsSource:p.profileSynced?"local":"online",
+  const options={public:true,title:p.equipmentNames?.title||"Wanderer",frameName:p.equipmentNames?.frame||"Standard",bannerName:p.equipmentNames?.banner||"Standard",avatarName:p.equipmentNames?.avatar||"Standard",clan:p.clan,staffRole:p.staffRole,canModerate:p.canModerate,onModerate:()=>onModerate?.(p.id),statsSource:p.profileSynced?"local":"online",
    friendLabel:p.friendship==="accepted"?"Bereits befreundet":p.friendship==="outgoing"?"Anfrage gesendet":p.friendship==="incoming"?"Anfrage annehmen":"Als Freund hinzufügen",
    friendDisabled:busy||["accepted","outgoing"].includes(p.friendship),messageDisabled:privateDisabled,
    actionHint:privateDisabled?"Private Nachrichten sind außerhalb einer laufenden Partie verfügbar.":"",actionStatus,

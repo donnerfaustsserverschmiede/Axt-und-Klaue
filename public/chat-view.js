@@ -3,10 +3,12 @@ const LANGS=[["de","Deutsch"],["en","English"],["fr","Français"],["es","Españo
 const PREF="axt-chat-language-v1";
 const n=(tag,text,cls)=>{const a=document.createElement(tag);if(text!=null)a.textContent=text;if(cls)a.className=cls;return a};
 const choice=(value,label)=>{const a=n("option",label);a.value=value;return a};
+const roleLabels={master:"MASTER",admin:"ADMINISTRATOR",moderator:"MODERATOR"};
+function appendRole(parent,role){if(Object.hasOwn(roleLabels,role))parent.append(n("span","["+roleLabels[role]+"]","chat-role chat-role-"+role));}
 function merge(previous,data){
  const retained=data.reset||previous.roomKey!==data.roomKey?[]:previous.messages.filter(m=>data.visibleIds.includes(m.id));
  const all=new Map(retained.map(m=>[m.id,m]));for(const m of data.messages)all.set(m.id,m);
- return {roomKey:data.roomKey,title:data.title,messages:[...all.values()].sort((a,b)=>a.id-b.id).slice(-60)};
+ return {roomKey:data.roomKey,title:data.title,messages:[...all.values()].map(m=>data.roleByPlayer&&Object.hasOwn(data.roleByPlayer,m.playerId)?{...m,staffRole:data.roleByPlayer[m.playerId]}:m).sort((a,b)=>a.id-b.id).slice(-60)};
 }
 function mount({request,search,identity,onPlayer}){
  const $=id=>document.getElementById(id);
@@ -25,21 +27,21 @@ function mount({request,search,identity,onPlayer}){
  function resetRequest(){epoch++;clearTimeout(timer);timer=null;poll?.abort();poll=null;searchController?.abort();searchController=null}
  function renderPreview(fallback){
   const messages=state("global").messages.slice(-2);
-  const sig=messages.length?messages.map(m=>m.id).join(","):fallback||"Noch keine Nachrichten.";
+  const sig=messages.length?messages.map(m=>m.id+":"+m.staffRole).join(","):fallback||"Noch keine Nachrichten.";
   if(sig===previewSignature)return;previewSignature=sig;
   if(!messages.length){lines.replaceChildren(n("span",fallback||"Noch keine Nachrichten."));return}
-  lines.replaceChildren(...messages.map((m,i)=>{const row=n("span",null,i===messages.length-1?"chat-new":null);row.append(n("b",m.name+": "),document.createTextNode(m.message));return row}));
+  lines.replaceChildren(...messages.map((m,i)=>{const row=n("span",null,i===messages.length-1?"chat-new":null);const b=n("b",m.name);appendRole(b,m.staffRole);row.append(b,document.createTextNode(": "+m.message));return row}));
  }
  const label=()=>channel==="global"?"Global":channel==="language"?LANGS.find(x=>x[0]===language)[1]:channel==="clan"?"Clanchat":contacts.get(recipient)?.name||"Privat";
  function renderRoom(force=false,hint){
   if(!dialog.open)return;
-  const data=state(key()),sig=key()+"|"+data.roomKey+"|"+data.messages.map(m=>m.id).join(",")+"|"+(hint||"");
+  const data=state(key()),sig=key()+"|"+data.roomKey+"|"+data.messages.map(m=>m.id+":"+m.staffRole).join(",")+"|"+(hint||"");
   roomTitle.textContent=channel==="language"?label():(data.title||label());
   if(!force&&sig===lastRendered)return;
   const bottom=force||host.scrollHeight-host.scrollTop-host.clientHeight<70;
   lastRendered=sig;
   if(!data.messages.length){host.replaceChildren(n("p",hint||"Noch keine Nachrichten.","chat-empty"));return}
-  host.replaceChildren(...data.messages.map(m=>{const box=n("article",null,"chat-message"+(m.mine?" mine":""));const meta=n("div",null,"chat-message-meta"),time=n("time",new Date(m.at).toLocaleTimeString("de-DE",{hour:"2-digit",minute:"2-digit"}));time.dateTime=new Date(m.at).toISOString();const name=n("button",m.mine?"Du":m.name,"chat-player-link");name.type="button";name.disabled=!m.playerId;name.onclick=()=>onPlayer?.(m.playerId);meta.append(name,time);box.append(meta,n("p",m.message));return box}));
+  host.replaceChildren(...data.messages.map(m=>{const box=n("article",null,"chat-message"+(m.mine?" mine":""));const meta=n("div",null,"chat-message-meta"),time=n("time",new Date(m.at).toLocaleTimeString("de-DE",{hour:"2-digit",minute:"2-digit"}));time.dateTime=new Date(m.at).toISOString();const name=n("button",m.mine?"Du":m.name,"chat-player-link");appendRole(name,m.staffRole);name.type="button";name.disabled=!m.playerId;name.onclick=()=>onPlayer?.(m.playerId);meta.append(name,time);box.append(meta,n("p",m.message));return box}));
   if(bottom)host.scrollTop=host.scrollHeight;
  }
  function syncContacts(list){
@@ -84,7 +86,7 @@ function mount({request,search,identity,onPlayer}){
    }
    if(k==="private:"){if(current()){allow(false);say("Spieler auswählen");renderRoom(false,"Wähle einen Spieler oder suche nach einem Namen.");connection(true)}return}
    const data=await request(argsFor(k),controller.signal);if(!current()||selected()!==k)return;
-   apply(k,data);connection(true);if(dialog.open){say("● Live");allow(true)}
+   apply(k,data);connection(true);if(dialog.open){const m=data.moderation;if(m?.timeoutUntil>Date.now()){say("Chat-Timeout bis "+new Date(m.timeoutUntil).toLocaleString("de-DE",{timeZone:"Europe/Berlin"})+" Uhr."+(m.timeoutReason?" Grund: "+m.timeoutReason:""),true);allow(false)}else{say("● Live");allow(true)}}
   }catch(e){if(!current()||e.name==="AbortError")return;
    if(e.status===403||e.status===404||e.code==="IN_MATCH"){cache.delete(k);if(dialog.open){allow(false);renderRoom(true,e.message);say(e.message,true)}else{renderPreview("Chat gerade nicht verfügbar.");connection(false,"Nicht verfügbar")}}
    else{connection(false, e.status===401?"Anmeldung erforderlich":"Verbindung");if(dialog.open){allow(false);say(e.message||"Chat derzeit nicht verfügbar.",true)}else renderPreview("Chat derzeit nicht verfügbar.")}
@@ -117,12 +119,12 @@ function mount({request,search,identity,onPlayer}){
   const clientId=pending.id;
   try{const data=await request({...argsFor(k,"send"),message,clientId});
    if(account===id&&epoch===version&&dialog.open&&key()===k){apply(k,data);input.value="";pending=null;host.scrollTop=host.scrollHeight;say("● Live");allow(true)}
-  }catch(err){if(account===id&&epoch===version&&dialog.open){say(err.message||"Nachricht nicht gesendet. Bitte erneut versuchen.",true);if(err.status===403||err.status===404||err.code==="IN_MATCH"){cache.delete(k);renderRoom(true,err.message);allow(false)}}}
+  }catch(err){if(account===id&&epoch===version&&dialog.open){say(err.message||"Nachricht nicht gesendet. Bitte erneut versuchen.",true);if(err.code==="CHAT_TIMEOUT"){allow(false)}else if(err.status===403||err.status===404||err.code==="IN_MATCH"){cache.delete(k);renderRoom(true,err.message);allow(false)}}}
   finally{sending=false;if(account===id&&epoch===version)allow(ready);schedule(0)}
  };
  document.addEventListener("visibilitychange",()=>{resetRequest();if(!document.hidden)schedule(0)});
  root.addEventListener("online",()=>schedule(0));root.addEventListener("offline",()=>{resetRequest();allow(false);connection(false,"Offline");say("Keine Verbindung.",true)});
  return {setActive,openPrivate(p){if(!active||!account||!p?.id)return false;contacts.set(p.id,p);recipient=p.id;syncContacts([]);if(!dialog.open)dialog.showModal();selectChannel("private");return true},close(){if(dialog.open){dialog.close();return true}return false}};
 }
-const api={mount,merge,LANGS};root.AxtChatView=api;if(typeof module!=="undefined")module.exports=api;
+const api={mount,merge,LANGS,appendRole};root.AxtChatView=api;if(typeof module!=="undefined")module.exports=api;
 })(globalThis);

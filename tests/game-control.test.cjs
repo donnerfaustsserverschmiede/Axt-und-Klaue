@@ -18,7 +18,7 @@ test("configuration comes from the website and validates the contract",async()=>
 });
 test("health and news use website configuration; unhealthy lobby is not reported healthy",async()=>{
  const {default:worker}=await import("../server/worker.js");
- const env={DB:{prepare:()=>({all:async()=>({results:[]})})},WEBSITE:{fetch:async()=>Response.json(config)},LOBBIES:{idFromName:v=>v,get:()=>({fetch:async()=>Response.json({clans:1,stats:{completed:2,draws:1,decisive:1,active:0}})})}};
+ const env={DB:{batch:async()=>[],prepare:()=>({bind(){return this},all:async()=>({results:[]})})},WEBSITE:{fetch:async()=>Response.json(config)},LOBBIES:{idFromName:v=>v,get:()=>({fetch:async()=>Response.json({clans:1,stats:{completed:2,draws:1,decisive:1,active:0}})})}};
  const request=path=>new Request("https://game.example"+path);
  const health=await worker.fetch(request("/api/health"),env);assert.equal(health.status,200);assert.equal((await health.json()).control.connected,true);
  assert.deepEqual(await (await worker.fetch(request("/api/news"),env)).json(),{announcements:config.announcements});
@@ -28,7 +28,7 @@ test("health and news use website configuration; unhealthy lobby is not reported
 test("authenticated lobby gate blocks new matches but not active moves",async()=>{
  const {default:worker}=await import("../server/worker.js");
  let forwarded=[];
- const env={DB:{prepare:()=>({bind(){return this},first:async()=>({id:"test",login_name:"Player",profile_json:"{}"})})},WEBSITE:{fetch:async()=>Response.json({...config,maintenanceRequested:true})},LOBBIES:{idFromName:v=>v,get:()=>({fetch:async(_,init)=>{const b=JSON.parse(init.body);forwarded.push(b);return b.startBlocked?Response.json({error:b.startBlocked},{status:503}):Response.json({ok:true})}})}};
+ const env={DB:{batch:async()=>[],prepare:()=>({bind(){return this},all:async()=>({results:[]}),first:async()=>({id:"test",login_name:"Player",profile_json:"{}"})})},WEBSITE:{fetch:async()=>Response.json({...config,maintenanceRequested:true})},LOBBIES:{idFromName:v=>v,get:()=>({fetch:async(_,init)=>{const b=JSON.parse(init.body);forwarded.push(b);return b.startBlocked?Response.json({error:b.startBlocked},{status:503}):Response.json({ok:true})}})}};
  const act=action=>worker.fetch(new Request("https://game.example/api/lobby",{method:"POST",headers:{Authorization:"Bearer "+"a".repeat(64)},body:JSON.stringify({action})}),env);
  for(const a of ["create","join","seat","search"])assert.equal((await act(a)).status,503);
  for(const a of ["move","draw","resign","state","leave"])assert.equal((await act(a)).status,200);
