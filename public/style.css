@@ -502,3 +502,16 @@ body.match-active{overflow:hidden;overscroll-behavior:none}
  .match-abilities h2,.roster-heading h3{font-size:16px}
  .norse-header-actions .pc-install-menu{min-width:120px;padding:8px 12px}
 }
+
+/* iOS/iPadOS Web-App: respect the notch, standalone status bar and home indicator.
+   The hosted iOS client adds this class; the native Android shell is unaffected. */
+.ios-web-app .login-screen{padding: max(24px,env(safe-area-inset-top)) max(24px,env(safe-area-inset-right)) max(24px,env(safe-area-inset-bottom)) max(24px,env(safe-area-inset-left))}
+.ios-web-app #mainMenu{padding-top:env(safe-area-inset-top);padding-bottom:env(safe-area-inset-bottom);padding-inline:env(safe-area-inset-left) env(safe-area-inset-right)}
+.ios-web-app #menuPanel{padding-top:max(18px,env(safe-area-inset-top));padding-bottom:max(18px,env(safe-area-inset-bottom));padding-left:max(12px,env(safe-area-inset-left));padding-right:max(12px,env(safe-area-inset-right))}
+.ios-web-app #gameScreen{padding-top:env(safe-area-inset-top);padding-left:env(safe-area-inset-left);padding-right:env(safe-area-inset-right)}
+.ios-web-app #gameScreen #eventNotice:not(:empty){top:calc(48px + env(safe-area-inset-top))}
+.ios-web-app #matchMenu,.ios-web-app #playerCardDialog,.ios-web-app #moderationDialog{padding-top:max(13px,env(safe-area-inset-top));padding-bottom:max(13px,env(safe-area-inset-bottom));padding-left:max(13px,env(safe-area-inset-left));padding-right:max(13px,env(safe-area-inset-right))}
+.ios-web-app .norse-chat-shell{padding-top:max(10px,env(safe-area-inset-top));padding-bottom:max(10px,env(safe-area-inset-bottom));padding-left:max(10px,env(safe-area-inset-left));padding-right:max(10px,env(safe-area-inset-right))}
+.ios-web-app :is(input,textarea,select){font-size:max(16px,1em)}
+.ios-web-app .norse-header-actions #pcInstallMenu{min-width:36px;width:auto;font-size:12px;padding:4px}
+.ios-web-app #pcInstallLogin[hidden],.ios-web-app #pcInstallMenu[hidden]{display:none!important}

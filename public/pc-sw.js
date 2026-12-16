@@ -1,6 +1,6 @@
 // Only static, same-origin game resources are ever cached. Authentication, API and
 // multiplayer traffic are deliberately never intercepted, even while offline.
-const CACHE="axt-klaue-pc-shell-v1";
+const CACHE="axt-klaue-pc-shell-v2";
 const ASSETS=new Set(["/","/ai.js","/app.js","/beta-view.js","/board3d.js","/chat-view.js","/clan-hall.webp","/clan-rules.js","/clan-view.js","/collection-view.js","/cosmetic-avatar-raven.webp","/cosmetic-avatar-wolf.webp","/cosmetic-banner-dragon.webp","/cosmetic-banner-rune.webp","/cosmetic-banner-shield.webp","/cosmetic-frame-jarl.webp","/cosmetic-frame-rune.webp","/cosmetic-frame-shield.webp","/cosmetics.js","/engine.js","/hero-menu.webp","/index.html","/menu.js","/merchant-hall.webp","/merchant.js","/moderation-view.js","/news-banner.webp","/news.js","/nordic-atlas.webp","/pc-app.js","/pc-icon-192.png","/pc-icon-512.png","/pc-manifest.json","/player-card.js","/profile-hall.webp","/profile-view.js","/progress.js","/sound.js","/stone-recording.js","/storm-sea.svg","/style.css","/terrain-islands.webp","/terrain-sea.png"]);
 function eligible(request,origin){
  const url=new URL(request.url);
