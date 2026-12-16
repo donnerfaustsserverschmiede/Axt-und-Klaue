@@ -514,4 +514,4 @@ body.match-active{overflow:hidden;overscroll-behavior:none}
 .ios-web-app .norse-chat-shell{padding-top:max(10px,env(safe-area-inset-top));padding-bottom:max(10px,env(safe-area-inset-bottom));padding-left:max(10px,env(safe-area-inset-left));padding-right:max(10px,env(safe-area-inset-right))}
 .ios-web-app :is(input,textarea,select){font-size:max(16px,1em)}
 .ios-web-app .norse-header-actions #pcInstallMenu{min-width:36px;width:auto;font-size:12px;padding:4px}
-.ios-web-app #pcInstallLogin[hidden],.ios-web-app #pcInstallMenu[hidden]{display:none!important}
+#pcInstallLogin[hidden],#pcInstallMenu[hidden]{display:none!important}
