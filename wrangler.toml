@@ -1,4 +1,4 @@
-name = "democrat---the-game"
+name = "axt-und-klaue"
 compatibility_date = "2025-01-01"
 main = "server/worker.js"
 
