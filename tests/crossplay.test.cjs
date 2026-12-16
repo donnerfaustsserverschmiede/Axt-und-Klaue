@@ -39,7 +39,9 @@ test("Android and PC share real account credentials, wallet, inventory, equipmen
   const shop=(await act(android,aToken,"shop")).data,offer=shop.catalog.find(i=>i.price<=450);assert.ok(offer);
   assert.equal((await act(android,aToken,"buy",{id:offer.id})).status,200);
   assert.equal((await act(android,aToken,"syncEquipment",{changes:{frame:"bronze",title:"shield"}})).status,200);
+  assert.equal((await act(android,aToken,"syncProfile",{equipmentMode:"shared",profile:{title:"shield",frame:"bronze",played:10,wins:5,losses:3,draws:2,history:[{result:"blue",date:"2026-12-16T10:00:00Z"}]}})).status,200);
   assert.equal((await act(pc,aPCToken,"syncProfile",{equipmentMode:"shared",profile:{title:"wanderer",frame:"",played:0,wins:0,losses:0,draws:0}})).status,200);
+  const profile=(await req(pc,"player-profile?id="+aId,null,bToken)).data.profile;assert.equal(profile.played,10);assert.equal(profile.history.length,1);
   const shared=(await act(pc,aPCToken,"seasonRewards")).data;assert.ok(shared.wallet.owned.includes(offer.id));assert.equal(shared.wallet.coins,450-offer.price);assert.equal(shared.equipment.frame,"bronze");assert.equal(shared.equipment.title,"shield");
   assert.equal((await act(pc,aPCToken,"syncEquipment",{changes:{frame:"shop-dragon"}})).status,403);
   const wait=await act(android,aToken,"search",{mode:"casual",deadline:Date.now()+600000,platform:"Android"});assert.equal(wait.data.waiting,true);
