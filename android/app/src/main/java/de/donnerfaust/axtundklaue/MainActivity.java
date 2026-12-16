@@ -2,6 +2,8 @@ package de.donnerfaust.axtundklaue;
 
 import android.app.Activity;
 import android.app.AlertDialog;
+import android.content.ActivityNotFoundException;
+import android.content.Intent;
 import android.os.Build;
 import android.os.Bundle;
 import android.graphics.Color;
@@ -57,9 +59,23 @@ public final class MainActivity extends Activity {
         web.setWebChromeClient(new WebChromeClient());
         web.setWebViewClient(new WebViewClient() {
             @Override public boolean shouldOverrideUrlLoading(WebView view, WebResourceRequest request) {
-                return !trusted(request.getUrl());
+                Uri uri=request.getUrl();
+                if (request.isForMainFrame() && request.hasGesture() && started && trustedPage(view) && discordInvite(uri)) {
+                    openDiscord(uri);
+                    return true;
+                }
+                return !trusted(uri);
             }
-            @Override public boolean shouldOverrideUrlLoading(WebView view, String url) { return !trusted(Uri.parse(url)); }
+            // API 23 uses the legacy callback. Only the exact hard-coded invite
+            // from the trusted game page may leave the app.
+            @Override public boolean shouldOverrideUrlLoading(WebView view, String url) {
+                Uri uri=Uri.parse(url);
+                if (Build.VERSION.SDK_INT < 24 && started && trustedPage(view) && discordInvite(uri)) {
+                    openDiscord(uri);
+                    return true;
+                }
+                return !trusted(uri);
+            }
             @Override public WebResourceResponse shouldInterceptRequest(WebView view, WebResourceRequest request) {
                 Uri u=request.getUrl();
                 if ("https".equals(u.getScheme()) && "democrat---the-game.donnergardfollowers.workers.dev".equals(u.getHost()) && u.getPath()!=null && u.getPath().startsWith("/api/")) return null;
@@ -159,6 +175,24 @@ public final class MainActivity extends Activity {
         web.loadUrl("https://"+HOST+"/index.html");
         new Thread(()->content.cleanup(directory),"axt-content-cleanup").start();
         new UpdateManager(this).check();
+    }
+    private static boolean discordInvite(Uri uri) {
+        return "https://discord.gg/HbzprvcHXZ".equals(uri.toString());
+    }
+    private static boolean trustedPage(WebView view) {
+        String current=view.getUrl();
+        return current!=null && trusted(Uri.parse(current));
+    }
+    private void openDiscord(Uri uri) {
+        try {
+            Intent intent=new Intent(Intent.ACTION_VIEW,uri);
+            intent.addCategory(Intent.CATEGORY_BROWSABLE);
+            startActivity(intent);
+        } catch(ActivityNotFoundException | SecurityException ex) {
+            new AlertDialog.Builder(this).setTitle("Discord")
+                .setMessage("Kein Browser oder keine passende App verfügbar. Einladung: "+uri)
+                .setPositiveButton("OK",null).show();
+        }
     }
     private static boolean trusted(Uri uri) {
         return "https".equals(uri.getScheme()) && HOST.equals(uri.getHost()) && uri.getPort()==-1 && uri.getUserInfo()==null;

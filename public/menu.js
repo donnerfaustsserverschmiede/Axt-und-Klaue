@@ -1,5 +1,7 @@
 (()=>{"use strict";
 const $=id=>document.getElementById(id),P=globalThis.AxtProgress, E=globalThis.AxtKlaue;
+// Native WebView opens the allowlisted invite externally; browser users keep the game tab.
+if(location.hostname==="app.axtundklaue.local"&&$("discordLink"))$("discordLink").target="_self";
 let screen="splash",active=null,profiles=[],guest=null,matchMode="local",newsPanel=null,profilePanel=null,merchantPanel=null,collectionPanel=null,clanPanel=null,betaPanel=null;const key="axt-klaue-profiles-v1",preferenceKey="axt-klaue-preferences-v1";
 let preferences={coordinates:true,highlights:true,lightning:true,soundVolume:.65};
 try{const p=JSON.parse(localStorage.getItem(preferenceKey));if(p&&typeof p==="object"){for(const k of ["coordinates","highlights","lightning"])preferences[k]=p[k]!==false;if(typeof p.soundVolume==="number"&&Number.isFinite(p.soundVolume))preferences.soundVolume=Math.max(0,Math.min(1,p.soundVolume));}const rows=JSON.parse(localStorage.getItem(key));if(Array.isArray(rows))profiles=rows.filter(p=>p&&typeof p.id==="string"&&typeof p.name==="string"&&Number.isFinite(p.xp));}catch{}
