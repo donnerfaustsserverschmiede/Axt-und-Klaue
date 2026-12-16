@@ -2,6 +2,7 @@ import "../public/engine.js";
 import {emptyClans,getClan,clanAction,cleanupClanAccount,advanceWars,warForPlayer,recordClanGame} from "./clans.js";
 import {recordProgress,progressView,claimProgress} from "./beta-progress.js";
 import {emptyFriends,touchFriends,friendView,friendAction,cleanupFriends,areFriends} from "./friends.js";
+import {ChatStore} from "./chat.js";
 const E=globalThis.AxtKlaue;
 const league=p=>p>=3000?3:p>=1500?2:p>=500?1:0;
 const catalog=[{id:"shop-rune",kind:"frame",name:"Runenrahmen",price:250},{id:"shop-dragon",kind:"frame",name:"Drachenrahmen",price:750},{id:"shop-raven",kind:"banner",name:"Rabenbanner",price:400},{id:"shop-aurora",kind:"banner",name:"Nordlichtbanner",price:1200},{id:"shop-jarl",kind:"title",name:"Runenmeister",price:600},{id:"shop-avatar",kind:"avatar",name:"Rabenemblem",price:300}];
@@ -9,8 +10,17 @@ const monthlyNames=["Eisrunenrahmen","Odins Rabenbanner","Weltenbaumrahmen","Stu
 const themes=["Frost und Eis","Odins Raben","Erwachen der Natur","Frühlingsstürme","Blütezeit","Sommersonnenwende","Seefahrer","Sommerernte","Erntedank","Nebel und Ahnen","Dunkle Zeit","Julfest"];
 const monthlyItem=month=>{const i=Number(month.slice(-2))-1;return {id:"month-"+month,kind:[0,2,5,7,9,11].includes(i)?"frame":"banner",name:monthlyNames[i]+" · "+month,price:900,theme:themes[i],month}};
 const reply=(data,status=200)=>Response.json(data,{status});
+export function inActiveRound(rooms,id,now=Date.now()){
+ return Object.values(rooms).some(r=>r.players.some(p=>p.id===id&&now-(p.lastSeen||now)<=45000)&&r.tables.some(t=>t.status==="active"&&!t.game?.winner&&t.seats.includes(id)));
+}
+function publicPlayerProfile(target,clans,friends,wallets,rooms,actor,now){
+ const wallet=wallets[target.id]||{},stats=wallet.onlineStats||{},clan=getClan(clans,target.id),view=friendView(friends,actor,now);
+ return {id:target.id,name:target.name,level:1+Math.floor(Math.max(0,Number(wallet.xp)||0)/100),onlineStats:{played:Number(stats.played)||0,wins:Number(stats.wins)||0,losses:Number(stats.losses)||0,draws:Number(stats.draws)||0},clan:clan?{name:clan.name,tag:clan.tag}:null,friendship:target.id===actor.id?"self":view.friends.some(p=>p.id===target.id)?"accepted":view.incoming.some(p=>p.id===target.id)?"incoming":view.outgoing.some(p=>p.id===target.id)?"outgoing":"none",privateAllowed:target.id!==actor.id&&!inActiveRound(rooms,actor.id,now)&&!inActiveRound(rooms,target.id,now)};
+}
+
 export class LobbyDirectory {
  constructor(ctx){this.ctx=ctx}
+ chatStorage(){return this.chatStore??=new ChatStore(this.ctx.storage.sql)}
  async scheduleClanAlarm(clans){const store=this.ctx.storage;if(typeof store.setAlarm!=="function")return;const deadlines=Object.values(clans.wars).map(w=>w.endsAt);const target=deadlines.length?Math.min(...deadlines):null;const current=typeof store.getAlarm==="function"?await store.getAlarm():null;if(target!==null&&current!==target)await store.setAlarm(target);else if(target===null&&current!==null&&typeof store.deleteAlarm==="function")await store.deleteAlarm()}
  async alarm(){return this.ctx.blockConcurrencyWhile(async()=>{const clans=await this.ctx.storage.get("clans-v1")||emptyClans();advanceWars(clans,Date.now());await this.ctx.storage.put("clans-v1",clans);await this.scheduleClanAlarm(clans)})}
  async fetch(req){return this.ctx.blockConcurrencyWhile(async()=>{
@@ -18,11 +28,26 @@ export class LobbyDirectory {
  const m=await this.ctx.storage.get("admin-match-stats-v1")||{completed:0,decisive:0,draws:0};
  const rooms=await this.ctx.storage.get("rooms")||{};const now=Date.now();
  const active=Object.values(rooms).reduce((n,r)=>n+r.tables.filter(t=>t.status==="active"&&t.seats.every(id=>r.players.some(p=>p.id===id&&now-(p.lastSeen||now)<=45000))).length,0);
- return reply({clans:1,stats:{...m,active}});
+ let chat=0;try{this.chatStorage().rows("SELECT 1 AS ok");chat=1}catch{}
+ return reply({clans:1,chat,stats:{...m,active}});
  }
  const {actor,action,startBlocked,...args}=await req.json();
  const clans=await this.ctx.storage.get("clans-v1")||emptyClans();
- if(route==="/clan-account-delete"){cleanupClanAccount(clans,actor.id,Date.now());const friends=await this.ctx.storage.get("friends-v1")||emptyFriends();cleanupFriends(friends,actor.id);const fields={"clans-v1":clans,"friends-v1":friends};for(const key of ["wallets","scores","queue","outcomes"]){const value=await this.ctx.storage.get(key)||{};delete value[actor.id];fields[key]=value}const rewards=await this.ctx.storage.get("seasonRewards")||{};for(const [key,row] of Object.entries(rewards))if(row.accountId===actor.id)delete rewards[key];fields.seasonRewards=rewards;const rooms=await this.ctx.storage.get("rooms")||{};for(const [code,room] of Object.entries(rooms))if(room.players.some(p=>p.id===actor.id))delete rooms[code];fields.rooms=rooms;await this.ctx.storage.put(fields);await this.scheduleClanAlarm(clans);return reply({ok:true});}
+ if(route==="/chat"){
+  const now=Date.now();
+  if(args.channel==="private"&&["read","send"].includes(action)){
+   const rooms=await this.ctx.storage.get("rooms")||{};
+   if(inActiveRound(rooms,actor.id,now)||inActiveRound(rooms,args.targetId,now))return reply({error:"Private Nachrichten sind während einer laufenden Partie nicht verfügbar.",code:"IN_MATCH"},409);
+  }
+  const friends=await this.ctx.storage.get("friends-v1")||emptyFriends();
+  const result=this.chatStorage().action(clans,friends,actor,{action,...args},now);return reply(result.data,result.status)
+ }
+ if(route==="/player-profile"){
+  const target=args.target;if(!target?.id||typeof target.name!=="string")return reply({error:"Spieler nicht gefunden"},404);
+  const [friends,wallets,rooms]=await Promise.all([this.ctx.storage.get("friends-v1"),this.ctx.storage.get("wallets"),this.ctx.storage.get("rooms")]);
+  return reply({profile:publicPlayerProfile(target,clans,friends||emptyFriends(),wallets||{},rooms||{},actor,Date.now())});
+ }
+ if(route==="/clan-account-delete"){if(this.ctx.storage.sql)this.chatStorage().deleteAccount(actor.id);cleanupClanAccount(clans,actor.id,Date.now());const friends=await this.ctx.storage.get("friends-v1")||emptyFriends();cleanupFriends(friends,actor.id);const fields={"clans-v1":clans,"friends-v1":friends};for(const key of ["wallets","scores","queue","outcomes"]){const value=await this.ctx.storage.get(key)||{};delete value[actor.id];fields[key]=value}const rewards=await this.ctx.storage.get("seasonRewards")||{};for(const [key,row] of Object.entries(rewards))if(row.accountId===actor.id)delete rewards[key];fields.seasonRewards=rewards;const rooms=await this.ctx.storage.get("rooms")||{};for(const [code,room] of Object.entries(rooms))if(room.players.some(p=>p.id===actor.id))delete rooms[code];fields.rooms=rooms;await this.ctx.storage.put(fields);await this.scheduleClanAlarm(clans);return reply({ok:true});}
  const rooms=await this.ctx.storage.get("rooms")||{};
  const metrics=await this.ctx.storage.get("admin-match-stats-v1")||{completed:0,decisive:0,draws:0};
  const now=Date.now(), outcomes=await this.ctx.storage.get("outcomes")||{},scores=await this.ctx.storage.get("scores")||{},queue=await this.ctx.storage.get("queue")||{},rewards=await this.ctx.storage.get("seasonRewards")||{};
@@ -55,7 +80,7 @@ export class LobbyDirectory {
  for(const [id,o] of Object.entries(outcomes))if(now-o.at>300000)delete outcomes[id];
  const room=Object.values(rooms).find(r=>r.players.some(p=>p.id===actor.id));
  if(room)room.players.find(p=>p.id===actor.id).lastSeen=now;actor.lastSeen=now;await this.ctx.storage.put({rooms,outcomes,scores,wallets,"clans-v1":clans,"admin-match-stats-v1":metrics});await this.scheduleClanAlarm(clans);
- const view=r=>({mode:r.mode||null,code:r.code,name:r.name,private:r.private,locked:!!r.passwordHash,host:r.host,players:r.players,tables:r.tables,chat:r.chat});
+ const view=r=>({mode:r.mode||null,code:r.code,name:r.name,private:r.private,locked:!!r.passwordHash,host:r.host,players:r.players,tables:r.tables.map(t=>{const {matchChat,...rest}=t;return t.seats.includes(actor.id)?{...rest,matchChat:matchChat||[]}:rest}),chat:r.tables.some(t=>t.status==="active"&&!t.game?.winner&&t.seats.includes(actor.id))?[]:r.chat});
  const hash=async p=>Array.from(new Uint8Array(await crypto.subtle.digest("SHA-256",new TextEncoder().encode(p))),b=>b.toString(16).padStart(2,"0")).join("");
  if(action==="friendInvite"){if(startBlocked)return reply({error:startBlocked,code:"ONLINE_START_BLOCKED"},503);const target=args.targetId;if(typeof target!=="string"||!areFriends(friends,actor.id,target))return reply({error:"Nur bestätigte Freunde können eingeladen werden."},403);if(room&&(room.mode||room.host!==actor.id||room.players.length>=4))return reply({error:"Verlasse zuerst deine derzeitige Partie."},409);let r=room;if(!r){const code=crypto.randomUUID().replaceAll("-","").slice(0,12);r=rooms[code]={code,name:"Freunde · "+actor.name,private:true,host:actor.id,players:[actor],tables:[{seats:[null,null],status:"waiting"},{seats:[null,null],status:"waiting"}],chat:[]}}for(const [id,i] of Object.entries(friends.invites))if(i.from===actor.id&&i.to===target)delete friends.invites[id];const id=crypto.randomUUID();friends.invites[id]={id,from:actor.id,to:target,code:r.code,expires:now+300000};await this.ctx.storage.put({rooms,"friends-v1":friends});return reply({room:view(r)})}
  if(action==="friendInvitation"){const i=typeof args.id==="string"?friends.invites[args.id]:null;if(!i||i.to!==actor.id||!areFriends(friends,i.from,actor.id))return reply({error:"Einladung nicht verfügbar."},404);if(args.accept===false){delete friends.invites[i.id];await this.ctx.storage.put("friends-v1",friends);return reply(friendView(friends,actor,now))}if(args.accept!==true)return reply({error:"Ungültige Antwort."},400);if(startBlocked)return reply({error:startBlocked,code:"ONLINE_START_BLOCKED"},503);const r=rooms[i.code];if(room||!r||r.host!==i.from||r.mode||r.players.length>=4)return reply({error:"Lobby nicht verfügbar oder bereits in einer Partie."},409);r.players.push(actor);delete friends.invites[i.id];await this.ctx.storage.put({rooms,"friends-v1":friends});return reply({room:view(r)})}
@@ -79,9 +104,29 @@ export class LobbyDirectory {
  if(action==="join"){if(room)return reply({error:"Bereits in einer Lobby"},409);const r=typeof args.code==="string"&&/^[a-f0-9]{12}$/.test(args.code)?rooms[args.code]:null;if(!r)return reply({error:"Lobby nicht gefunden"},404);if(r.players.length>=4)return reply({error:"Lobby voll"},409);if(r.passwordHash&&r.passwordHash!==await hash(r.code+String(args.password||"")))return reply({error:"Falsches Passwort"},403);r.players.push(actor);await this.ctx.storage.put("rooms",rooms);return reply({room:view(r)})}
  if(!room)return reply({error:"Keine Lobby"},404);
  if(action==="leave"||action==="update"){depart(room,actor.id,action==="update");await this.ctx.storage.put({rooms,outcomes,scores,wallets,"clans-v1":clans,"admin-match-stats-v1":metrics});await this.scheduleClanAlarm(clans);return reply({room:null})}
- if(action==="seat"){const t=room.tables[args.table];if(!t||![0,1].includes(args.seat)||t.status!=="waiting"||t.seats[args.seat])return reply({error:"Platz nicht verfügbar"},409);if(room.tables.some(x=>x.status==="active"&&x.seats.includes(actor.id)))return reply({error:"Partie läuft"},409);for(const x of room.tables)if(x.status==="waiting")x.seats=x.seats.map(y=>y===actor.id?null:y);t.seats[args.seat]=actor.id;if(t.seats.every(Boolean)){t.status="active";t.metricsCounted=false;t.paid=false;t.rated=false;t.matchId=crypto.randomUUID();t.game=E.initial();t.revision=0;t.drawOffer=null}}
+ if(action==="seat"){const t=room.tables[args.table];if(!t||![0,1].includes(args.seat)||t.status!=="waiting"||t.seats[args.seat])return reply({error:"Platz nicht verfügbar"},409);if(room.tables.some(x=>x.status!=="waiting"&&x.seats.includes(actor.id)))return reply({error:"Kehre zuerst zur Lobby zurück."},409);for(const x of room.tables)if(x.status==="waiting")x.seats=x.seats.map(y=>y===actor.id?null:y);t.seats[args.seat]=actor.id;if(t.seats.every(Boolean)){t.status="active";t.metricsCounted=false;t.paid=false;t.rated=false;t.matchId=crypto.randomUUID();t.game=E.initial();t.revision=0;t.drawOffer=null;t.matchChat=[];t.participantIds=null}}
  else if(["move","draw","resign"].includes(action)){const t=room.tables.find(t=>t.matchId===args.matchId&&t.seats.includes(actor.id));if(!t||t.status!=="active")return reply({error:"Keine aktive Partie"},409);const side=t.seats[0]===actor.id?"blue":"red";if(action==="move"){if(t.game.turn!==side||args.revision!==t.revision)return reply({error:"Nicht am Zug oder veralteter Spielstand"},409);try{t.game=E.apply(t.game,args.move)}catch{return reply({error:"Ungültiger Zug"},400)}t.drawOffer=null;t.revision++}else if(action==="resign"){t.game={...t.game,winner:side==="blue"?"red":"blue",reason:"Gegner hat aufgegeben."};t.revision++}else{if(t.drawOffer&&t.drawOffer!==actor.id){if(args.accept===true){t.game=E.draw(t.game);t.revision++}t.drawOffer=null}else if(args.accept!==false)t.drawOffer=actor.id}if(t.game.winner){t.status="finished";t.winner=t.game.winner;settle(room,t)}}
- else if(action==="chat"){if(typeof args.message!=="string"||!args.message.trim()||args.message.length>500)return reply({error:"Ungültige Nachricht"},400);room.chat.push({name:actor.name,message:args.message.trim(),at:Date.now()});room.chat=room.chat.slice(-100)}
+ else if(action==="matchChat"){
+  const t=room.tables.find(t=>t.matchId===args.matchId&&t.seats.includes(actor.id));
+  if(!t||t.status!=="active"||t.game?.winner)return reply({error:"Keine aktive Partie"},409);
+  if(typeof args.message!=="string"||!args.message.trim()||args.message.length>500||/[\x00-\x1f\x7f]/.test(args.message))return reply({error:"Ungültige Nachricht"},400);
+  t.matchChat??=[];if(t.matchChat.filter(m=>m.playerId===actor.id&&now-m.at<10000).length>=5)return reply({error:"Bitte warte einen Moment."},429);
+  t.matchChat.push({id:crypto.randomUUID(),playerId:actor.id,name:actor.name,message:args.message.trim(),at:now});t.matchChat=t.matchChat.slice(-100);
+ }
+ else if(action==="returnLobby"){
+  if(room.mode)return reply({error:"Keine private Lobby"},409);
+  if(room.tables.some(t=>t.status==="active"&&t.seats.includes(actor.id)))return reply({error:"Partie läuft noch"},409);
+  for(const t of room.tables)if(t.status==="finished"&&t.seats.includes(actor.id)){
+   t.participantIds??=[...t.seats];t.seats=t.seats.map(id=>id===actor.id?null:id);
+   if(!t.seats.some(Boolean))Object.assign(t,{status:"waiting",game:null,matchId:null,drawOffer:null,matchChat:[],participantIds:null});
+  }
+ }
+ else if(action==="chat"){
+  if(room.mode||room.tables.some(t=>t.status==="active"&&!t.game?.winner&&t.seats.includes(actor.id)))return reply({error:"Während einer Partie ist nur der Partie-Chat verfügbar.",code:"IN_MATCH"},409);
+  if(typeof args.message!=="string"||!args.message.trim()||args.message.length>500||/[\x00-\x1f\x7f]/.test(args.message))return reply({error:"Ungültige Nachricht"},400);
+  if(room.chat.filter(m=>m.playerId===actor.id&&now-m.at<10000).length>=5)return reply({error:"Bitte warte einen Moment."},429);
+  room.chat.push({id:crypto.randomUUID(),playerId:actor.id,name:actor.name,message:args.message.trim(),at:now});room.chat=room.chat.slice(-100)
+ }
  else return reply({error:"Unbekannte Aktion"},400);
  await this.ctx.storage.put({rooms,scores,wallets,"clans-v1":clans,"admin-match-stats-v1":metrics});await this.scheduleClanAlarm(clans);return reply({room:view(room)})
  })}

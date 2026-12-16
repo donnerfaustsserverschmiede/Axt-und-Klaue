@@ -12,7 +12,7 @@ const cors={"Access-Control-Allow-Origin":"https://app.axtundklaue.local","Acces
 const handler={async fetch(req,env){const u=new URL(req.url),p=u.pathname;if(!p.startsWith("/api/"))return env.ASSETS.fetch(req);try{
 const db=env.DB;
 if(p==="/api/news"&&req.method==="GET"){try{const data=await readGameConfig(env);return json({announcements:data.announcements})}catch{return json({error:"News momentan nicht verfügbar"},503)}}
-if(p==="/api/health"&&req.method==="GET"){await db.prepare("SELECT 1 FROM accounts LIMIT 1").all();const st=env.LOBBIES.get(env.LOBBIES.idFromName("directory"));const [res,control]=await Promise.all([st.fetch("https://internal/clan-health"),readGameConfig(env).then(c=>({connected:true,maintenanceRequested:c.maintenanceRequested,maintenanceMessage:c.maintenanceMessage,plannedModes:c.plannedModes})).catch(()=>({connected:false}))]);if(!res.ok)return json({ok:false,clans:0,control},503);const d=await res.json();return json({ok:d.clans===1,version:"1.0-beta",clans:d.clans,stats:d.stats,control},d.clans===1?200:503)}
+if(p==="/api/health"&&req.method==="GET"){await db.prepare("SELECT 1 FROM accounts LIMIT 1").all();const st=env.LOBBIES.get(env.LOBBIES.idFromName("directory"));const [res,control]=await Promise.all([st.fetch("https://internal/clan-health"),readGameConfig(env).then(c=>({connected:true,maintenanceRequested:c.maintenanceRequested,maintenanceMessage:c.maintenanceMessage,plannedModes:c.plannedModes})).catch(()=>({connected:false}))]);if(!res.ok)return json({ok:false,clans:0,control},503);const d=await res.json();return json({ok:d.clans===1,version:"1.0-beta",clans:d.clans,chat:d.chat===1?1:0,stats:d.stats,control},d.clans===1?200:503)}
 if(req.method==="POST"&&(p==="/api/register"||p==="/api/login")){
 const raw=await req.text();if(raw.length>4096)return json({error:"Anfrage zu groß"},413);
 const {name,email,password:pw,remember}=JSON.parse(raw);if(typeof name!=="string"||typeof pw!=="string"||name.trim().length<3||name.trim().length>(p==="/api/register"?24:254)||pw.length<10||pw.length>128)return json({error:"Ungültige Zugangsdaten"},400);
@@ -23,6 +23,26 @@ const a=await db.prepare("SELECT * FROM accounts WHERE login_name=? OR email=? O
 const token=(req.headers.get("Authorization")||"").replace(/^Bearer /,"");if(!/^[a-f0-9]{64}$/.test(token))return json({error:"Anmeldung erforderlich"},401);
 const th=await digest(token),a=await db.prepare("SELECT a.* FROM accounts a JOIN account_sessions s ON s.account_id=a.id WHERE s.token_hash=? AND s.expires_at>?").bind(th,Date.now()).first();if(!a)return json({error:"Anmeldung erforderlich"},401);
 if(p==="/api/players"&&req.method==="GET"){const q=(u.searchParams.get("q")||"").trim();if(q.length<2||q.length>24)return json({error:"Bitte 2–24 Zeichen eingeben."},400);const {results}=await db.prepare("SELECT id, login_name AS name FROM accounts WHERE id<>? AND instr(lower(login_name),lower(?))>0 ORDER BY login_name COLLATE NOCASE LIMIT 20").bind(a.id,q).all();return json({players:results})}
+if(p==="/api/player-profile"&&req.method==="GET"){
+ const id=u.searchParams.get("id")||"";
+ if(!/^[a-zA-Z0-9-]{1,80}$/.test(id))return json({error:"Ungültiger Spieler"},400);
+ const target=await db.prepare("SELECT id, login_name AS name FROM accounts WHERE id=?").bind(id).first();
+ if(!target)return json({error:"Spieler nicht gefunden"},404);
+ const stub=env.LOBBIES.get(env.LOBBIES.idFromName("directory"));
+ return stub.fetch("https://internal/player-profile",{method:"POST",body:JSON.stringify({target,actor:{id:a.id,name:a.login_name}})});
+}
+if(p==="/api/chat"&&req.method==="POST"){
+let args;try{const raw=await req.text();if(raw.length>4096)return json({error:"Anfrage zu groß"},413);args=JSON.parse(raw)}catch{return json({error:"Ungültige Anfrage"},400)}
+if(!args||!["read","send","contacts"].includes(args.action))return json({error:"Ungültige Chat-Aktion"},400);
+let target=null;
+if(args.channel==="private"&&args.action!=="contacts"){
+ if(typeof args.targetId!=="string"||args.targetId===a.id||!/^[a-zA-Z0-9-]{1,80}$/.test(args.targetId))return json({error:"Ungültiger Spieler"},400);
+ target=await db.prepare("SELECT id, login_name AS name FROM accounts WHERE id=?").bind(args.targetId).first();
+ if(!target)return json({error:"Spieler nicht gefunden"},404);
+}
+const stub=env.LOBBIES.get(env.LOBBIES.idFromName("directory"));
+return stub.fetch("https://internal/chat",{method:"POST",body:JSON.stringify({action:args.action,channel:args.channel,language:args.language,targetId:args.targetId,target,roomKey:args.roomKey,after:args.after,message:args.message,clientId:args.clientId,actor:{id:a.id,name:a.login_name}})});
+}
 if(p==="/api/lobby"&&req.method==="POST"){const raw=await req.text();if(raw.length>4096)return json({error:"Anfrage zu groß"},413);const args=JSON.parse(raw);if(!args||typeof args.action!=="string")return json({error:"Ungültige Aktion"},400);delete args.target;if(args.action==="friendRequest"){if(typeof args.targetId!=="string")return json({error:"Ungültiger Spieler"},400);const target=await db.prepare("SELECT id, login_name AS name FROM accounts WHERE id=?").bind(args.targetId).first();if(!target)return json({error:"Spieler nicht gefunden"},404);args.target=target}let startBlocked=null;if(requiresGameConfig(args.action)&&!(args.action==="friendInvitation"&&args.accept===false)){let c=null;try{c=await readGameConfig(env)}catch{}startBlocked=blockedByConfig(c,args.action)}const profile=JSON.parse(a.profile_json);const stub=env.LOBBIES.get(env.LOBBIES.idFromName("directory"));return stub.fetch("https://internal/lobby",{method:"POST",body:JSON.stringify({...args,startBlocked,actor:{id:a.id,name:a.login_name,avatar:profile.avatar||null}})})}
 if(p==="/api/profile"&&req.method==="GET")return json({profile:JSON.parse(a.profile_json)});
 if(p==="/api/logout"&&req.method==="POST"){await db.prepare("DELETE FROM account_sessions WHERE token_hash=?").bind(th).run();return json({ok:true})}

@@ -1,0 +1,98 @@
+"""Live smoke test: private chat between three disposable accounts, no public messages."""
+import json
+import secrets
+import time
+import urllib.request
+import urllib.error
+
+BASE="https://democrat---the-game.donnergardfollowers.workers.dev"
+def call(path,method="GET",data=None,token=None):
+    headers={"Cache-Control":"no-cache","User-Agent":"Axt-Klaue-live-smoke"}
+    if data is not None: headers["Content-Type"]="application/json"
+    if token: headers["Authorization"]="Bearer "+token
+    req=urllib.request.Request(BASE+path,method=method,headers=headers,data=json.dumps(data).encode() if data is not None else None)
+    try:
+        with urllib.request.urlopen(req,timeout=12) as res:return res.status,json.load(res)
+    except urllib.error.HTTPError as ex:
+        try: return ex.code,json.load(ex)
+        except Exception: return ex.code,{}
+
+for i in range(15):
+    try:
+        status,health=call("/api/health")
+        if status==200 and health.get("chat")==1 and health.get("ok") is True:break
+    except Exception: pass
+    print("Waiting for live chat deployment",i+1,flush=True)
+    time.sleep(6)
+else: raise RuntimeError("Live chat database did not report readiness")
+
+status,_=call("/api/chat","POST",{"action":"read","channel":"global"})
+assert status==401,"Unauthenticated chat access must be denied"
+accounts=[]
+try:
+    for label in ("A","B","C"):
+        nonce=secrets.token_hex(5)
+        password=secrets.token_urlsafe(27)
+        name="ChatTest"+label+nonce
+        status,result=call("/api/register","POST",{"name":name,"email":name.lower()+"@example.invalid","password":password})
+        assert status==201,"Disposable test registration failed"
+        accounts.append({"id":result["profile"]["id"],"token":result["token"],"password":password,"name":name})
+    a,b,c=accounts
+    msg="Private live chat smoke "+secrets.token_hex(4)
+    status,result=call("/api/chat","POST",{"action":"send","channel":"private","targetId":b["id"],"message":msg,"clientId":secrets.token_hex(16)},a["token"])
+    assert status==200 and any(m["message"]==msg and m["mine"] is True for m in result["messages"]),"Private send failed"
+    status,result=call("/api/chat","POST",{"action":"read","channel":"private","targetId":a["id"]},b["token"])
+    assert status==200 and any(m["message"]==msg and m["name"]==a["name"] and m["mine"] is False for m in result["messages"]),"Recipient could not read private chat"
+    status,result=call("/api/chat","POST",{"action":"contacts"},b["token"])
+    assert status==200 and any(m["id"]==a["id"] for m in result["contacts"]),"Private conversation missing from contacts"
+    status,result=call("/api/player-profile?id="+a["id"],"GET",token=b["token"])
+    assert status==200 and result["profile"]["name"]==a["name"] and result["profile"]["privateAllowed"] is True,"Public player profile failed"
+    status,result=call("/api/lobby","POST",{"action":"create","name":"ChatTest private","private":True},a["token"])
+    if status==200:
+        room=result["room"]
+        for account in (b,c):
+            status,_=call("/api/lobby","POST",{"action":"join","code":room["code"]},account["token"])
+            assert status==200,"Test private lobby join failed"
+        status,_=call("/api/lobby","POST",{"action":"chat","message":"Private lobby test"},a["token"])
+        assert status==200,"Lobby chat send failed"
+        status,result=call("/api/lobby","POST",{"action":"state"},c["token"])
+        assert status==200 and result["room"]["chat"][-1]["message"]=="Private lobby test","Lobby chat delivery failed"
+        for seat,account in enumerate((a,b)):
+            status,result=call("/api/lobby","POST",{"action":"seat","table":0,"seat":seat},account["token"])
+            assert status==200,"Test private seat failed"
+        match_id=result["room"]["tables"][0]["matchId"]
+        assert result["room"]["chat"]==[],"Lobby chat exposed to match participants"
+        status,result=call("/api/lobby","POST",{"action":"chat","message":"Must be blocked"},a["token"])
+        assert status==409 and result["code"]=="IN_MATCH","Lobby chat must be blocked during a match"
+        status,_=call("/api/lobby","POST",{"action":"chat","message":"Waiting player test"},c["token"])
+        assert status==200,"Waiting lobby player lost chat access"
+        status,result=call("/api/chat","POST",{"action":"read","channel":"private","targetId":b["id"]},a["token"])
+        assert status==409 and result["code"]=="IN_MATCH","Private chat must be blocked during a match"
+        status,result=call("/api/lobby","POST",{"action":"matchChat","matchId":match_id,"message":"Isolated test table message"},a["token"])
+        assert status==200,"Match chat send failed"
+        status,result=call("/api/lobby","POST",{"action":"state"},b["token"])
+        assert status==200 and any(m["message"]=="Isolated test table message" for m in result["room"]["tables"][0]["matchChat"]),"Match chat delivery failed"
+        status,result=call("/api/player-profile?id="+a["id"],"GET",token=b["token"])
+        assert status==200 and result["profile"]["privateAllowed"] is False,"Profile private-action state incorrect"
+        status,result=call("/api/lobby","POST",{"action":"state"},c["token"])
+        assert status==200 and "matchChat" not in result["room"]["tables"][0],"Table chat leaked to a lobby member"
+        status,_=call("/api/lobby","POST",{"action":"resign","matchId":match_id},a["token"])
+        assert status==200,"Match termination failed"
+        for account in (a,b):
+            status,result=call("/api/lobby","POST",{"action":"returnLobby"},account["token"])
+            assert status==200 and result["room"]["chat"][-1]["message"]=="Waiting player test","Lobby chat not restored"
+        assert result["room"]["tables"][0]["status"]=="waiting","Finished table unavailable"
+        print("Verified live lobby-to-match chat switching, table isolation, return to lobby and private-chat lock.",flush=True)
+    elif status==503 and result.get("code")=="ONLINE_START_BLOCKED":
+        print("Private matches disabled by the current operator configuration; live match smoke skipped.",flush=True)
+    else: raise RuntimeError("Private lobby creation failed")
+    print("Verified live private messaging between non-friends, public profile and authenticated access.",flush=True)
+finally:
+    failed=False
+    for account in accounts:
+        try:
+            status,_=call("/api/account","DELETE",{"password":account["password"]},account["token"])
+            if status!=200: failed=True
+        except Exception: failed=True
+    if failed: raise RuntimeError("Disposable chat test account cleanup failed")
+    print("Disposable test accounts removed.",flush=True)
