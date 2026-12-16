@@ -117,6 +117,7 @@ test("public profiles can be opened from chat and participant list, with private
  assert.match(menu,/playerCardUI\?\.open\(p.id\)/);
  assert.match(card,/privateButton\.disabled=!canMessage\(\)\|\|!p.privateAllowed/);
  assert.match(card,/Freund hinzufügen/);
+ assert.match(menu,/onMessage:p=>\{if\(screen==="panel"&&room&&!room.mode\)chatUI.setActive\(true\);return chatUI.openPrivate\(p\)\}/);
 });
 
 test("private lobby chat switches to the table chat, stays live for waiting members and is restored after the match",async()=>{
