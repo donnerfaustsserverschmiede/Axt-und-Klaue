@@ -20,8 +20,8 @@ import java.security.MessageDigest;
 import java.util.Arrays;
 
 final class UpdateManager {
-    private static final String RELEASE_API="https://api.github.com/repos/donnerfaustsserverschmiede/Democrat---The-Game/releases?per_page=20";
-    private static final String PREFIX="https://github.com/donnerfaustsserverschmiede/Democrat---The-Game/releases/download/";
+    private static final String RELEASE_API="https://api.github.com/repos/donnerfaustsserverschmiede/Axt-und-Klaue/releases?per_page=20";
+    private static final String PREFIX="https://github.com/donnerfaustsserverschmiede/Axt-und-Klaue/releases/download/";
     private static final int MAX_APK=100*1024*1024;
     private final Activity activity;
     UpdateManager(Activity activity){this.activity=activity;}
