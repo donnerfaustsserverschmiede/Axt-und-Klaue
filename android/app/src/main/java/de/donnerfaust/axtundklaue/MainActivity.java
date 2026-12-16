@@ -78,7 +78,7 @@ public final class MainActivity extends Activity {
             }
             @Override public WebResourceResponse shouldInterceptRequest(WebView view, WebResourceRequest request) {
                 Uri u=request.getUrl();
-                if ("https".equals(u.getScheme()) && "democrat---the-game.donnergardfollowers.workers.dev".equals(u.getHost()) && u.getPath()!=null && u.getPath().startsWith("/api/")) return null;
+                if ("https".equals(u.getScheme()) && "axt-und-klaue.donnergardfollowers.workers.dev".equals(u.getHost()) && u.getPath()!=null && u.getPath().startsWith("/api/")) return null;
                 if (!trusted(u) || !"GET".equals(request.getMethod())) return missing();
                 String path=u.getPath();
                 if (path == null) return missing();

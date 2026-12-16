@@ -17,7 +17,7 @@ function mount(host,opts){
  let query=null;
  if(kind==="friends"){
   page.append(heading("Gefährten","Finde Spieler, knüpfe Freundschaften und lade sie an deine Tafel ein."));
-  const search=el("form",null,"beta-search");query=el("input");query.placeholder="Spielername suchen";query.maxLength=24;query.minLength=2;query.required=true;const submit=el("button","Suchen");submit.type="submit";search.append(query,submit);search.onsubmit=e=>{e.preventDefault();operation(async()=>{const response=await opts.search(query.value.trim());results=response.players||[]})};page.append(search)
+  const search=el("form",null,"beta-search");query=el("input");query.placeholder="Spielername suchen";query.maxLength=24;query.minLength=2;query.required=true;const submit=el("button","🔍","beta-search-button");submit.type="submit";submit.title="Spieler suchen";submit.ariaLabel="Spieler suchen";query.ariaLabel="Spielername";search.append(query,submit);search.onsubmit=e=>{e.preventDefault();operation(async()=>{const response=await opts.search(query.value.trim());results=response.players||[]})};page.append(search)
  }else page.append(kind==="missions"?heading("Aufträge der Jarle","Tägliche und wöchentliche Aufgaben. Fortschritt wird bei der Synchronisierung gezählt."):heading("Schätze der Nordsee","Levelbelohnungen und zusätzliches Silber abholen."));
  page.append(message,body,button("Aktualisieren",load));if(kind==="rewards")page.append(button("Sammlung öffnen",opts.onCollection));host.replaceChildren(page);
  function render(){

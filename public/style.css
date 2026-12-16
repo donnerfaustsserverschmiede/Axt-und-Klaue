@@ -443,11 +443,11 @@ body.match-active{overflow:hidden;overscroll-behavior:none}
 .beta-actions{display:flex;flex-wrap:wrap;gap:6px;justify-content:flex-end}
 .beta-actions button{font-size:.86rem;padding:8px 11px;min-height:40px}
 .beta-track{width:100%;flex-basis:100%}
-.beta-search{display:flex;gap:8px;align-items:center}
-.beta-search input{min-width:0;flex:1 1 auto;padding:12px;background:#0a1929;color:#f5e5c4;border:1px solid #ad8c52;border-radius:6px}
+.beta-search{display:grid;grid-template-columns:minmax(0,1fr) 44px;gap:8px;align-items:center;width:100%;min-width:0;box-sizing:border-box}
+.beta-search input{min-width:0;width:100%;box-sizing:border-box;padding:12px;background:#0a1929;color:#f5e5c4;border:1px solid #ad8c52;border-radius:6px}
 .beta-status{color:#e9c381;margin:0;overflow-wrap:anywhere}
 .beta-status:empty{display:none}
-@media(max-width:420px){.beta-actions{width:100%;justify-content:flex-start}.beta-search button{flex:none}}
+@media(max-width:420px){.beta-actions{width:100%;justify-content:flex-start}.beta-search button.beta-search-button{width:44px;min-width:0;max-width:44px;height:44px;padding:0;box-sizing:border-box;display:grid;place-items:center;justify-self:end;font-size:19px}}
 
 /* Center the compact global feed in the free space below Match starten. */
 .norse-menu:after{display:none}

@@ -7,7 +7,7 @@ import time
 import urllib.request
 import urllib.error
 
-BASE="https://democrat---the-game.donnergardfollowers.workers.dev"
+BASE="https://axt-und-klaue.donnergardfollowers.workers.dev"
 platforms={}
 def call(path,method="GET",data=None,token=None,platform=None):
     headers={"Cache-Control":"no-cache","User-Agent":"Axt-Klaue-live-smoke"}

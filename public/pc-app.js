@@ -1,5 +1,5 @@
 (function(root){"use strict";
-const ORIGIN="https://democrat---the-game.donnergardfollowers.workers.dev";
+const ORIGIN="https://axt-und-klaue.donnergardfollowers.workers.dev";
 // iPadOS desktop-class Safari identifies as a Mac.
 function isIOS(nav){
  return /iPad|iPhone|iPod/i.test(nav.userAgent||"")||
