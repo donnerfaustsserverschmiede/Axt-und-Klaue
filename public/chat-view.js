@@ -11,7 +11,7 @@ function merge(previous,data){
 function mount({request,search,identity,onPlayer}){
  const $=id=>document.getElementById(id);
  const dialog=$("chatDialog"),preview=$("chatPreview"),lines=$("chatPreviewMessages"),previewStatus=$("chatPreviewStatus"),host=$("chatMessages"),status=$("chatStatus"),roomTitle=$("chatRoomTitle"),input=$("chatMessage"),send=$("chatSend"),langSelect=$("chatLanguage"),contactSelect=$("chatContact"),results=$("chatSearchResults");
- let active=false,account=null,channel="global",recipient="",contacts=new Map(),cache=new Map(),timer=null,poll=null,searchController=null,epoch=0,sending=false,ready=false,lastRendered="",previewSignature="",pending=null,lastContacts=0;
+ let active=false,account=null,channel="global",recipient="",contacts=new Map(),cache=new Map(),timer=null,poll=null,searchController=null,epoch=0,sending=false,ready=false,lastRendered="",previewSignature="",pending=null,lastContacts=0,unread=0,unreadPeers=new Map();
  let language=(navigator.language||"de").split("-")[0];try{language=localStorage.getItem(PREF)||language}catch{}if(!LANGS.some(l=>l[0]===language))language="de";
  for(const l of LANGS)langSelect.append(choice(...l));langSelect.value=language;
  const key=()=>channel==="language"?"language:"+language:channel==="private"?"private:"+recipient:channel;
@@ -44,7 +44,14 @@ function mount({request,search,identity,onPlayer}){
  }
  function syncContacts(list){
   for(const c of list||[])if(c?.id&&typeof c.name==="string")contacts.set(c.id,c);
-  const prior=recipient;contactSelect.replaceChildren(choice("","Spieler auswählen"),...[...contacts.values()].map(c=>choice(c.id,c.name)));contactSelect.value=prior;
+  const prior=recipient;contactSelect.replaceChildren(choice("","Spieler auswählen"),...[...contacts.values()].map(c=>choice(c.id,(unreadPeers.has(c.id)?"‼️ ":"")+c.name)));contactSelect.value=prior;
+ }
+ function applyUnread(data){
+  if(!Number.isSafeInteger(data.privateUnread)||data.privateUnread<0||!Array.isArray(data.unreadByPlayer))return;
+  unread=data.privateUnread;const previous=JSON.stringify([...unreadPeers]);unreadPeers=new Map(data.unreadByPlayer.filter(p=>p?.id&&Number.isSafeInteger(p.count)&&p.count>0).map(p=>[p.id,p.count]));
+  for(const id of ["chatUnread","privateTabUnread"]){const badge=$(id);badge.hidden=unread===0;badge.title=unread+" ungelesene Privatnachrichten";badge.setAttribute("aria-label",badge.title)}
+  preview.setAttribute("aria-label",unread?"Chat öffnen · "+unread+" ungelesene Privatnachrichten":"Globalen Chat öffnen");
+  if(previous!==JSON.stringify([...unreadPeers]))syncContacts([]);
  }
  function selectChannel(next){
   resetRequest();channel=next;lastRendered="";allow(false);pending=null;
@@ -62,7 +69,7 @@ function mount({request,search,identity,onPlayer}){
  }
  function apply(k,data){
   if(!Array.isArray(data.messages)||!Array.isArray(data.visibleIds)||typeof data.roomKey!=="string")throw Error("Ungültige Chat-Antwort");
-  cache.set(k,merge(state(k),data));if(k==="global")renderPreview();
+  applyUnread(data);cache.set(k,merge(state(k),data));if(k==="global")renderPreview();
   if(dialog.open&&k===key())renderRoom();
  }
  function schedule(delay){clearTimeout(timer);timer=null;if(active&&!document.hidden)timer=setTimeout(pulse,delay)}
@@ -72,8 +79,8 @@ function mount({request,search,identity,onPlayer}){
   const k=selected(),id=account,version=epoch,controller=new AbortController();poll=controller;
   const current=()=>epoch===version&&account===id&&active&&!document.hidden;
   try{
-   if(dialog.open&&channel==="private"&&Date.now()-lastContacts>12000){
-    const c=await request({action:"contacts"},controller.signal);if(!current())return;syncContacts(c.contacts);lastContacts=Date.now();
+   if(dialog.open&&channel==="private"&&Date.now()-lastContacts>(recipient?12000:2000)){
+    const c=await request({action:"contacts"},controller.signal);if(!current())return;applyUnread(c);syncContacts(c.contacts);lastContacts=Date.now();
    }
    if(k==="private:"){if(current()){allow(false);say("Spieler auswählen");renderRoom(false,"Wähle einen Spieler oder suche nach einem Namen.");connection(true)}return}
    const data=await request(argsFor(k),controller.signal);if(!current()||selected()!==k)return;
@@ -85,11 +92,11 @@ function mount({request,search,identity,onPlayer}){
  }
  function setActive(value){
   const next=identity();resetRequest();active=value;
-  if(account!==next){account=next;cache.clear();contacts.clear();recipient="";pending=null;input.value="";results.hidden=true;results.replaceChildren();syncContacts([]);lastRendered="";previewSignature="";lastContacts=0;channel="global";allow(false);connection(false,next?"Verbinden":"Anmeldung erforderlich");renderPreview(next?"Chat wird verbunden …":"Melde dich für den Chat an.")}
+  if(account!==next){account=next;cache.clear();contacts.clear();applyUnread({privateUnread:0,unreadByPlayer:[]});recipient="";pending=null;input.value="";results.hidden=true;results.replaceChildren();syncContacts([]);lastRendered="";previewSignature="";lastContacts=0;channel="global";allow(false);connection(false,next?"Verbinden":"Anmeldung erforderlich");renderPreview(next?"Chat wird verbunden …":"Melde dich für den Chat an.")}
   if(!value){if(dialog.open)dialog.close();return}
   schedule(0)
  }
- preview.onclick=()=>{if(!dialog.open){dialog.showModal();selectChannel(channel)}};
+ preview.onclick=()=>{if(!dialog.open){dialog.showModal();selectChannel(unread?"private":channel)}};
  $("chatClose").onclick=()=>dialog.close();
  dialog.addEventListener("close",()=>{resetRequest();allow(false);schedule(0)});
  for(const b of $("chatTabs").querySelectorAll("[data-channel]"))b.onclick=()=>selectChannel(b.dataset.channel);

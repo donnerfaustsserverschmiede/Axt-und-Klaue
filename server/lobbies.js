@@ -28,8 +28,8 @@ export class LobbyDirectory {
  const m=await this.ctx.storage.get("admin-match-stats-v1")||{completed:0,decisive:0,draws:0};
  const rooms=await this.ctx.storage.get("rooms")||{};const now=Date.now();
  const active=Object.values(rooms).reduce((n,r)=>n+r.tables.filter(t=>t.status==="active"&&t.seats.every(id=>r.players.some(p=>p.id===id&&now-(p.lastSeen||now)<=45000))).length,0);
- let chat=0;try{this.chatStorage().rows("SELECT 1 AS ok");chat=1}catch{}
- return reply({clans:1,chat,stats:{...m,active}});
+ let chat=0;try{this.chatStorage().rows("SELECT COUNT(*) AS ok FROM axt_chat_private_read");chat=1}catch{}
+ return reply({clans:1,chat,chatRevision:chat===1?2:0,stats:{...m,active}});
  }
  const {actor,action,startBlocked,...args}=await req.json();
  const clans=await this.ctx.storage.get("clans-v1")||emptyClans();

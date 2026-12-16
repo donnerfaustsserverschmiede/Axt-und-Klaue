@@ -22,7 +22,7 @@ dns_failures=0
 for i in range(15):
     try:
         status,health=call("/api/health")
-        if status==200 and health.get("chat")==1 and health.get("ok") is True:break
+        if status==200 and health.get("chat")==1 and health.get("chatRevision")==2 and health.get("ok") is True:break
         print("Live health response:",status,health,flush=True)
     except urllib.error.URLError as ex:
         print("Live health request failed:",ex.reason,flush=True)
@@ -54,8 +54,11 @@ try:
     msg="Private live chat smoke "+secrets.token_hex(4)
     status,result=call("/api/chat","POST",{"action":"send","channel":"private","targetId":b["id"],"message":msg,"clientId":secrets.token_hex(16)},a["token"])
     assert status==200 and any(m["message"]==msg and m["mine"] is True for m in result["messages"]),"Private send failed"
+    status,result=call("/api/chat","POST",{"action":"read","channel":"global"},b["token"])
+    assert status==200 and result.get("privateUnread")==1,"Unread private message alert not raised"
     status,result=call("/api/chat","POST",{"action":"read","channel":"private","targetId":a["id"]},b["token"])
     assert status==200 and any(m["message"]==msg and m["name"]==a["name"] and m["mine"] is False for m in result["messages"]),"Recipient could not read private chat"
+    assert result.get("privateUnread")==0,"Unread alert did not clear after opening the conversation"
     status,result=call("/api/chat","POST",{"action":"contacts"},b["token"])
     assert status==200 and any(m["id"]==a["id"] for m in result["contacts"]),"Private conversation missing from contacts"
     status,result=call("/api/player-profile?id="+a["id"],"GET",token=b["token"])

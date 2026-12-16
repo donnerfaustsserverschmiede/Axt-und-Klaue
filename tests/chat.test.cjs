@@ -157,3 +157,24 @@ test("private lobby chat switches to the table chat, stays live for waiting memb
   assert.equal((await call("a","chat",{message:"Wieder in der Lobby"})).status,200);
  }finally{db.close()}
 });
+
+test("private unread alert persists across service instances and clears only the conversation actually read",async()=>{
+ const {ChatStore}=await import("../server/chat.js"),{db,sql}=sqlite();try{
+ let s=new ChatStore(sql);
+ assert.equal(s.action(base,friends,actor("a"),send("private","Hallo",1,{targetId:"b",target:actor("b")}),now).data.privateUnread,0);
+ assert.equal(s.action(base,friends,actor("c"),send("private","Auch hallo",2,{targetId:"b",target:actor("b")}),now).status,200);
+ s=new ChatStore(sql);
+ let r=s.action(base,friends,actor("b"),get("global"),now);assert.equal(r.data.privateUnread,2);assert.equal(r.data.unreadByPlayer.length,2);
+ assert.equal(s.action(base,friends,actor("d"),get("global"),now).data.privateUnread,0);
+ assert.equal(s.action(base,friends,actor("b"),{action:"contacts"},now).data.privateUnread,2);
+ r=s.action(base,friends,actor("b"),get("private",{targetId:"a",target:actor("a")}),now);assert.equal(r.data.privateUnread,1);assert.deepEqual(r.data.unreadByPlayer,[{id:"c",count:1}]);
+ s=new ChatStore(sql);
+ assert.equal(s.action(base,friends,actor("b"),get("global"),now).data.privateUnread,1);
+ assert.equal(s.action(base,friends,actor("b"),get("private",{targetId:"c",target:actor("c")}),now).data.privateUnread,0);
+ assert.equal(s.action(base,friends,actor("a"),send("private","Neue Nachricht",3,{targetId:"b",target:actor("b")}),now+1).status,200);
+ assert.equal(s.action(base,friends,actor("b"),get("global"),now+1).data.privateUnread,1);
+ s.deleteAccount("a");assert.equal(s.action(base,friends,actor("b"),get("global"),now+1).data.privateUnread,0);
+ }finally{db.close()}
+ const html=read("public/index.html"),css=read("public/style.css"),client=read("public/chat-view.js");
+ assert.match(html,/id="chatUnread"[^>]+hidden/);assert.match(html,/id="privateTabUnread"/);assert.match(css,/\.chat-unread\{color:#ff4848/);assert.match(client,/badge.hidden=unread===0/);
+});
