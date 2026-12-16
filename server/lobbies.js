@@ -1,4 +1,5 @@
 import "../public/engine.js";
+import "../public/cosmetics.js";
 import {emptyClans,getClan,clanAction,cleanupClanAccount,advanceWars,warForPlayer,recordClanGame} from "./clans.js";
 import {recordProgress,progressView,claimProgress} from "./beta-progress.js";
 import {emptyFriends,touchFriends,friendView,friendAction,cleanupFriends,areFriends} from "./friends.js";
@@ -13,9 +14,29 @@ const reply=(data,status=200)=>Response.json(data,{status});
 export function inActiveRound(rooms,id,now=Date.now()){
  return Object.values(rooms).some(r=>r.players.some(p=>p.id===id&&now-(p.lastSeen||now)<=45000)&&r.tables.some(t=>t.status==="active"&&!t.game?.winner&&t.seats.includes(id)));
 }
-function publicPlayerProfile(target,clans,friends,wallets,rooms,actor,now){
- const wallet=wallets[target.id]||{},stats=wallet.onlineStats||{},clan=getClan(clans,target.id),view=friendView(friends,actor,now);
- return {id:target.id,name:target.name,level:1+Math.floor(Math.max(0,Number(wallet.xp)||0)/100),onlineStats:{played:Number(stats.played)||0,wins:Number(stats.wins)||0,losses:Number(stats.losses)||0,draws:Number(stats.draws)||0},clan:clan?{name:clan.name,tag:clan.tag}:null,friendship:target.id===actor.id?"self":view.friends.some(p=>p.id===target.id)?"accepted":view.incoming.some(p=>p.id===target.id)?"incoming":view.outgoing.some(p=>p.id===target.id)?"outgoing":"none",privateAllowed:target.id!==actor.id&&!inActiveRound(rooms,actor.id,now)&&!inActiveRound(rooms,target.id,now)};
+const P=globalThis.AxtProgress,C=globalThis.AxtCosmetics;
+const statNumber=v=>Number.isSafeInteger(v)&&v>=0?Math.min(v,1000000000):0;
+function profileStats(raw={}){const wins=statNumber(raw.wins),losses=statNumber(raw.losses),draws=statNumber(raw.draws);return {wins,losses,draws,played:Math.max(statNumber(raw.played),wins+losses+draws)}}
+function sanitizedSnapshot(raw){
+ if(!raw||typeof raw!=="object"||Array.isArray(raw))return null;
+ const fields=Object.fromEntries(["title","frame","banner","avatar"].map(k=>[k,typeof raw[k]==="string"&&/^[a-zA-Z0-9:_-]{1,160}$/.test(raw[k])?raw[k]:""]));
+ const history=(Array.isArray(raw.history)?raw.history:[]).slice(0,30).filter(h=>h&&Object.hasOwn(P.points,h.result)&&typeof h.date==="string"&&h.date.length<=40&&Number.isFinite(Date.parse(h.date))).map(h=>({result:h.result,xp:P.points[h.result],date:new Date(h.date).toISOString()}));
+ return {...fields,...profileStats(raw),history};
+}
+function publicEquipment(snapshot,w,rewards,id){
+ const owned=new Set(w.owned||[]),level=P.level(w.xp||0);
+ const season=Object.values(rewards).filter(r=>r.accountId===id).flatMap(r=>[{id:r.id+":title",kind:"title",name:r.title},...(r.items||[]).filter(x=>x!=="abzeichen").map(x=>({id:r.id+":"+x,kind:x.includes("rahmen")?"frame":"banner",name:["Bronze","Silber","Gold","Platin"][r.league]+" "+(r.theme||"Saison")+" "+x+" · "+r.season}))]);
+ const result={},names={};
+ for(const kind of ["title","frame","banner","avatar"]){
+  const value=snapshot?.[kind],daily=C.daily(value),monthly=typeof value==="string"&&/^month-\d{4}-(0[1-9]|1[0-2])$/.test(value)?monthlyItem(value.slice(6)):null;
+  const item=P.rewards.find(r=>r.id===value&&r.kind===kind&&r.level<=level)||season.find(r=>r.id===value&&r.kind===kind)||(owned.has(value)?[daily,monthly,...catalog].find(r=>r?.id===value&&r.kind===kind):null);
+  result[kind]=item?.id||(kind==="title"?"wanderer":"");names[kind]=item?.name||(kind==="title"?"Wanderer":"Standard");
+ }
+ return {...result,equipmentNames:names};
+}
+function publicPlayerProfile(target,clans,friends,wallets,rooms,actor,now,rewards){
+ const wallet=wallets[target.id]||{},stats=profileStats(wallet.onlineStats),clan=getClan(clans,target.id),view=friendView(friends,actor,now),snapshot=wallet.publicProfile;
+ return {id:target.id,name:target.name,xp:statNumber(wallet.xp),coins:statNumber(wallet.coins),level:P.level(wallet.xp||0),onlineStats:stats,...(snapshot?profileStats(snapshot):stats),history:snapshot?.history||[],profileSynced:!!snapshot,...publicEquipment(snapshot,wallet,rewards,target.id),clan:clan?{name:clan.name,tag:clan.tag}:null,friendship:target.id===actor.id?"self":view.friends.some(p=>p.id===target.id)?"accepted":view.incoming.some(p=>p.id===target.id)?"incoming":view.outgoing.some(p=>p.id===target.id)?"outgoing":"none",privateAllowed:target.id!==actor.id&&!inActiveRound(rooms,actor.id,now)&&!inActiveRound(rooms,target.id,now)};
 }
 
 export class LobbyDirectory {
@@ -29,7 +50,7 @@ export class LobbyDirectory {
  const rooms=await this.ctx.storage.get("rooms")||{};const now=Date.now();
  const active=Object.values(rooms).reduce((n,r)=>n+r.tables.filter(t=>t.status==="active"&&t.seats.every(id=>r.players.some(p=>p.id===id&&now-(p.lastSeen||now)<=45000))).length,0);
  let chat=0;try{this.chatStorage().rows("SELECT COUNT(*) AS ok FROM axt_chat_private_read");chat=1}catch{}
- return reply({clans:1,chat,chatRevision:chat===1?2:0,stats:{...m,active}});
+ return reply({clans:1,chat,chatRevision:chat===1?2:0,profileRevision:1,stats:{...m,active}});
  }
  const {actor,action,startBlocked,...args}=await req.json();
  const clans=await this.ctx.storage.get("clans-v1")||emptyClans();
@@ -43,8 +64,8 @@ export class LobbyDirectory {
  }
  if(route==="/player-profile"){
   const target=args.target;if(!target?.id||typeof target.name!=="string")return reply({error:"Spieler nicht gefunden"},404);
-  const [friends,wallets,rooms]=await Promise.all([this.ctx.storage.get("friends-v1"),this.ctx.storage.get("wallets"),this.ctx.storage.get("rooms")]);
-  return reply({profile:publicPlayerProfile(target,clans,friends||emptyFriends(),wallets||{},rooms||{},actor,Date.now())});
+  const [friends,wallets,rooms,rewards]=await Promise.all([this.ctx.storage.get("friends-v1"),this.ctx.storage.get("wallets"),this.ctx.storage.get("rooms"),this.ctx.storage.get("seasonRewards")]);
+  return reply({profile:publicPlayerProfile(target,clans,friends||emptyFriends(),wallets||{},rooms||{},actor,Date.now(),rewards||{})});
  }
  if(route==="/clan-account-delete"){if(this.ctx.storage.sql)this.chatStorage().deleteAccount(actor.id);cleanupClanAccount(clans,actor.id,Date.now());const friends=await this.ctx.storage.get("friends-v1")||emptyFriends();cleanupFriends(friends,actor.id);const fields={"clans-v1":clans,"friends-v1":friends};for(const key of ["wallets","scores","queue","outcomes"]){const value=await this.ctx.storage.get(key)||{};delete value[actor.id];fields[key]=value}const rewards=await this.ctx.storage.get("seasonRewards")||{};for(const [key,row] of Object.entries(rewards))if(row.accountId===actor.id)delete rewards[key];fields.seasonRewards=rewards;const rooms=await this.ctx.storage.get("rooms")||{};for(const [code,room] of Object.entries(rooms))if(room.players.some(p=>p.id===actor.id))delete rooms[code];fields.rooms=rooms;await this.ctx.storage.put(fields);await this.scheduleClanAlarm(clans);return reply({ok:true});}
  const rooms=await this.ctx.storage.get("rooms")||{};
@@ -56,7 +77,8 @@ export class LobbyDirectory {
  const friends=await this.ctx.storage.get("friends-v1")||emptyFriends();touchFriends(friends,actor,now);await this.ctx.storage.put("friends-v1",friends);
  const personal=Object.values(rewards).filter(r=>r.accountId===actor.id);const w=wallet(actor.id);for(const r of personal){if(!w.seasonCredits.includes(r.id)){w.coins+=r.coins??[250,750,1500,3000][r.league];w.xp+=r.xp;w.seasonCredits.push(r.id)}}await this.ctx.storage.put("wallets",wallets);
  if(typeof action==="string"&&action.startsWith("clan")){const result=clanAction(clans,actor,w.xp,action,args,now);await this.ctx.storage.put("clans-v1",clans);await this.scheduleClanAlarm(clans);return reply(result.data,result.status)}
- if(action==="seasonRewards")return reply({rewards:personal,wallet:w});
+ if(action==="seasonRewards"){const clan=getClan(clans,actor.id);return reply({rewards:personal,wallet:w,clan:clan?{name:clan.name,tag:clan.tag}:null})}
+ if(action==="syncProfile"){const snapshot=sanitizedSnapshot(args.profile);if(!snapshot)return reply({error:"Ungültiges Spielerprofil"},400);w.publicProfile=snapshot;await this.ctx.storage.put("wallets",wallets);return reply({ok:true});}
  if(action==="progress"){const data=progressView(w,now);await this.ctx.storage.put("wallets",wallets);return reply(data)}
  if(action==="claimProgress"){const result=claimProgress(w,now,args);await this.ctx.storage.put("wallets",wallets);return reply(result.data||{error:result.error},result.status)}
  if(["friendState","friendRequest","friendRespond","friendRemove"].includes(action)){const result=friendAction(friends,actor,action,args,now);await this.ctx.storage.put("friends-v1",friends);return reply(result.data,result.status)}

@@ -22,7 +22,7 @@ dns_failures=0
 for i in range(15):
     try:
         status,health=call("/api/health")
-        if status==200 and health.get("chat")==1 and health.get("chatRevision")==2 and health.get("ok") is True:break
+        if status==200 and health.get("chat")==1 and health.get("chatRevision")==2 and health.get("profileRevision")==1 and health.get("ok") is True:break
         print("Live health response:",status,health,flush=True)
     except urllib.error.URLError as ex:
         print("Live health request failed:",ex.reason,flush=True)
@@ -61,8 +61,11 @@ try:
     assert result.get("privateUnread")==0,"Unread alert did not clear after opening the conversation"
     status,result=call("/api/chat","POST",{"action":"contacts"},b["token"])
     assert status==200 and any(m["id"]==a["id"] for m in result["contacts"]),"Private conversation missing from contacts"
+    status,result=call("/api/lobby","POST",{"action":"syncProfile","profile":{"title":"wanderer","played":1,"wins":1,"losses":0,"draws":0,"history":[{"result":"blue","xp":60,"date":"2026-12-16T10:00:00Z"}]}},a["token"])
+    assert status==200 and result.get("ok") is True,"Public profile synchronization failed"
     status,result=call("/api/player-profile?id="+a["id"],"GET",token=b["token"])
     assert status==200 and result["profile"]["name"]==a["name"] and result["profile"]["privateAllowed"] is True,"Public player profile failed"
+    assert result["profile"]["profileSynced"] is True and result["profile"]["wins"]==1 and result["profile"]["equipmentNames"]["title"]=="Wanderer" and result["profile"]["history"][0]["result"]=="blue","Synced profile details missing"
     status,result=call("/api/lobby","POST",{"action":"create","name":"ChatTest private","private":True},a["token"])
     if status==200:
         room=result["room"]

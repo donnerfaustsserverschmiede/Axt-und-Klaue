@@ -7,3 +7,35 @@ test('profile renders user-provided names as text, handles long names, and keeps
 test('guest and empty history have honest empty states, invalid history dates and values are safe',()=>{const root=element('root');V.mount(root,P.create('guest','Gast'),{document:doc,guest:true});assert.ok(texts(root).includes('Gastprofil'));assert.ok(texts(root).includes('Noch keine abgeschlossene Partie.'));assert.ok(texts(root).includes('– Siegquote'));assert.ok(texts(root).includes('Gastfortschritt verfällt beim Profilwechsel.'));const s=V.summary({xp:NaN,coins:-4,wins:null,history:[{result:'blue',xp:60,date:'2026-12-15T23:30:00Z'},{result:'draw',xp:-3,date:'bad'},{result:'unknown'}]});assert.equal(s.xp,0);assert.equal(s.coins,0);assert.deepEqual(s.history,[{result:'blue',xp:60,date:'16.12.2026'},{result:'draw',xp:0,date:'Datum unbekannt'}]);});
 test('recent five matches and expanded older history survive wallet refresh without changing the saved profile',()=>{const root=element('root'),p={...P.create('id','Viking'),xp:200,coins:100,history:Array.from({length:12},(_,i)=>({result:['blue','red','draw'][i%3],xp:30,date:'2026-12-15T23:00:00Z'}))},before=JSON.stringify(p),options={document:doc,title:'Wanderer'};const page=V.mount(root,p,options);assert.equal(find(root,'profile-history-list').children.length,5);const more=find(root,'profile-history-more');assert.equal(more.children[1].children.length,7);assert.equal(more.open,false);more.open=true;assert.equal(page.refresh(p,options),false);assert.equal(page.refresh({...p,coins:315},options),true);assert.equal(find(root,'profile-history-more').open,true);assert.ok(texts(root).includes('315'));assert.equal(JSON.stringify(p),before);});
 test('profile art and module are bundled, navigation does not alter game rules, and style is scoped',()=>{const root=path.join(__dirname,'../public'),read=f=>fs.readFileSync(path.join(root,f),'utf8'),asset=fs.readFileSync(path.join(root,'profile-hall.webp'));assert.equal(asset.subarray(8,12).toString(),'WEBP');assert.ok(asset.length<150000);assert.ok(read('index.html').indexOf('src="profile-view.js"')<read('index.html').indexOf('src="menu.js"'));assert.match(read('menu.js'),/AxtProfileView\.mount\(host,p/);assert.match(read('menu.js'),/AxtProfileView\.applyEmblem\(\$\("profileEmblem"\),p\)/);assert.match(read('menu.js'),/classList\.toggle\("player-profile-panel",which==="profile"\)/);assert.match(read('style.css'),/\.menu-panel\.player-profile-panel/);assert.match(read('style.css'),/url\('profile-hall.webp'\)/);assert.match(read('menu.js'),/profilePanel\.refresh\(current\(\),profileViewOptions\(current\(\)\)\)/);});
+test('public view reuses full profile layout and only exposes friend and message actions',()=>{
+ const host=element('root'),p={...P.create('id','Thorson'),onlineAccount:true,xp:480,coins:270,played:10,wins:5,losses:3,draws:2,frame:'bronze',banner:'raven',title:'shield',history:[{result:'red',xp:30,date:'2026-12-16T10:00:00Z'}]},calls=[];
+ const own=element('root');
+ const options={document:doc,title:'Schildträger',frameName:'Bronzerahmen',bannerName:'Rabenbanner'};
+ V.mount(own,p,options);
+ V.mount(host,p,{...options,public:true,statsSource:'local',onFriend:()=>calls.push('friend'),onMessage:()=>calls.push('message')});
+ assert.deepEqual(host.children[0].children.map(n=>n.className),own.children[0].children.map(n=>n.className));
+ for(const label of ['Schildträger','270','480 EP insgesamt','Bronzerahmen','Rabenbanner','50 % Siegquote','Letzte Partien'])assert.ok(texts(host).includes(label),label);
+ assert.deepEqual(byTag(host,'button').map(b=>b.textContent),['Als Freund hinzufügen','Private Nachricht senden']);
+ byTag(host,'button').forEach(b=>b.onclick());
+ assert.deepEqual(calls,['friend','message']);
+ const snapshot=V.publicSnapshot({...p,email:'secret',token:'secret',game:{private:true},pendingOffline:[],cosmeticNames:{a:'secret'}});
+ assert.deepEqual(Object.keys(snapshot),['title','frame','banner','avatar','played','wins','losses','draws','history']);
+ assert.equal(snapshot.wins,5);
+});
+test('player profile dialog uses the shared view, handles self, sends friend request, and opens targeted chat',async()=>{
+ const nodes=Object.fromEntries(['playerCardDialog','playerCardContent','playerCardClose','playerCardTitle'].map(id=>[id,element('div')]));
+ const dialog=nodes.playerCardDialog,host=nodes.playerCardContent;
+ dialog.showModal=()=>{dialog.open=true};dialog.close=()=>{dialog.open=false};dialog.addEventListener=()=>{};
+ const old=global.document;global.document={...doc,getElementById:id=>nodes[id]};
+ try{
+  const {mount}=require('../public/player-card.js'),p={...P.create('other','Anderer'),profileSynced:true,privateAllowed:true,friendship:'none',xp:480,coins:270,equipmentNames:{title:'Schildträger'}};
+  const calls=[];let allowed=true;
+  const ui=mount({load:async()=>({profile:{...p}}),friend:async(action,args)=>calls.push([action,args]),canMessage:()=>allowed,onMessage:p=>calls.push(['message',p.id]),ownProfile:()=>({...P.create('self','Ich'),onlineAccount:true}),ownOptions:()=>({title:'Wanderer'}),onOwnNavigate:where=>calls.push(['own',where])});
+  await ui.open('other');assert.ok(find(host,'player-profile-page'));assert.equal(nodes.playerCardTitle.textContent,'Spielerprofil');
+  await byTag(host,'button')[0].onclick();assert.deepEqual(calls[0],['friendRequest',{targetId:'other'}]);assert.equal(byTag(host,'button')[0].textContent,'Anfrage gesendet');assert.equal(byTag(host,'button')[0].disabled,true);
+  byTag(host,'button')[1].onclick();assert.equal(dialog.open,false);assert.deepEqual(calls[1],['message','other']);
+  allowed=false;await ui.open('other');assert.equal(byTag(host,'button')[1].disabled,true);
+  await ui.open('self');assert.equal(nodes.playerCardTitle.textContent,'Mein Profil');assert.deepEqual(byTag(host,'button').map(b=>b.textContent),['Sammlung öffnen ›','Belohnungen ansehen','Abmelden']);
+  byTag(host,'button')[1].onclick();assert.deepEqual(calls[2],['own','rewards']);
+ }finally{global.document=old}
+});

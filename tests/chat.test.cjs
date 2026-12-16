@@ -105,7 +105,7 @@ test("active round blocks private reading and sending, but profile and table-sco
 
   assert.equal((await call("e","/chat",get("private",{targetId:"b",target:actor("b")}))).status,409);
   let profile=(await call("a","/player-profile",{target:actor("b")})).data.profile;
-  assert.equal(profile.level,5);assert.equal(profile.privateAllowed,false);assert.equal(profile.onlineStats.wins,1);assert.equal("coins" in profile,false);
+  assert.equal(profile.level,5);assert.equal(profile.privateAllowed,false);assert.equal(profile.onlineStats.wins,1);assert.equal(profile.coins,99);assert.equal(profile.xp,400);assert.equal(profile.profileSynced,false);assert.equal("owned" in profile,false);
   assert.equal((await call("a","/lobby",{action:"friendRequest",targetId:"b",target:actor("b")})).status,200);
   assert.equal((await call("a","/player-profile",{target:actor("b")})).data.profile.friendship,"outgoing");
   assert.equal((await call("a","/lobby",{action:"matchChat",matchId:"one",message:"Gute Partie!"})).status,200);
@@ -122,7 +122,7 @@ test("public profiles can be opened from chat and participant list, with private
  assert.match(chat,/onPlayer\?\.\(m.playerId\)/);
  assert.match(menu,/canMessage:\(\)=>screen==="menu"/);
  assert.match(menu,/playerCardUI\?\.open\(p.id\)/);
- assert.match(card,/privateButton\.disabled=!canMessage\(\)\|\|!p.privateAllowed/);
+ assert.match(card,/privateDisabled=!canMessage\(\)\|\|!p.privateAllowed/);
  assert.match(card,/Freund hinzufügen/);
  assert.match(menu,/onMessage:p=>\{if\(screen==="panel"&&room&&!room.mode\)chatUI.setActive\(true\);return chatUI.openPrivate\(p\)\}/);
 });
@@ -177,4 +177,25 @@ test("private unread alert persists across service instances and clears only the
  }finally{db.close()}
  const html=read("public/index.html"),css=read("public/style.css"),client=read("public/chat-view.js");
  assert.match(html,/id="chatUnread"[^>]+hidden/);assert.match(html,/id="privateTabUnread"/);assert.match(css,/\.chat-unread\{color:#ff4848/);assert.match(client,/badge.hidden=unread===0/);
+});
+
+test("synced public profile shares actual cosmetics, statistics and permitted history only, without modifying wallet progression",async()=>{
+ const {LobbyDirectory}=await import("../server/lobbies.js");
+ const season=new Intl.DateTimeFormat("sv-SE",{timeZone:"Europe/Berlin",year:"numeric",month:"2-digit"}).format(new Date());
+ const kv=new Map([["season",season],["wallets",{b:{xp:480,coins:270,owned:["daily-item-12-2-1"],seasonCredits:[],onlineStats:{played:1,wins:1}}}]]);
+ const storage={async get(k){return structuredClone(kv.get(k))},async put(k,v){if(typeof k==="string")kv.set(k,structuredClone(v));else for(const [a,b] of Object.entries(k))kv.set(a,structuredClone(b))}};
+ const l=new LobbyDirectory({storage,blockConcurrencyWhile:f=>f()});
+ const call=async(id,route,args)=>{const r=await l.fetch(new Request("https://internal"+route,{method:"POST",body:JSON.stringify({actor:actor(id),...args})}));return {status:r.status,data:await r.json()}};
+ const profile={title:"shield",frame:"bronze",banner:"raven",avatar:"daily-item-12-2-1",played:10,wins:5,losses:3,draws:2,history:[{result:"blue",xp:999,date:"2026-12-16T10:00:00Z",private:"not shared"}],xp:99999,coins:99999,email:"private@example.invalid",game:{private:true}};
+ assert.equal((await call("b","/lobby",{action:"syncProfile",profile,targetId:"a"})).status,200);
+ const data=(await call("a","/player-profile",{target:actor("b")})).data.profile;
+ assert.equal(data.xp,480);assert.equal(data.coins,270);assert.equal(data.level,5);assert.equal(data.profileSynced,true);assert.equal(data.wins,5);assert.equal(data.played,10);
+ assert.equal(data.equipmentNames.title,"Schildträger");assert.equal(data.equipmentNames.frame,"Bronzerahmen");assert.equal(data.equipmentNames.banner,"Rabenbanner");assert.equal(data.avatar,"daily-item-12-2-1");
+ assert.deepEqual(data.history,[{result:"blue",xp:60,date:"2026-12-16T10:00:00.000Z"}]);assert.equal(data.onlineStats.wins,1);
+ for(const key of ["email","owned","game","password","publicProfile","seasonCredits"])assert.equal(key in data,false);
+ assert.equal(kv.get("wallets").b.xp,480);
+ assert.equal((await call("a","/player-profile",{target:actor("a")})).data.profile.profileSynced,false);
+ await call("b","/lobby",{action:"syncProfile",profile:{...profile,frame:"gold",avatar:"daily-item-12-2-5"}});
+ const updated=(await call("a","/player-profile",{target:actor("b")})).data.profile;
+ assert.equal(updated.frame,"");assert.equal(updated.avatar,"");assert.equal(updated.coins,270);
 });
