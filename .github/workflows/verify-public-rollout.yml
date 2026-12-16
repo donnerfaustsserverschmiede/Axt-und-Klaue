@@ -1,0 +1,72 @@
+name: Verify public Axt & Klaue rollout
+on:
+  push:
+    branches: [main]
+    paths:
+      - ".github/workflows/verify-public-rollout.yml"
+  workflow_run:
+    workflows: ["Axt & Klaue Android APK"]
+    types: [completed]
+    branches: [main]
+  workflow_dispatch:
+permissions:
+  contents: read
+concurrency:
+  group: axt-public-rollout
+  cancel-in-progress: true
+jobs:
+  verify:
+    if: github.event_name != 'workflow_run' || github.event.workflow_run.conclusion == 'success'
+    runs-on: ubuntu-latest
+    timeout-minutes: 18
+    steps:
+      - name: Confirm permanent public APK matches its signed release manifest
+        id: version
+        run: |
+          set -euo pipefail
+          base=https://github.com/donnerfaustsserverschmiede/Axt-und-Klaue/releases/download/android-current
+          curl -fsSL --retry 3 "$base/update.json" -o manifest.json
+          curl -fsSL --retry 3 "$base/Axt-und-Klaue.apk" -o Axt-und-Klaue.apk
+          python3 - <<'PY'
+          import hashlib,json,os,re
+          from pathlib import Path
+          m=json.loads(Path("manifest.json").read_text())
+          assert m["package"]=="de.donnerfaust.axtundklaue" and m["signing"]=="release"
+          assert m["sha256"]==hashlib.sha256(Path("Axt-und-Klaue.apk").read_bytes()).hexdigest()
+          assert re.fullmatch(r"https://github\.com/donnerfaustsserverschmiede/Axt-und-Klaue/releases/download/android-(?:alpha|beta)-[0-9.]+-[0-9]+/Axt-und-Klaue\.apk",m["downloadUrl"])
+          with open(os.environ["GITHUB_OUTPUT"],"a") as out:
+              print("build="+str(int(m["versionCode"])-1000),file=out)
+          PY
+      - name: Confirm live game and official website routing
+        run: |
+          set -euo pipefail
+          curl -fsSL --retry 3 https://axt-und-klaue.donnergardfollowers.workers.dev/api/health -o health.json
+          python3 -c 'import json; d=json.load(open("health.json")); assert d["ok"] and d["chat"]==1'
+          curl -fsS --retry 3 -D headers.txt -o /dev/null https://donnerfausts-interactive.donnergardfollowers.workers.dev/api/download/axt-und-klaue
+          grep -Eiq '^location: https://tdonnerfaust\.itch\.io/axt-und-klaue[[:space:]]*$' headers.txt
+      - name: Wait until itch.io publicly offers this exact build and no old APK
+        env:
+          BUILD: ${{ steps.version.outputs.build }}
+        run: |
+          set -euo pipefail
+          for i in $(seq 1 36); do
+            if curl -fsSL --max-time 20 "https://tdonnerfaust.itch.io/axt-und-klaue?verify=$BUILD-$i" -o itch.html && python3 - <<'PY'
+          import os,re
+          from pathlib import Path
+          page=Path("itch.html").read_text()
+          match=re.search(r'class="uploads".*?(?:class="download_instructions"|class="game_comments_widget)',page,re.S)
+          assert match,"public download list missing"
+          listing=match.group(0)
+          assert listing.count('class="upload"')==1,"obsolete or duplicate download visible"
+          assert 'Axt-und-Klaue.apk' in listing
+          assert 'Version Beta-1.0-build-'+os.environ["BUILD"] in listing,"mirror not yet on this version"
+          print("Public itch.io download verified for build "+os.environ["BUILD"])
+          PY
+            then
+              echo "All official public download sources are synchronized."
+              exit 0
+            fi
+            sleep 20
+          done
+          echo "::error::Public itch.io mirror did not reach the current signed build. Do not mark the rollout complete."
+          exit 1
