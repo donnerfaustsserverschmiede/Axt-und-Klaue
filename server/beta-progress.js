@@ -1,0 +1,11 @@
+import '../public/progress.js';
+const P=globalThis.AxtProgress;
+const dateOf=now=>new Intl.DateTimeFormat('sv-SE',{timeZone:'Europe/Berlin',year:'numeric',month:'2-digit',day:'2-digit'}).format(new Date(now));
+function periods(now){const day=dateOf(now),d=new Date(day+'T00:00:00Z');d.setUTCDate(d.getUTCDate()-(d.getUTCDay()+6)%7);return {day,week:d.toISOString().slice(0,10)}}
+const definitions=[['daily-play','day','Spiele 2 Partien',2,'played',30,20],['daily-win','day','Gewinne 1 Partie',1,'wins',40,25],['weekly-play','week','Spiele 10 Partien',10,'played',150,100],['weekly-win','week','Gewinne 5 Partien',5,'wins',200,125]];
+const blank=()=>({played:0,wins:0,losses:0,draws:0});
+function increment(c,result){c.played++;c[result==='win'?'wins':result==='loss'?'losses':'draws']++}
+function state(w,now){const keys=periods(now);w.missionPeriods??={};for(const kind of ['day','week'])if(w.missionPeriods[kind]?.key!==keys[kind])w.missionPeriods[kind]={key:keys[kind],...blank(),claimed:[]};w.levelClaims??=[];w.onlineStats??=blank();return w.missionPeriods}
+export function recordProgress(w,result,now,online=false){const s=state(w,now);for(const kind of ['day','week'])increment(s[kind],result);if(online)increment(w.onlineStats,result)}
+export function progressView(w,now){const s=state(w,now);return {wallet:w,missions:definitions.map(([id,kind,name,goal,metric,coins,xp])=>({id,kind,name,goal,progress:Math.min(goal,s[kind][metric]),coins,xp,period:s[kind].key,claimed:s[kind].claimed.includes(id)})),levels:P.rewards.map(r=>({...r,coins:r.level*15,unlocked:P.level(w.xp)>=r.level,claimed:w.levelClaims.includes(r.id)}))}}
+export function claimProgress(w,now,args){const view=progressView(w,now);if(args.kind==='mission'){const m=view.missions.find(m=>m.id===args.id);if(!m||m.period!==args.period)return {status:409,error:'Mission nicht mehr aktuell.'};if(m.claimed)return {status:200,data:view};if(m.progress<m.goal)return {status:403,error:'Mission noch nicht abgeschlossen.'};w.missionPeriods[m.kind].claimed.push(m.id);w.coins+=m.coins;w.xp+=m.xp;}else if(args.kind==='level'){const r=view.levels.find(r=>r.id===args.id);if(!r||!r.unlocked)return {status:403,error:'Level noch nicht erreicht.'};if(!r.claimed){w.levelClaims.push(r.id);w.coins+=r.coins}}else return {status:400,error:'Ungültige Belohnung.'};return {status:200,data:progressView(w,now)}}

@@ -109,7 +109,7 @@ jobs:
           APKSIGNER="$(find "$SDK/build-tools" -type f -name apksigner | sort -V | tail -1)"
           "$APKSIGNER" verify --verbose --print-certs dist/Axt-und-Klaue.apk
           unzip -Z1 dist/Axt-und-Klaue.apk > dist/apk-contents.txt
-          for asset in index.html style.css engine.js app.js menu.js board3d.js sound.js stone-recording.js ai.js progress.js storm-sea.svg hero-menu.webp content-version.json terrain-islands.webp terrain-sea.png nordic-atlas.webp; do
+          for asset in index.html style.css engine.js app.js menu.js board3d.js sound.js stone-recording.js ai.js progress.js beta-view.js storm-sea.svg hero-menu.webp content-version.json terrain-islands.webp terrain-sea.png nordic-atlas.webp; do
             grep -Fx "assets/$asset" dist/apk-contents.txt
           done
           (cd dist && sha256sum Axt-und-Klaue.apk > SHA256SUMS.txt)
@@ -120,8 +120,8 @@ jobs:
           python3 - <<'PY'
           import hashlib,json,os
           from pathlib import Path
-          tag="android-alpha-0.2."+os.environ["GITHUB_RUN_NUMBER"]+"-"+os.environ["GITHUB_RUN_ATTEMPT"]
-          data={"package":"de.donnerfaust.axtundklaue","versionName":"0.2.0-alpha","versionCode":1000+int(os.environ["GITHUB_RUN_NUMBER"]),"nativeRevision":int(Path("android/native-revision.txt").read_text().strip()),"signing":Path("dist/signing.txt").read_text().strip(),"sha256":hashlib.sha256(Path("dist/Axt-und-Klaue.apk").read_bytes()).hexdigest(),"downloadUrl":"https://github.com/donnerfaustsserverschmiede/Democrat---The-Game/releases/download/"+tag+"/Axt-und-Klaue.apk"}
+          tag="android-alpha-1.0."+os.environ["GITHUB_RUN_NUMBER"]+"-"+os.environ["GITHUB_RUN_ATTEMPT"]
+          data={"package":"de.donnerfaust.axtundklaue","versionName":"1.0-beta","versionCode":1000+int(os.environ["GITHUB_RUN_NUMBER"]),"nativeRevision":int(Path("android/native-revision.txt").read_text().strip()),"signing":Path("dist/signing.txt").read_text().strip(),"sha256":hashlib.sha256(Path("dist/Axt-und-Klaue.apk").read_bytes()).hexdigest(),"downloadUrl":"https://github.com/donnerfaustsserverschmiede/Democrat---The-Game/releases/download/"+tag+"/Axt-und-Klaue.apk"}
           Path("dist/update.json").write_text(json.dumps(data))
           PY
       - uses: actions/upload-artifact@v4
@@ -129,13 +129,13 @@ jobs:
           name: Axt-und-Klaue-Android
           path: dist/
           if-no-files-found: error
-      - name: Publish downloadable alpha
+      - name: Publish downloadable beta
         if: github.ref == 'refs/heads/main'
         env:
           GH_TOKEN: ${{ github.token }}
         shell: bash
         run: |
           set -euo pipefail
-          TAG="android-alpha-0.2.${GITHUB_RUN_NUMBER}-${GITHUB_RUN_ATTEMPT}"
+          TAG="android-alpha-1.0.${GITHUB_RUN_NUMBER}-${GITHUB_RUN_ATTEMPT}"
           if [[ "$(cat dist/signing.txt)" != "release" ]]; then echo "Kein dauerhafter Schlüssel: Test-APK nur als Workflow-Artefakt, keine neue öffentliche Update-Version."; exit 0; fi
-          gh release create "$TAG" dist/Axt-und-Klaue.apk dist/SHA256SUMS.txt dist/signing.txt dist/update.json --target "$GITHUB_SHA" --prerelease --title "Axt & Klaue – Android Alpha 0.2 (Build ${GITHUB_RUN_NUMBER})" --notes "Multiplayer-Alpha mit Online-Accounts und Freundschaftslobbys. Android-Testversion; praktische Mehrspielertests erforderlich. Signatur: $(cat dist/signing.txt)."
+          gh release create "$TAG" dist/Axt-und-Klaue.apk dist/SHA256SUMS.txt dist/signing.txt dist/update.json --target "$GITHUB_SHA" --prerelease --title "Axt & Klaue – Android Beta 1.0 (Build ${GITHUB_RUN_NUMBER})" --notes "Öffentliche Beta mit Rangliste, Missionen, Belohnungen und Freundschaften. Online-Funktionen benötigen den aktualisierten Worker. Praktische Mehrspielertests erforderlich. Signatur: $(cat dist/signing.txt)."

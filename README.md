@@ -118,3 +118,12 @@ Vorläufige Alpha-Standardwerte, da nicht ausdrücklich festgelegt: Gründung ko
 
 ## Live-Steuerung (Entwicklerzentrale)
 Der Cloudflare-Spielserver liest die veröffentlichte Website-Konfiguration über das Service-Binding WEBSITE. Wartung und Freigaben werden serverseitig bei Suche, Lobby-Erstellung, Beitritt und Tischwahl geprüft. Bei nicht erreichbarer Konfiguration werden nur neue Online-Einstiege abgelehnt; bestehende Partien, Konten, Inventar und Offline-Spiel bleiben unberührt. /api/health bestätigt D1, Lobby-Dienst und die aktuelle Steuerung, /api/news liefert die veröffentlichten Meldungen. Anonyme Summenzähler erfassen abgeschlossene Online-Partien ab dieser Version; frühere Partien werden nicht erfunden oder rückwirkend personenbezogen ausgewertet.
+
+## Beta 1.0 – Rangliste, Missionen, Belohnungen und Freunde
+
+- Monatliche Rangliste, eigene Liga, Bronze/Silber/Gold/Platin und serverseitige Level-10-Sperre.
+- Tages- und Wochenmissionen: Partien und Siege; Abholung serverseitig einmal je Zeitraum, Berliner Zeitzone. Offline-Partien zählen bei erfolgreichem Sync zum aktuellen Zeitraum. Die bestehenden Offline-Ergebnisse sind clientgemeldet; kein belastbarer Manipulationsschutz für Offline-Partien.
+- Levelkosmetik bleibt automatisch freigeschaltet, zusätzliche einmalige Silberbelohnung (15 Silber je Levelstufe). Fortschritt, Wallet und Besitz bleiben erhalten.
+- Spielersuche (nur öffentliche Namen und IDs), Freundschaftsanfragen, bestätigte Freundschaften und private Lobby-Einladungen. Online-Anzeige bedeutet Aktivität in den vergangenen 90 Sekunden. Freundschaften und Abholungen werden im bestehenden Durable Object gespeichert, keine Datenbank-Neuanlage.
+- Missionen und Freundesfunktionen brauchen den aktualisierten Cloudflare-Worker; APK und Content-Release allein aktualisieren den Worker nicht. Deployment über bestehende Cloudflare-Integration bzw. durch berechtigten Betreiber; keine destruktiven Migrationen. Physische Mehrgerätetests stehen aus.
+- Der erste Beta-APK-Release verwendet aus Kompatibilitätsgründen weiterhin das technische Tag-Präfix android-alpha; die sichtbare Version und APK-Version lauten Beta 1.0. Der neue Updater akzeptiert beide Präfixe.

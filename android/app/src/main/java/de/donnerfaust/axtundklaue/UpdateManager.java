@@ -32,7 +32,7 @@ final class UpdateManager {
             JSONArray releases=new JSONArray(readText(RELEASE_API,1024*1024));
             for(int i=0;i<releases.length();i++){
                 JSONObject release=releases.getJSONObject(i);
-                if(release.optBoolean("draft")||!release.optString("tag_name").matches("android-alpha-[0-9.]+-[0-9]+"))continue;
+                if(release.optBoolean("draft")||!release.optString("tag_name").matches("android-(alpha|beta)-[0-9.]+-[0-9]+"))continue;
                 JSONArray assets=release.optJSONArray("assets");if(assets==null)continue;
                 String manifest=null,apk=null;
                 for(int j=0;j<assets.length();j++){JSONObject a=assets.getJSONObject(j);String name=a.optString("name"),url=a.optString("browser_download_url");if(!url.equals(PREFIX+release.optString("tag_name")+"/"+name))continue;if(name.equals("update.json"))manifest=url;if(name.equals("Axt-und-Klaue.apk"))apk=url;}

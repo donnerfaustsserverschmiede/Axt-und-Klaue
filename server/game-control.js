@@ -9,7 +9,7 @@ export async function readGameConfig(env){
  if(typeof c.maintenanceRequested!=="boolean"||typeof c.maintenanceMessage!=="string"||!["single","multi","private"].every(k=>typeof c.plannedModes?.[k]==="boolean")||!Array.isArray(c.announcements))throw Error("Ungültige Spielkonfiguration");
  return c;
 }
-export function requiresGameConfig(action){return ["search","create","join","seat"].includes(action)}
+export function requiresGameConfig(action){return ["search","create","join","seat","friendInvite","friendInvitation"].includes(action)}
 export function blockedByConfig(c,action){
  if(!requiresGameConfig(action))return null;
  if(!c)return "Spielstatus momentan nicht verfügbar. Bitte erneut versuchen.";
