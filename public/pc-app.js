@@ -1,63 +1,52 @@
 (function(root){"use strict";
 const ORIGIN="https://democrat---the-game.donnergardfollowers.workers.dev";
-// iPadOS desktop-class Safari identifies as a Mac. Touch points distinguish it
-// from an actual Mac without introducing a second account or server.
+// iPadOS desktop-class Safari identifies as a Mac.
 function isIOS(nav){
  return /iPad|iPhone|iPod/i.test(nav.userAgent||"")||
   (/Mac/i.test(nav.platform||"")&&Number(nav.maxTouchPoints)>1);
 }
 function isInstalled(nav,media){return nav.standalone===true||media("(display-mode: standalone)").matches;}
 const IOS_STEPS="Öffne Axt & Klaue in Safari. Tippe auf Teilen, dann auf „Zum Home-Bildschirm“ (ggf. unter „Aktionen bearbeiten“). Aktiviere „Als Web-App öffnen“, falls angeboten, und tippe auf „Hinzufügen“. Öffne anschließend das neue Symbol und melde dich mit deinem bestehenden Spielerkonto an.";
-const PC_STEPS="In Chrome oder Edge: Öffne das Browsermenü und wähle „App installieren“ bzw. „Diese Website als App installieren“. Danach startet Axt & Klaue über das Startmenü oder den Desktop.";
 function mount(){
  if(location.origin!==ORIGIN)return;
- const ios=isIOS(navigator);
- const manifest=document.createElement("link");manifest.rel="manifest";manifest.href="/pc-manifest.json";document.head.append(manifest);
- const icon=document.createElement("link");icon.rel="icon";icon.href="/pc-icon-192.png";document.head.append(icon);
- if(ios){
-  document.documentElement.classList.add("ios-web-app");
-  const viewport=document.querySelector('meta[name="viewport"]');
-  if(viewport&&!viewport.content.includes("viewport-fit"))viewport.content+=", viewport-fit=cover";
-  const appleIcon=document.createElement("link");appleIcon.rel="apple-touch-icon";appleIcon.href="/pc-icon-192.png";document.head.append(appleIcon);
-  for(const [name,content] of [["apple-mobile-web-app-capable","yes"],["apple-mobile-web-app-title","Axt & Klaue"],["apple-mobile-web-app-status-bar-style","black-translucent"]]){
-   const meta=document.createElement("meta");meta.name=name;meta.content=content;document.head.append(meta);
-  }
- }
- let promptEvent=null,installed=isInstalled(navigator,matchMedia);
  const targets=[document.getElementById("pcInstallLogin"),document.getElementById("pcInstallMenu")].filter(Boolean);
  const message=document.getElementById("pcInstallHelp");
- if(ios){if(targets[0])targets[0].textContent="Auf iPhone / iPad installieren";const menu=document.getElementById("pcInstallMenu");if(menu){menu.textContent="iOS";menu.setAttribute("aria-label","Axt & Klaue auf iPhone oder iPad installieren");}}
- const update=()=>{for(const button of targets)button.hidden=installed||(!ios&&!matchMedia("(hover: hover) and (pointer: fine)").matches);if(message)message.hidden=true;};
- const help=()=>{
-  const steps=ios?IOS_STEPS:PC_STEPS;
-  if(message&&!document.getElementById("loginScreen")?.hidden){message.textContent=steps;message.hidden=false;message.scrollIntoView({block:"nearest"});}
-  else alert(steps);
- };
- const install=async()=>{
-  // Safari offers no programmatic installation dialog. Never imitate a native installer.
-  if(ios||!promptEvent){help();return}
-  const event=promptEvent;promptEvent=null;
-  try{await event.prompt();const choice=await event.userChoice;if(choice.outcome==="accepted"){installed=true;update();}}catch{help()}
- };
- for(const button of targets)button.addEventListener("click",install);
- window.addEventListener("beforeinstallprompt",event=>{event.preventDefault();promptEvent=event;update()});
- window.addEventListener("appinstalled",()=>{installed=true;promptEvent=null;update()});
- function checkInstalled(){if(isInstalled(navigator,matchMedia)!==installed){installed=isInstalled(navigator,matchMedia);update();}}
- // Safari can restore a page from its back-forward cache.
- window.addEventListener("pageshow",checkInstalled);
- update();
- const installMode=new URLSearchParams(location.search).get("install");
- if(((installMode==="ios"&&ios)||(installMode==="1"&&!ios))&&!installed){
-  const button=targets[0];
-  if(button&&!button.hidden){if(!ios)button.textContent="Axt & Klaue jetzt installieren";button.scrollIntoView({block:"nearest"});}
-  // Login is revealed by menu.js after the startup screen.
-  if(ios&&message){
-   message.textContent=IOS_STEPS;
-   message.hidden=false;
-  }
+ const icon=document.createElement("link");icon.rel="icon";icon.href="/pc-icon-192.png";document.head.append(icon);
+ // Desktop remains a normal browser game. Only iOS/iPadOS is offered as an
+ // installed web app; the Android APK shell never enters this hosted setup.
+ if(!isIOS(navigator)){
+  for(const button of targets)button.hidden=true;
+  if(message)message.hidden=true;
+  // Retire only our previous desktop app's worker, without deleting local
+  // account data, saved games, or any unrelated service-worker registration.
+  if(navigator.serviceWorker?.getRegistration)navigator.serviceWorker.getRegistration("/").then(reg=>{
+   if(reg?.scope===ORIGIN+"/"&&[reg.active,reg.waiting,reg.installing].some(worker=>worker?.scriptURL===ORIGIN+"/pc-sw.js"))return reg.unregister();
+  }).catch(error=>console.warn("Browser-Modus:",error));
+  return;
  }
- // Static game resources only. API and account requests always go to the server.
- if("serviceWorker" in navigator)navigator.serviceWorker.register("/pc-sw.js",{scope:"/",updateViaCache:"none"}).catch(error=>console.warn("App-Installation:",error));
+ const manifest=document.createElement("link");manifest.rel="manifest";manifest.href="/pc-manifest.json";document.head.append(manifest);
+ document.documentElement.classList.add("ios-web-app");
+ const viewport=document.querySelector('meta[name="viewport"]');
+ if(viewport&&!viewport.content.includes("viewport-fit"))viewport.content+=", viewport-fit=cover";
+ const appleIcon=document.createElement("link");appleIcon.rel="apple-touch-icon";appleIcon.href="/pc-icon-192.png";document.head.append(appleIcon);
+ for(const [name,content] of [["apple-mobile-web-app-capable","yes"],["apple-mobile-web-app-title","Axt & Klaue"],["apple-mobile-web-app-status-bar-style","black-translucent"]]){
+  const meta=document.createElement("meta");meta.name=name;meta.content=content;document.head.append(meta);
+ }
+ let installed=isInstalled(navigator,matchMedia);
+ const login=document.getElementById("pcInstallLogin"),menu=document.getElementById("pcInstallMenu");
+ if(login)login.textContent="Auf iPhone / iPad installieren";
+ if(menu){menu.textContent="iOS";menu.setAttribute("aria-label","Axt & Klaue auf iPhone oder iPad installieren");}
+ const update=()=>{for(const button of targets)button.hidden=installed;if(message)message.hidden=true;};
+ const help=()=>{
+  if(message&&!document.getElementById("loginScreen")?.hidden){message.textContent=IOS_STEPS;message.hidden=false;message.scrollIntoView({block:"nearest"});}
+  else alert(IOS_STEPS);
+ };
+ // Safari's installation is always initiated by the player through its share menu.
+ for(const button of targets)button.addEventListener("click",help);
+ window.addEventListener("pageshow",()=>{const next=isInstalled(navigator,matchMedia);if(next!==installed){installed=next;update();}});
+ update();
+ if(new URLSearchParams(location.search).get("install")==="ios"&&!installed&&message){message.textContent=IOS_STEPS;message.hidden=false;}
+ if("serviceWorker" in navigator)navigator.serviceWorker.register("/pc-sw.js",{scope:"/",updateViaCache:"none"}).catch(error=>console.warn("iOS-App-Installation:",error));
 }
 if(typeof document!=="undefined")mount();
 if(typeof module!=="undefined")module.exports={ORIGIN,isIOS,isInstalled,IOS_STEPS};
