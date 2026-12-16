@@ -58,20 +58,6 @@ jobs:
       - name: Verify live chat service
         if: github.ref == 'refs/heads/main'
         run: python3 scripts/check-live-chat.py
-      - name: Publish live game content
-        if: github.ref == 'refs/heads/main'
-        env:
-          GH_TOKEN: ${{ github.token }}
-        shell: bash
-        run: |
-          set -euo pipefail
-          TAG=game-content
-          if ! gh release view "$TAG" >/dev/null 2>&1; then
-            gh release create "$TAG" --target "$GITHUB_SHA" --prerelease --title "Axt & Klaue – Live-Spielinhalte" --notes "Automatische Inhaltsupdates für die installierte Basis-App. Keine APK-Installation erforderlich."
-          fi
-          ASSET=$(python3 -c 'import json; print(json.load(open("dist/content.json"))["asset"])')
-          gh release upload "$TAG" "dist/$ASSET" --clobber
-          gh release upload "$TAG" dist/content.json --clobber
       - uses: actions/setup-java@v4
         with:
           distribution: temurin
@@ -143,3 +129,35 @@ jobs:
           TAG="android-alpha-1.0.${GITHUB_RUN_NUMBER}-${GITHUB_RUN_ATTEMPT}"
           if [[ "$(cat dist/signing.txt)" != "release" ]]; then echo "Kein dauerhafter Schlüssel: Test-APK nur als Workflow-Artefakt, keine neue öffentliche Update-Version."; exit 0; fi
           gh release create "$TAG" dist/Axt-und-Klaue.apk dist/SHA256SUMS.txt dist/signing.txt dist/update.json --target "$GITHUB_SHA" --prerelease --title "Axt & Klaue – Android Beta 1.0 (Build ${GITHUB_RUN_NUMBER})" --notes "Öffentliche Beta mit Rangliste, Missionen, Belohnungen und Freundschaften. Online-Funktionen benötigen den aktualisierten Worker. Praktische Mehrspielertests erforderlich. Signatur: $(cat dist/signing.txt)."
+      - name: Update permanent Android download and updater manifest
+        if: github.ref == 'refs/heads/main'
+        env:
+          GH_TOKEN: ${{ github.token }}
+        shell: bash
+        run: |
+          set -euo pipefail
+          TAG=android-current
+          if ! gh release view "$TAG" >/dev/null 2>&1; then
+            gh release create "$TAG" --target "$GITHUB_SHA" --prerelease --title "Axt & Klaue – Aktueller Android-Download" --notes "Fester Download-Link. Dieses Release wird nach jedem erfolgreich signierten Build automatisch aktualisiert."
+          fi
+          gh release upload "$TAG" dist/Axt-und-Klaue.apk dist/SHA256SUMS.txt dist/signing.txt --clobber
+          # The manifest is the final publication marker and points to the immutable, versioned APK.
+          gh release upload "$TAG" dist/update.json --clobber
+          mkdir -p "$RUNNER_TEMP/public-release"
+          gh release download "$TAG" --pattern 'Axt-und-Klaue.apk' --pattern 'update.json' --dir "$RUNNER_TEMP/public-release"
+          cmp dist/update.json "$RUNNER_TEMP/public-release/update.json"
+          cmp dist/Axt-und-Klaue.apk "$RUNNER_TEMP/public-release/Axt-und-Klaue.apk"
+      - name: Publish live game content
+        if: github.ref == 'refs/heads/main'
+        env:
+          GH_TOKEN: ${{ github.token }}
+        shell: bash
+        run: |
+          set -euo pipefail
+          TAG=game-content
+          if ! gh release view "$TAG" >/dev/null 2>&1; then
+            gh release create "$TAG" --target "$GITHUB_SHA" --prerelease --title "Axt & Klaue – Live-Spielinhalte" --notes "Automatische Inhaltsupdates für die installierte Basis-App. Keine APK-Installation erforderlich."
+          fi
+          ASSET=$(python3 -c 'import json; print(json.load(open("dist/content.json"))["asset"])')
+          gh release upload "$TAG" "dist/$ASSET" --clobber
+          gh release upload "$TAG" dist/content.json --clobber

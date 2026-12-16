@@ -146,7 +146,11 @@ public final class MainActivity extends Activity {
         AlertDialog.Builder errorDialog=new AlertDialog.Builder(this).setTitle(title)
             .setMessage("Die bisherige Version bleibt erhalten.\n\n"+(error.getMessage()==null?error.getClass().getSimpleName():error.getMessage()))
             .setCancelable(false)
-            .setPositiveButton("Erneut versuchen",(d,w)->retry.run());
+            .setPositiveButton("Erneut versuchen",(d,w)->retry.run())
+            .setNeutralButton("APK herunterladen",(d,w)->{
+                try{startActivity(new Intent(Intent.ACTION_VIEW,Uri.parse("https://github.com/donnerfaustsserverschmiede/Axt-und-Klaue/releases/download/android-current/Axt-und-Klaue.apk")));}catch(ActivityNotFoundException ignored){}
+                updateError(title,error,retry);
+            });
         if(!mandatory)errorDialog.setNegativeButton("Offline spielen",(d,w)->launch(activeContent));
         errorDialog.show();
     }
