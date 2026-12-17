@@ -30,11 +30,12 @@ public final class MainActivity extends Activity {
     private boolean updateBusy=false;
     private boolean mandatory=false;
     private final android.os.Handler updateTimer=new android.os.Handler(android.os.Looper.getMainLooper());
-    private final Runnable periodicCheck=new Runnable(){public void run(){if(alive()){if(started&&!updateBusy)checkContent();updateTimer.postDelayed(this,30000);}}};
+    private final Runnable periodicCheck=new Runnable(){public void run(){if(alive()){InstallationTracker.register(MainActivity.this);if(started&&!updateBusy)checkContent();updateTimer.postDelayed(this,30000);}}};
     private android.widget.ProgressBar downloadBar;
     private android.widget.LinearLayout updateScreen;
     @Override public void onCreate(Bundle state) {
         super.onCreate(state);
+        InstallationTracker.register(this);
         FrameLayout root = new FrameLayout(this);
         root.setBackgroundColor(Color.rgb(16,29,50));
         if (Build.VERSION.SDK_INT >= 35) {
@@ -216,6 +217,6 @@ public final class MainActivity extends Activity {
         });
     }
     @Override protected void onPause() { super.onPause(); if(web!=null)web.onPause(); }
-    @Override protected void onResume() { super.onResume(); if(web!=null)web.onResume(); }
+    @Override protected void onResume() { super.onResume(); InstallationTracker.register(this); if(web!=null)web.onResume(); }
     @Override protected void onDestroy() { updateTimer.removeCallbacks(periodicCheck);if(nativeApi!=null)nativeApi.close();if(web!=null){web.destroy();web=null;}super.onDestroy(); }
 }
