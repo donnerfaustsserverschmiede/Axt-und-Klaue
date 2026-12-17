@@ -50,16 +50,23 @@ test("news and suggestions toggle independently from the fixed banner; suggestio
  const page=N.mount(host,async()=>({announcements:[first]}),{storage:storage(),document:doc,suggestionApi:source});await page.ready;
  const sections=select(host,"news-sections").children,news=sections[0],suggestions=sections[1],toggle=section=>select(section,"news-section-toggle");
  assert.equal(news.dataset.open,"true");assert.equal(suggestions.dataset.open,"false");assert.equal(actions.length,0);
- toggle(suggestions).onclick();await new Promise(r=>setImmediate(r));assert.equal(news.dataset.open,"false");assert.equal(suggestions.dataset.open,"true");assert.equal(actions[0].action,"suggestionsList");assert.equal(select(host,"suggestion-article").tag,"details");
+ toggle(suggestions).onclick();await new Promise(r=>setImmediate(r));assert.equal(news.dataset.open,"false");assert.equal(suggestions.dataset.open,"true");assert.equal(actions[0].action,"suggestionsCommunity");assert.equal(select(host,"suggestion-article").tag,"details");
  toggle(suggestions).onclick();assert.equal(suggestions.dataset.open,"false");assert.equal(news.dataset.open,"false");toggle(news).onclick();assert.equal(news.dataset.open,"true");page.destroy();
  const css=fs.readFileSync(path.join(__dirname,"../public/style.css"),"utf8");assert.match(css,/\.news-section-suggestions,\.news-list\{overflow-y:auto;overflow-x:hidden;overscroll-behavior:contain/);assert.match(css,/\.news-panel #panelContent\{[^}]*height:100%;overflow:hidden/);
 });
 test("suggestion form keeps the draft on failure, reuses its retry ID, and clears only after a successful server response",async()=>{
  const host=element("root"),sent=[];let fail=true;
- const source=async(action,args)=>{if(action==="suggestionsSubmit"){sent.push(args);if(fail)throw Error("Keine Verbindung");return {ok:true};}return {suggestions:[],hasMore:false,canReview:false};};
+ const source=async(action,args)=>{if(action==="suggestionsSubmitPublic"){sent.push(args);if(fail)throw Error("Keine Verbindung");return {ok:true};}return {suggestions:[],hasMore:false,canReview:false};};
  const page=N.mount(host,async()=>({announcements:[]}),{storage:storage(),document:doc,suggestionApi:source});await page.ready;
  select(select(host,"news-sections").children[1],"news-section-toggle").onclick();await new Promise(r=>setImmediate(r));
  const form=select(host,"suggestion-form"),title=form.children.find(n=>n.tag==="input"),body=form.children.find(n=>n.tag==="textarea"),submit=()=>form.onsubmit({preventDefault(){}});
  title.value="Vorschlag";body.value="Dies ist ein Vorschlag.";await submit();assert.equal(title.value,"Vorschlag");assert.equal(body.value,"Dies ist ein Vorschlag.");assert.match(select(form,"suggestion-status").textContent,/Keine Verbindung/);
  fail=false;await submit();assert.equal(sent[0].id,sent[1].id);assert.equal(title.value,"");assert.equal(body.value,"");assert.match(select(form,"suggestion-status").textContent,/eingereicht/);page.destroy();
+});
+test("public suggestions show both voting buttons below the card with the player's current choice",async()=>{
+ const host=element("root"),actions=[],row={...first,id:'community-0001',visibility:'public',yesVotes:2,noVotes:1,myVote:0};
+ const page=N.mount(host,async()=>({announcements:[]}),{storage:storage(),document:doc,suggestionApi:async(action,args)=>{actions.push({action,args});if(action==='suggestionsVote')return {suggestion:{...row,yesVotes:args.value===1?3:2,noVotes:args.value===-1?2:1,myVote:args.value}};return {suggestions:[row],hasMore:false,canReview:false};}});await page.ready;
+ select(select(host,'news-sections').children[1],'news-section-toggle').onclick();await new Promise(r=>setImmediate(r));
+ const yes=select(host,'suggestion-yes'),no=select(host,'suggestion-no');assert.equal(yes.textContent,'✅ 2');assert.equal(no.textContent,'❌ 1');
+ await yes.onclick();assert.equal(yes.attrs['aria-pressed'],'true');assert.equal(yes.textContent,'✅ 3');await no.onclick();assert.equal(yes.attrs['aria-pressed'],'false');assert.equal(no.attrs['aria-pressed'],'true');await no.onclick();assert.equal(no.attrs['aria-pressed'],'false');assert.deepEqual(actions.filter(x=>x.action==='suggestionsVote').map(x=>x.args.value),[1,-1,0]);page.destroy();
 });

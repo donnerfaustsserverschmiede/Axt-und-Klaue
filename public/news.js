@@ -110,34 +110,47 @@ function mountSuggestions(host,request,doc){
  title.id="suggestion-title";titleLabel.htmlFor=title.id;title.type="text";title.required=true;title.minLength=3;title.maxLength=80;title.placeholder="Kurzer Titel";
  body.id="suggestion-body";bodyLabel.htmlFor=body.id;body.required=true;body.minLength=10;body.maxLength=800;body.rows=3;body.placeholder="Was möchtest du verbessern?";send.type="submit";
  const feedback=el("p","suggestion-status");feedback.setAttribute("role","status");feedback.setAttribute("aria-live","polite");
- form.append(el("p","suggestion-muted","Dein Vorschlag ist nur für dich und die Spieladministration sichtbar."),titleLabel,title,bodyLabel,body,send,feedback);
- const toolbar=el("div","suggestion-toolbar"),heading=el("h3",null,"Meine Vorschläge"),reviewButton=el("button","suggestion-action","Alle Vorschläge ansehen"),refresh=el("button","suggestion-action","↻ Aktualisieren");
- reviewButton.type=refresh.type="button";reviewButton.hidden=true;toolbar.append(heading,refresh);
+ form.append(el("p","suggestion-muted","Dein Vorschlag und Spielername sind für alle angemeldeten Spieler sichtbar. Bitte keine persönlichen Daten veröffentlichen."),titleLabel,title,bodyLabel,body,send,feedback);
+ const toolbar=el("div","suggestion-toolbar"),heading=el("h3",null,"Alle Vorschläge"),reviewButton=el("button","suggestion-action","Meine Vorschläge ansehen"),staffButton=el("button","suggestion-action","Private Eingänge (Admin)"),refresh=el("button","suggestion-action","↻ Aktualisieren");
+ reviewButton.type=staffButton.type=refresh.type="button";staffButton.hidden=true;toolbar.append(heading,refresh);
  const status=el("p","suggestion-status"),list=el("div","suggestion-list"),more=el("button","suggestion-action","Weitere Vorschläge laden");more.type="button";more.hidden=true;status.setAttribute("role","status");status.setAttribute("aria-live","polite");list.setAttribute("aria-label","Eingereichte Vorschläge");
- host.append(form,toolbar,reviewButton,status,list,more);
- let dead=false,opened=false,review=false,loading=false,sending=false,offset=0,loadGeneration=0,controller=null,submitController=null,pendingId=null,pendingSignature=null;
+ const filters=el("div","suggestion-filters");filters.append(reviewButton,staffButton);host.append(form,toolbar,filters,status,list,more);
+ let dead=false,opened=false,view="community",loading=false,sending=false,offset=0,loadGeneration=0,controller=null,submitController=null,pendingId=null,pendingSignature=null;
  function draw(entries){for(const row of entries){
   if(!row||typeof row.title!=="string"||typeof row.body!=="string")continue;
   const card=el("details","news-article suggestion-article"),summary=el("summary","news-summary"),copy=el("span","news-summary-copy"),arrow=el("span","news-arrow");arrow.setAttribute("aria-hidden","true");
-  const when=dateValue(row.created_at);if(when!==null)copy.append(el("span","news-date",dateFormatter.format(when)+(review&&typeof row.author==="string"?" · "+row.author:"")));
-  copy.append(el("span","news-headline",row.title),el("span","news-excerpt",excerpt(row.body)));summary.append(copy,arrow);const copyBody=el("div","news-body");copyBody.append(el("p",null,row.body));card.append(summary,copyBody);list.append(card);
+  const when=dateValue(row.created_at);if(when!==null)copy.append(el("span","news-date",dateFormatter.format(when)+(typeof row.author==="string"?" · "+row.author:"")+(row.visibility==="private"?" · Privat":"")));
+  copy.append(el("span","news-headline",row.title),el("span","news-excerpt",excerpt(row.body)));summary.append(copy,arrow);const copyBody=el("div","news-body");copyBody.append(el("p",null,row.body));card.append(summary,copyBody);
+  const entry=el("article","suggestion-entry");entry.append(card);
+  if(row.visibility==="public"){
+   const voteBar=el("div","suggestion-votes"),yes=el("button","suggestion-vote suggestion-yes"),no=el("button","suggestion-vote suggestion-no"),voteStatus=el("p","suggestion-status");
+   yes.type=no.type="button";voteStatus.setAttribute("role","status");voteStatus.setAttribute("aria-live","polite");let vote=Number(row.myVote)||0,voting=false;
+   function updateVote(data){vote=Number(data.myVote)||0;yes.textContent="✅ "+(Number(data.yesVotes)||0);no.textContent="❌ "+(Number(data.noVotes)||0);yes.setAttribute("aria-label","Dafür stimmen: "+(Number(data.yesVotes)||0)+" Stimmen");no.setAttribute("aria-label","Dagegen stimmen: "+(Number(data.noVotes)||0)+" Stimmen");yes.setAttribute("aria-pressed",String(vote===1));no.setAttribute("aria-pressed",String(vote===-1));}
+   async function cast(value){if(dead||voting)return;voting=true;yes.disabled=no.disabled=true;voteStatus.textContent="";
+    try{const response=await request("suggestionsVote",{id:row.id,value:vote===value?0:value});if(dead)return;if(!response?.suggestion)throw Error("Stimme konnte nicht gespeichert werden.");updateVote(response.suggestion);}
+    catch(e){if(!dead)voteStatus.textContent=e.message||"Abstimmung momentan nicht verfügbar.";}finally{voting=false;yes.disabled=no.disabled=false;}
+   }
+   updateVote(row);yes.onclick=()=>cast(1);no.onclick=()=>cast(-1);voteBar.append(yes,no);entry.append(voteBar,voteStatus);
+  }
+  list.append(entry);
  }}
  async function load(append=false){
-  if(dead||loading)return;loading=true;refresh.disabled=reviewButton.disabled=more.disabled=true;
+  if(dead||loading)return;loading=true;refresh.disabled=reviewButton.disabled=staffButton.disabled=more.disabled=true;
   const generation=++loadGeneration;controller=new AbortController();status.textContent="Vorschläge werden geladen …";
-  try{const data=await request(review?"suggestionsReview":"suggestionsList",{offset:append?offset:0},controller.signal);if(dead||generation!==loadGeneration)return;
+  try{const data=await request(view==="staff"?"suggestionsReview":view==="mine"?"suggestionsList":"suggestionsCommunity",{offset:append?offset:0},controller.signal);if(dead||generation!==loadGeneration)return;
    if(!Array.isArray(data?.suggestions))throw Error("Vorschläge konnten nicht geladen werden.");
    if(!append){list.replaceChildren();offset=0;}draw(data.suggestions);offset+=data.suggestions.length;
-   reviewButton.hidden=!data.canReview;more.hidden=!data.hasMore;status.textContent=offset?"":review?"Noch keine Vorschläge eingegangen.":"Du hast noch keine Vorschläge eingereicht.";
+   staffButton.hidden=!data.canReview;more.hidden=!data.hasMore;status.textContent=offset?"":view==="mine"?"Du hast noch keine Vorschläge eingereicht.":"Noch keine Vorschläge eingegangen.";
   }catch(e){if(!dead&&generation===loadGeneration)status.textContent=e.message||"Vorschläge momentan nicht verfügbar.";}
-  finally{if(generation===loadGeneration){loading=false;refresh.disabled=reviewButton.disabled=more.disabled=false;controller=null;}}
+  finally{if(generation===loadGeneration){loading=false;refresh.disabled=reviewButton.disabled=staffButton.disabled=more.disabled=false;controller=null;}}
  }
- refresh.onclick=()=>load();more.onclick=()=>load(true);reviewButton.onclick=()=>{review=!review;heading.textContent=review?"Alle Vorschläge":"Meine Vorschläge";reviewButton.textContent=review?"Meine Vorschläge ansehen":"Alle Vorschläge ansehen";list.replaceChildren();offset=0;more.hidden=true;load();};
+ function changeView(next){view=next;heading.textContent=view==="mine"?"Meine Vorschläge":view==="staff"?"Alle Eingänge (Admin)":"Alle Vorschläge";reviewButton.textContent=view==="community"?"Meine Vorschläge ansehen":"Alle Vorschläge ansehen";staffButton.textContent=view==="staff"?"Zur Community-Liste":"Alle Eingänge (Admin)";list.replaceChildren();offset=0;more.hidden=true;load();}
+ refresh.onclick=()=>load();more.onclick=()=>load(true);reviewButton.onclick=()=>changeView(view==="community"?"mine":"community");staffButton.onclick=()=>changeView(view==="staff"?"community":"staff");
  form.onsubmit=async e=>{e.preventDefault();if(dead||sending)return;
   const t=title.value.trim(),b=body.value.trim();if(t.length<3||t.length>80||b.length<10||b.length>800){feedback.textContent="Titel: 3–80 Zeichen; Beschreibung: 10–800 Zeichen.";return;}
   const signature=JSON.stringify([t,b]);if(signature!==pendingSignature){pendingSignature=signature;pendingId=globalThis.crypto?.randomUUID?.()||Date.now().toString(36)+Math.random().toString(36).slice(2);}
   sending=true;send.disabled=title.disabled=body.disabled=true;feedback.textContent="Vorschlag wird eingereicht …";submitController=new AbortController();
-  try{const data=await request("suggestionsSubmit",{id:pendingId,title:t,body:b},submitController.signal);if(dead)return;if(!data?.ok)throw Error("Vorschlag konnte nicht gespeichert werden.");
+  try{const data=await request("suggestionsSubmitPublic",{id:pendingId,title:t,body:b},submitController.signal);if(dead)return;if(!data?.ok)throw Error("Vorschlag konnte nicht gespeichert werden.");
    title.value=body.value="";pendingId=pendingSignature=null;feedback.textContent="Dein Vorschlag wurde eingereicht. Vielen Dank!";
    if(loading){controller?.abort();loading=false;}if(!dead)await load();
   }catch(e){if(!dead)feedback.textContent=e.message||"Vorschlag konnte nicht eingereicht werden. Bitte erneut versuchen.";}
