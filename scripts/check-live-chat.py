@@ -71,6 +71,19 @@ try:
     assert status==403,"Normal player obtained team access"
     status,_=call("/api/moderation","POST",{"targetId":b["id"],"action":"ban","minutes":-1,"reason":"Smoke test forged role","actorRole":"master"},a["token"])
     assert status==403,"Forged team access was not blocked"
+    # New accounts have read-only chat access until the real tutorial is completed.
+    status,_=call("/api/chat","POST",{"action":"read","channel":"global"},a["token"])
+    assert status==200,"New account must be able to read chat"
+    status,locked=call("/api/chat","POST",{"action":"send","channel":"private","targetId":b["id"],"message":"Must be blocked before tutorial","clientId":secrets.token_hex(16)},a["token"])
+    assert status==403 and locked.get("code")=="TUTORIAL_REQUIRED","Tutorial chat lock missing"
+    status,locked=call("/api/lobby","POST",{"action":"create","name":"Must be blocked before tutorial","private":True},a["token"])
+    assert (status==403 and locked.get("code")=="TUTORIAL_REQUIRED") or (status==503 and locked.get("code")=="ONLINE_START_BLOCKED"),"Tutorial match lock missing"
+    # Derive the proof from the same real-engine lesson rules as the shipped client.
+    proof=json.loads(subprocess.check_output(["node","-e","const T=require('./public/tutorial-rules.js');const proof={version:T.VERSION,tour:T.tour.length,moves:T.lessons.map(T.actionFor)};if(!T.validateProof(proof))throw Error('Invalid real-engine tutorial');console.log(JSON.stringify(proof));"]))
+    for account in accounts:
+        status,completed=call("/api/lobby","POST",{"action":"tutorialComplete","proof":proof},account["token"])
+        assert status==200 and completed.get("tutorialVersion")==proof["version"],"Disposable account tutorial completion failed"
+    print("Verified read-only tutorial chat and completed the real tutorial for the disposable accounts.",flush=True)
     msg="Private live chat smoke "+secrets.token_hex(4)
     status,result=call("/api/chat","POST",{"action":"send","channel":"private","targetId":b["id"],"message":msg,"clientId":secrets.token_hex(16)},a["token"])
     assert status==200 and any(m["message"]==msg and m["mine"] is True and m["staffRole"]=="player" for m in result["messages"]),"Private send failed"
