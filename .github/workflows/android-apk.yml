@@ -99,7 +99,7 @@ jobs:
           APKSIGNER="$(find "$SDK/build-tools" -type f -name apksigner | sort -V | tail -1)"
           "$APKSIGNER" verify --verbose --print-certs dist/Axt-und-Klaue.apk
           unzip -Z1 dist/Axt-und-Klaue.apk > dist/apk-contents.txt
-          for asset in index.html api-transport.js style.css engine.js app.js menu.js board3d.js sound.js stone-recording.js ai.js progress.js beta-view.js chat-view.js player-card.js moderation-view.js pc-app.js storm-sea.svg hero-menu.webp content-version.json terrain-islands.webp terrain-sea.png nordic-atlas.webp; do
+          for asset in index.html api-transport.js style.css engine.js app.js menu.js board3d.js sound.js stone-recording.js ai.js progress.js beta-view.js chat-view.js player-card.js moderation-view.js pc-app.js tutorial-rules.js tutorial-view.js storm-sea.svg hero-menu.webp content-version.json terrain-islands.webp terrain-sea.png nordic-atlas.webp; do
             grep -Fx "assets/$asset" dist/apk-contents.txt
           done
           (cd dist && sha256sum Axt-und-Klaue.apk > SHA256SUMS.txt)

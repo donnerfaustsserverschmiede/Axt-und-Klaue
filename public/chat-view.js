@@ -10,7 +10,7 @@ function merge(previous,data){
  const all=new Map(retained.map(m=>[m.id,m]));for(const m of data.messages)all.set(m.id,m);
  return {roomKey:data.roomKey,title:data.title,messages:[...all.values()].map(m=>data.roleByPlayer&&Object.hasOwn(data.roleByPlayer,m.playerId)?{...m,staffRole:data.roleByPlayer[m.playerId]}:m).sort((a,b)=>a.id-b.id).slice(-60)};
 }
-function mount({request,search,identity,onPlayer}){
+function mount({request,search,identity,onPlayer,canWrite=()=>true}){
  const $=id=>document.getElementById(id);
  const dialog=$("chatDialog"),preview=$("chatPreview"),lines=$("chatPreviewMessages"),previewStatus=$("chatPreviewStatus"),host=$("chatMessages"),status=$("chatStatus"),roomTitle=$("chatRoomTitle"),input=$("chatMessage"),send=$("chatSend"),langSelect=$("chatLanguage"),contactSelect=$("chatContact"),results=$("chatSearchResults");
  let active=false,account=null,channel="global",recipient="",contacts=new Map(),cache=new Map(),timer=null,poll=null,searchController=null,epoch=0,sending=false,ready=false,lastRendered="",previewSignature="",pending=null,lastContacts=0,unread=0,unreadPeers=new Map();
@@ -23,7 +23,7 @@ function mount({request,search,identity,onPlayer}){
  const eligible=()=>active&&!!account&&!document.hidden&&navigator.onLine!==false;
  function connection(ok,text){previewStatus.dataset.online=String(ok);previewStatus.textContent=ok?"● Live":"○ "+(text||"Offline");}
  function say(text,error=false){status.textContent=text;status.dataset.error=String(error)}
- function allow(value){ready=value;input.disabled=send.disabled=!value||sending}
+ function allow(value){ready=value&&canWrite();input.disabled=send.disabled=!ready||sending;input.placeholder=canWrite()?"Nachricht schreiben …":"Schreiben nach Tutorialabschluss";if(value&&!canWrite())say("Nur lesen · Bitte schließe erst das Tutorial ab.");}
  function resetRequest(){epoch++;clearTimeout(timer);timer=null;poll?.abort();poll=null;searchController?.abort();searchController=null}
  function renderPreview(fallback){
   const messages=state("global").messages.slice(-2);
@@ -113,7 +113,7 @@ function mount({request,search,identity,onPlayer}){
   }catch(err){if(!controller.signal.aborted&&account===id&&dialog.open)results.replaceChildren(n("span",err.message||"Suche nicht verfügbar."))}
  };
  $("chatComposer").onsubmit=async e=>{
-  e.preventDefault();const message=input.value.trim();if(!message||message.length>500||!ready||sending||!eligible()||!dialog.open)return;
+  e.preventDefault();const message=input.value.trim();if(!message||message.length>500||!ready||!canWrite()||sending||!eligible()||!dialog.open)return;
   const k=key(),id=account;resetRequest();const version=epoch;sending=true;allow(true);say("Wird gesendet …");
   if(!pending||pending.key!==k||pending.message!==message)pending={key:k,message,id:(root.crypto?.randomUUID?.()||Date.now().toString(36)+"-"+Math.random().toString(36).slice(2))};
   const clientId=pending.id;

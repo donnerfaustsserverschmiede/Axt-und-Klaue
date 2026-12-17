@@ -60,11 +60,12 @@ test("authenticated worker derives sender and target from accounts, ignores forg
  const worker=(await import("../server/worker.js")).default,{LobbyDirectory}=await import("../server/lobbies.js"),{db,sql}=sqlite();try{
  const kv=new Map(),storage={sql,async get(k){return kv.get(k)},async put(k,v){if(typeof k==="string")kv.set(k,v);else for(const [a,b] of Object.entries(k))kv.set(a,b)}};
  const lobby=new LobbyDirectory({storage,blockConcurrencyWhile:f=>f()});
- const account={id:"a",login_name:"Echter Name",profile_json:"{}"};
+ const account={id:"a",login_name:"Echter Name",profile_json:JSON.stringify({tutorialVersion:1})};
  const dbMock={async batch(){},prepare(q){return {bind(...args){this.args=args;return this},async all(){return {results:[]}},async first(){if(q.includes("JOIN account_sessions"))return account;if(q.includes("WHERE id=?"))return this.args[0]==="b"?{id:"b",name:"Echter Empfänger"}:null;throw Error("unexpected query")}}}};
  const env={DB:dbMock,LOBBIES:{idFromName:()=>1,get:()=>({fetch:(url,opts)=>lobby.fetch(new Request(url,opts))})}};
  const req=(args,auth=true)=>new Request("https://game.example/api/chat",{method:"POST",headers:auth?{Authorization:"Bearer "+"a".repeat(64)}:{},body:JSON.stringify(args)});
  assert.equal((await worker.fetch(req(get("global"),false),env)).status,401);
+ account.profile_json="{}";assert.equal((await worker.fetch(req(get("global")),env)).status,200);const blocked=await worker.fetch(req(send("global","Test","blocked")),env);assert.equal(blocked.status,403);assert.equal((await blocked.json()).code,"TUTORIAL_REQUIRED");account.profile_json=JSON.stringify({tutorialVersion:1});
  let res=await worker.fetch(req(send("private","Test","abc",{targetId:"b",actor:actor("c"),target:actor("c")})),env);assert.equal(res.status,200);
  let data=await res.json();assert.equal(data.title,"Echter Empfänger");assert.equal(data.messages[0].name,"Echter Name");
  assert.equal((await worker.fetch(req(get("private",{targetId:"missing",target:actor("b")})),env)).status,404);

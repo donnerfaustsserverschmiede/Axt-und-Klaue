@@ -547,3 +547,41 @@ body.match-active{overflow:hidden;overscroll-behavior:none}
 #pcInstallLogin[hidden],#pcInstallMenu[hidden]{display:none!important}
 
 .moderation-inactive{color:#9baab8}
+
+/* The first-time Jarl's guide uses the original Jarl sprite from the game atlas. */
+#tutorialGuide[hidden],#tutorialPractice[hidden]{display:none!important}
+.tutorial-tour #mainMenu,.tutorial-tour #menuPanel{padding-bottom:clamp(170px,30dvh,230px)}
+.tutorial-tour .tutorial-target{position:relative;outline:3px solid #ffd78b!important;outline-offset:3px;box-shadow:0 0 0 6px #b58a4266,0 0 22px #efbb6477!important;scroll-margin-block:25px;z-index:2}
+.tutorial-guide{position:fixed;inset:auto 0 0;z-index:1200;display:grid;gap:6px;max-width:740px;margin:0 auto;padding:10px 12px max(12px,env(safe-area-inset-bottom));background:linear-gradient(145deg,#182c40,#0c1928);border:1px solid #b68b49;border-radius:16px 16px 0 0;box-shadow:0 -4px 30px #000b;max-height:45dvh;overflow:auto}
+.tutorial-speech{display:flex;gap:10px;align-items:end;min-width:0}
+.tutorial-jarl{width:clamp(62px,19vw,108px);height:clamp(75px,23vw,124px);flex:none;background:url("nordic-atlas.webp") 0 100%/400% 400% no-repeat;filter:drop-shadow(0 3px 4px #000b)}
+.tutorial-bubble{position:relative;flex:1;min-width:0;border:1px solid #a68b58;background:#162a3d;border-radius:12px;padding:10px 12px;text-align:left}
+.tutorial-bubble:before{content:"";position:absolute;left:-6px;bottom:15px;width:10px;height:10px;border-left:1px solid #a68b58;border-bottom:1px solid #a68b58;background:#162a3d;transform:rotate(45deg)}
+.tutorial-bubble small{display:block;color:#b9c9d6;font-size:11px;line-height:1.2}
+.tutorial-bubble strong{display:block;color:#f0d496;font:700 19px Georgia,serif;margin:3px 0}
+.tutorial-bubble p{margin:0;color:#e3eaf0;font-size:clamp(13px,3.55vw,16px);line-height:1.4}
+button.tutorial-primary{display:block;width:100%;margin:0;min-height:44px;background:linear-gradient(115deg,#f3d9a5,#be9558);color:#14202b;border:1px solid #f1d594;font-weight:700}
+.tutorial-practice{max-width:1100px;margin:auto;padding:10px 10px max(14px,env(safe-area-inset-bottom));min-height:100dvh}
+.tutorial-practice-head{padding:5px 0 9px;margin:0 0 9px;text-align:center;border-bottom:1px solid #9a7f51}
+.tutorial-practice-head h1{font:700 clamp(24px,6vw,36px) Georgia,serif;color:#f0d496;margin:0}
+.tutorial-practice-head small{color:#abd2ff}
+.tutorial-practice-layout{display:grid;gap:10px;align-items:start;max-width:700px;margin:0 auto}
+.tutorial-board{display:grid;grid-template-columns:repeat(15,minmax(0,1fr));grid-template-rows:repeat(15,minmax(0,1fr));width:100%;max-width:540px;aspect-ratio:1;border:1px solid #b18f54;border-radius:4px;overflow:hidden;margin:auto;box-shadow:0 6px 18px #0008}
+.tutorial-board .tutorial-cell{display:grid;place-items:center;position:relative;min-width:0;min-height:0;width:100%;height:100%;padding:0;margin:0;border:1px solid #17282b88;border-radius:0;font-size:clamp(11px,3.3vw,23px);line-height:1;touch-action:manipulation;box-shadow:none;background:#29556a;color:#fff}
+.tutorial-board .tutorial-cell.ground{background:#757b59}.tutorial-board .tutorial-cell.wood{background:#354a36}
+.tutorial-cell .tutorial-token{display:grid;place-items:center;position:relative;width:92%;height:92%;border-radius:50%;font-weight:700;color:#ece3cb;background:radial-gradient(circle,#6a7485,#263b51);border:1px solid #72baff}
+.tutorial-cell .tutorial-token.red{background:radial-gradient(circle,#ac6257,#692f30);border-color:#ff8c78}
+.tutorial-token small{position:absolute;right:-2px;top:-2px;font-size:9px}
+.tutorial-coordinate{position:absolute;left:1px;top:1px;font-size:7px;line-height:1;color:#e4e6d6aa;pointer-events:none}
+.tutorial-board .tutorial-cell-target{z-index:1;outline:2px solid #ffe591;outline-offset:-2px;box-shadow:inset 0 0 0 3px #ffd27b88;background-color:#f6cb5688}
+.tutorial-board .tutorial-cell-selected{outline:2px solid #6ac2ff;outline-offset:-2px}
+.tutorial-practice-info,.tutorial-finish{display:grid;gap:8px;max-width:660px;margin:0 auto}
+.tutorial-feedback{font-size:13px;font-weight:600;color:#f0d39a;margin:0;padding:5px 7px;border-radius:5px;background:#1a2934}
+.tutorial-turn{font-size:12px;color:#a8c8ed;margin:0;text-align:center}
+@media(min-width:760px){.tutorial-practice-layout{max-width:1050px;grid-template-columns:minmax(0,1.3fr) minmax(0,1fr);align-items:center}}
+@media(max-height:500px) and (orientation:landscape){.tutorial-guide{max-height:50dvh;max-width:480px;right:0;left:auto}.tutorial-tour #mainMenu,.tutorial-tour #menuPanel{padding-bottom:210px}.tutorial-board{max-width:calc(100dvh - 65px)}.tutorial-practice-layout{grid-template-columns:minmax(0,1fr) minmax(250px,1fr)}}
+.tutorial-guide .tutorial-pause,.tutorial-practice .tutorial-pause{background:transparent;color:#bdc9d6;border:1px solid #485d70;font-size:12px;min-height:30px;padding:4px 8px;margin:0}
+#tutorialResume[hidden]{display:none!important}
+#tutorialResume:not([hidden]){margin:0 auto 6px;max-width:740px;font-size:14px}
+.tutorial-lock{max-width:min(420px,92vw);padding:20px;border:1px solid #b68b49;border-radius:12px;background:#132638;color:#ede5d3}
+.tutorial-lock h2{color:#edcd93;font:700 23px Georgia,serif;margin:0 0 10px}.tutorial-lock button{display:block;width:100%;margin-top:8px;min-height:45px}

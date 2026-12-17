@@ -1,5 +1,5 @@
 const test=require("node:test"),assert=require("node:assert/strict"),fs=require("node:fs"),path=require("node:path"),{DatabaseSync}=require("node:sqlite");
-const E=require("../public/engine.js"),PC=require("../public/pc-app.js"),SW=require("../public/pc-sw.js");
+const E=require("../public/engine.js"),T=require("../public/tutorial-rules.js"),PC=require("../public/pc-app.js"),SW=require("../public/pc-sw.js");
 const root=path.join(__dirname,".."),read=f=>fs.readFileSync(path.join(root,f),"utf8");
 const android="https://app.axtundklaue.local",pc=PC.ORIGIN;
 test("PC app manifest and static cache contain the actual game, not API or account data",()=>{
@@ -47,6 +47,17 @@ test("Android, PC and iOS share real account credentials, wallet, inventory, equ
   const profile=(await req(pc,"player-profile?id="+aId,null,bToken)).data.profile;assert.equal(profile.played,10);assert.equal(profile.history.length,1);
   const shared=(await act(pc,aIOSToken,"seasonRewards")).data;assert.ok(shared.wallet.owned.includes(offer.id));assert.equal(shared.wallet.coins,450-offer.price);assert.equal(shared.equipment.frame,"bronze");assert.equal(shared.equipment.title,"shield");
   assert.equal((await act(pc,aPCToken,"syncEquipment",{changes:{frame:"shop-dragon"}})).status,403);
+  const proof={version:T.VERSION,tour:T.tour.length,moves:T.lessons.map(T.actionFor)};
+  assert.equal((await act(android,aToken,"search",{mode:"casual",deadline:Date.now()+600000})).data.code,"TUTORIAL_REQUIRED");
+  assert.equal((await req(pc,"chat",{action:"send",channel:"global",message:"blocked"},aPCToken)).data.code,"TUTORIAL_REQUIRED");
+  assert.equal((await act(android,aToken,"tutorialComplete",{proof:{...proof,moves:proof.moves.slice(0,-1)}})).status,400);
+  assert.equal((await act(android,aToken,"tutorialReward")).status,400);
+  assert.equal((await act(android,aToken,"tutorialComplete",{proof})).status,200);
+  assert.equal((await act(pc,aPCToken,"tutorialComplete",{proof})).status,200);
+  assert.equal((await req(pc,"profile",null,aIOSToken)).data.profile.tutorialVersion,T.VERSION);
+  const rewarded=(await act(pc,aIOSToken,"seasonRewards")).data.wallet;
+  assert.equal(rewarded.xp,1860);assert.equal(rewarded.coins,450-offer.price+15);assert.equal(rewarded.tutorialReward.xp,60);
+  assert.equal((await act(pc,bToken,"tutorialComplete",{proof})).status,200);
   const wait=await act(android,aToken,"search",{mode:"casual",deadline:Date.now()+600000,platform:"Android"});assert.equal(wait.data.waiting,true);
   const joined=await act(pc,bToken,"search",{mode:"casual",deadline:Date.now()+600000,platform:"PC"});assert.equal(joined.status,200);
   const table=joined.data.room.tables[0];assert.deepEqual(table.seats,[aId,b.data.profile.id]);assert.equal(table.revision,0);
@@ -64,6 +75,7 @@ test("Android, PC and iOS share real account credentials, wallet, inventory, equ
   const c=await req(pc,"register",{name:"IOSTester",email:"ios@example.invalid",password:"valid-password-ios"});
   const d=await req(android,"register",{name:"AndroidTester",email:"android@example.invalid",password:"valid-password-android"});
   assert.equal(c.status,201);assert.equal(d.status,201);
+  for(const player of [c,d])assert.equal((await act(pc,player.data.token,"tutorialComplete",{proof})).status,200);
   assert.equal((await act(pc,c.data.token,"search",{mode:"casual",deadline:Date.now()+600000,platform:"iOS"})).data.waiting,true);
   const cross=await act(android,d.data.token,"search",{mode:"casual",deadline:Date.now()+600000,platform:"Android"});
   assert.equal(cross.status,200);
