@@ -585,3 +585,39 @@ button.tutorial-primary{display:block;width:100%;margin:0;min-height:44px;backgr
 #tutorialResume:not([hidden]){margin:0 auto 6px;max-width:740px;font-size:14px}
 .tutorial-lock{max-width:min(420px,92vw);padding:20px;border:1px solid #b68b49;border-radius:12px;background:#132638;color:#ede5d3}
 .tutorial-lock h2{color:#edcd93;font:700 23px Georgia,serif;margin:0 0 10px}.tutorial-lock button{display:block;width:100%;margin-top:8px;min-height:45px}
+
+/* Private lobby: keep chat readable and the editor usable above mobile keyboards. */
+.menu-panel.active-lobby-panel{justify-content:flex-start;padding:clamp(8px,2.5vw,24px);padding-bottom:calc(clamp(8px,2.5vw,24px) + var(--lobby-keyboard-space,0px))}
+.active-lobby-panel .panel-card{width:min(100%,920px);max-width:920px;padding:clamp(12px,3vw,24px)}
+.active-lobby-panel .panel-card h2,.active-lobby-panel .panel-card p{overflow-wrap:anywhere}
+.active-lobby-panel .online-lobby-grid{grid-template-columns:minmax(0,1fr) minmax(0,1.35fr);align-items:start;gap:16px;text-align:left}
+.active-lobby-panel .online-lobby-grid>div{min-width:0}
+.active-lobby-panel .online-table{padding:10px;margin-bottom:12px}
+.active-lobby-panel .online-table h3{margin:0 0 8px;text-align:center}
+.active-lobby-panel .online-seats button{margin:0;padding:8px 6px;min-height:44px;font-size:14px;line-height:1.3}
+.active-lobby-panel #lobbyPlayers h3,.active-lobby-panel .lobby-chat-area>h3{margin:0 0 8px}
+.active-lobby-panel #lobbyPlayers p{margin:4px 0}
+.active-lobby-panel .online-chat{height:clamp(240px,45dvh,400px);background:#0b1524;border-radius:8px;padding:8px;overscroll-behavior:contain}
+.active-lobby-panel .online-chat>p{margin:6px;line-height:1.4}
+.active-lobby-panel .lobby-chat-message{padding:8px 4px;border-bottom:1px solid #80643855;min-width:0}
+.active-lobby-panel .lobby-chat-message:last-child{border-bottom:0}
+.active-lobby-panel .lobby-chat-message p{margin:4px 0 0;color:#f3ecdf;line-height:1.4;white-space:pre-wrap;overflow-wrap:anywhere}
+.active-lobby-panel .panel-card .chat-player-link{display:inline-block;width:auto;max-width:100%;margin:0;min-height:0;padding:3px 0;text-align:left;overflow-wrap:anywhere}
+.active-lobby-panel .lobby-chat-composer{display:grid;grid-template-columns:minmax(0,1fr);gap:8px;margin-top:8px;padding-top:8px;scroll-margin-block:12px}
+.active-lobby-panel .lobby-chat-composer textarea{display:block;width:100%;min-width:0;min-height:84px;max-height:180px;resize:vertical;padding:10px;background:#0a1320;color:#f5ead5;border:1px solid #b18b52;border-radius:6px;font:16px/1.4 system-ui,sans-serif;overflow:auto}
+.active-lobby-panel .lobby-chat-composer button{width:100%;margin:0;min-height:44px;font-size:16px;font-weight:650}
+.active-lobby-panel #lobbyStatus{margin:6px 0;overflow-wrap:anywhere}
+.active-lobby-panel #lobbyStatus:empty{display:none}
+@media(max-width:680px){
+ .active-lobby-panel .online-lobby-grid{grid-template-columns:minmax(0,1fr);gap:12px}
+ .active-lobby-panel #lobbyTables{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
+ .active-lobby-panel .online-table{margin:0;padding:8px}
+ .active-lobby-panel .online-table h3{font-size:15px}
+ .active-lobby-panel .online-seats{grid-template-columns:minmax(0,1fr)}
+ .active-lobby-panel #lobbyPlayers{margin-bottom:10px}
+ .active-lobby-panel .online-chat{height:clamp(220px,42dvh,340px)}
+}
+@media(max-height:500px){
+ .active-lobby-panel .online-chat{height:180px}
+ .active-lobby-panel .lobby-chat-composer textarea{min-height:78px}
+}
