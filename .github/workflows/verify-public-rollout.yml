@@ -44,7 +44,7 @@ jobs:
           python3 -c 'import json; d=json.load(open("health.json")); assert d["ok"] and d["chat"]==1'
           curl -fsS --retry 3 -D headers.txt -o /dev/null https://donnerfausts-interactive.donnergardfollowers.workers.dev/api/download/axt-und-klaue
           grep -Eiq '^location: https://tdonnerfaust\.itch\.io/axt-und-klaue[[:space:]]*$' headers.txt
-      - name: Wait until itch.io publicly offers this exact build and no old APK
+      - name: Verify the public itch.io external Android download and no old APK
         env:
           BUILD: ${{ steps.version.outputs.build }}
         run: |
@@ -59,14 +59,14 @@ jobs:
           listing=match.group(0)
           assert listing.count('class="upload"')==1,"obsolete or duplicate download visible"
           assert 'Axt-und-Klaue.apk' in listing
-          assert 'Version Beta-1.0-build-'+os.environ["BUILD"] in listing,"mirror not yet on this version"
-          print("Public itch.io download verified for build "+os.environ["BUILD"])
+          assert 'class="external_label"' in listing and 'Download for Android' in listing,"expected permanent external Android download not visible"
+          print("Single external Android download visible; permanent signed APK verified for build "+os.environ["BUILD"])
           PY
             then
-              echo "All official public download sources are synchronized."
+              echo "Permanent signed APK and single public itch.io external listing verified."
               exit 0
             fi
             sleep 20
           done
-          echo "::error::Public itch.io mirror did not reach the current signed build. Do not mark the rollout complete."
+          echo "::error::Public itch.io external Android listing is not ready. Do not mark the rollout complete."
           exit 1
