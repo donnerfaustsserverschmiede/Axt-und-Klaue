@@ -545,3 +545,5 @@ body.match-active{overflow:hidden;overscroll-behavior:none}
 .ios-web-app :is(input,textarea,select){font-size:max(16px,1em)}
 .ios-web-app .norse-header-actions #pcInstallMenu{min-width:36px;width:auto;font-size:12px;padding:4px}
 #pcInstallLogin[hidden],#pcInstallMenu[hidden]{display:none!important}
+
+.moderation-inactive{color:#9baab8}

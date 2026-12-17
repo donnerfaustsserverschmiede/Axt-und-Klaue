@@ -18,7 +18,7 @@ function appendText(text){$("panelContent").append(node("p",text))}
 function addButton(label,action){$("panelContent").append(btn(label,action))}
 function addSetting(label,key){const row=node("label",null,"setting-row"),name=node("span",label),input=document.createElement("input");input.type="checkbox";input.checked=preferences[key];input.onchange=()=>{preferences[key]=input.checked;store()};row.append(name,input);$("panelContent").append(row)}
 function renderLogin(){$("rememberLogin").checked=false;const transport=$("loginTransport");if(transport)transport.textContent=globalThis.AxtApiTransport.mode==="android-native"?"Online-Konten · Android-Direktverbindung":globalThis.AxtApiTransport.mode==="android-legacy"?"Online-Konten · älterer Android-Client":"Online-Konten · Browser";const intro=$("profilesList").previousElementSibling;if(intro)intro.textContent="Melde dich an oder erstelle dein Profil.";const host=$("profilesList");host.replaceChildren();$("createProfile").hidden=true;$("onlineLogin").hidden=false;$("guestLogin").hidden=true;host.append(btn("Profil erstellen",()=>{const creating=$("createProfile").hidden;$("createProfile").hidden=!creating;$("onlineLogin").hidden=creating;host.firstChild.textContent=creating?"Zur Anmeldung":"Profil erstellen"}));$("loginMessage").textContent=""}
-function login(id){globalThis.AxtLocalGame?.setVisible(false);matchMode="local";active=id;const p=current();if(!p)return;if(!p.matchId){if(!update({...p,matchId:uuid(),game:E.initial()})){$("loginMessage").textContent="Profil konnte nicht gespeichert werden.";return}}globalThis.AxtLocalGame.load(current().game);show("menu");syncSeasonRewards()}
+function login(id){globalThis.AxtLocalGame?.setVisible(false);matchMode="local";active=id;const p=current();if(!p)return;if(!p.matchId){if(!update({...p,matchId:uuid(),game:E.initial()})){$("loginMessage").textContent="Profil konnte nicht gespeichert werden.";return}}globalThis.AxtLocalGame.load(current().game);show("menu");reportGamePresence();syncSeasonRewards()}
 let onlineToken=null;const sessionKey="axt-klaue-session-v1";function forgetSession(){try{localStorage.removeItem(sessionKey)}catch{}}
 function timeoutActive(){return selfModeration.timeoutUntil>Date.now()}
 function timeoutText(){return "Chat-Timeout bis "+new Date(selfModeration.timeoutUntil).toLocaleString("de-DE",{timeZone:"Europe/Berlin"})+" Uhr."+(selfModeration.timeoutReason?" Grund: "+selfModeration.timeoutReason:"")}
@@ -42,6 +42,14 @@ function startMatch(kind,difficulty="normal",resume=false){$("home").textContent
 function startLocal(){startMatch("local","normal",true)}
 let room=null,table=null,poll=null,working=false,onlineParticipants=[],participantSignature="",matchChatSignature="",lobbyLayoutSignature="",lobbyChatSignature="";
 async function lobby(action,args={},signal){return api("lobby","POST",{action,...args},signal)}
+// Separate foreground activity from online matchmaking and background sync.
+const presenceClientId=uuid();let presenceSequence=0;
+function reportGamePresence(forceHidden=false){if(!onlineToken||!active||active==="guest")return;const visible=!forceHidden&&document.visibilityState!=="hidden";lobby("presence",{clientId:presenceClientId,seq:++presenceSequence,active:visible}).catch(()=>{});}
+setInterval(()=>{if(document.visibilityState!=="hidden")reportGamePresence();},20000);
+document.addEventListener("visibilitychange",()=>reportGamePresence());
+window.addEventListener("pagehide",()=>reportGamePresence(true));
+window.addEventListener("pageshow",()=>reportGamePresence());
+window.addEventListener("online",()=>reportGamePresence());
 function seasonItems(p){return (p.seasonRewards||[]).flatMap(r=>[{id:r.id+":title",kind:"title",name:r.title},...r.items.filter(x=>x!=="abzeichen").map(x=>({id:r.id+":"+x,kind:x.includes("rahmen")?"frame":"banner",name:["Bronze","Silber","Gold","Platin"][r.league]+" "+(r.theme||"Saison")+" "+x+" · "+r.season}))])}
 let syncingWallet=false;let connected=false;let lastPublishedProfile="";
 async function publishPublicProfile(id){const p=current();if(!p||id!==active||!onlineToken)return;const profile=globalThis.AxtProfileView.publicSnapshot(p),signature=JSON.stringify([id,profile]);if(signature===lastPublishedProfile)return;try{const result=await lobby("syncProfile",{profile,equipmentMode:"shared"});if(result.ok&&active===id)lastPublishedProfile=signature}catch(e){console.warn("Spielerprofil-Synchronisierung:",e)}}
