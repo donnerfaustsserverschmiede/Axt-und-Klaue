@@ -37,14 +37,34 @@ function excerpt(body,limit=170){
  const short=text.slice(0,limit),space=short.lastIndexOf(" ");
  return (space>limit*.65?short.slice(0,space):short).trimEnd()+"…";
 }
-function mount(host,fetchNews,{storage,document:doc=root.document,now=()=>Date.now(),timeout=10000}={}){
+function mount(host,fetchNews,{storage,document:doc=root.document,now=()=>Date.now(),timeout=10000,suggestionApi=null}={}){
  function el(tag,cls,text){const n=doc.createElement(tag);if(cls)n.className=cls;if(text!=null)n.textContent=text;return n;}
  const page=el("div","news-page"),hero=el("figure","news-hero"),image=el("img");
  image.src="news-banner.webp";image.alt="";image.width=1200;image.height=480;image.onerror=()=>{image.hidden=true;};
  const credit=el("figcaption","news-hero-credit","Donnerfaust Interactive");hero.append(image,credit);
  const controls=el("div","news-controls"),status=el("p","news-status"),refresh=el("button","news-refresh","↻  Aktualisieren");
  refresh.type="button";status.setAttribute("role","status");status.setAttribute("aria-live","polite");controls.append(status,refresh);
- const list=el("div","news-list");list.setAttribute("aria-label","Meldungen");page.append(hero,controls,list);host.append(page);
+ const list=el("div","news-list");list.setAttribute("aria-label","Meldungen");list.setAttribute("tabindex","0");
+ const sections=el("div","news-sections");
+ function section(label,id,content){
+  const wrap=el("section","news-section"),heading=el("h2","news-section-heading"),button=el("button","news-section-toggle"),arrow=el("span","news-arrow");
+  arrow.setAttribute("aria-hidden","true");button.type="button";button.id="news-toggle-"+id;button.setAttribute("aria-controls","news-section-"+id);button.append(el("span",null,label),arrow);heading.append(button);
+  content.id="news-section-"+id;content.setAttribute("role","region");content.setAttribute("aria-labelledby",button.id);wrap.append(heading,content);sections.append(wrap);return {wrap,button,content};
+ }
+ const newsContent=el("div","news-section-content news-section-feed");newsContent.append(controls,list);
+ const suggestionContent=el("div","news-section-content news-section-suggestions");suggestionContent.setAttribute("tabindex","0");
+ const news=section("News","feed",newsContent),suggestions=section("Vorschläge","suggestions",suggestionContent);
+ let selected="news",suggestionView=null;
+ function activate(which){
+  selected=which;
+  if(which==="suggestions")suggestionView?.open();
+  for(const [key,item] of [["news",news],["suggestions",suggestions]]){
+   const open=key===which;item.wrap.dataset.open=String(open);item.button.setAttribute("aria-expanded",String(open));item.content.hidden=!open;
+  }
+ }
+ news.button.onclick=()=>activate(selected==="news"?null:"news");suggestions.button.onclick=()=>activate(selected==="suggestions"?null:"suggestions");activate("news");
+ page.append(hero,sections);host.append(page);
+ suggestionView=mountSuggestions(suggestionContent,suggestionApi,doc);
  let cache=readCache(storage),busy=false,activeController=null,stopped=false,rendered=false;
  function draw(articles,emptyText="Noch keine News veröffentlicht."){
   const openKeys=new Set(Array.from(list.querySelectorAll("details[open]")).map(d=>d.dataset.newsKey));
@@ -81,7 +101,49 @@ function mount(host,fetchNews,{storage,document:doc=root.document,now=()=>Date.n
   }finally{clearTimeout(timer);activeController=null;busy=false;refresh.disabled=false;list.setAttribute("aria-busy","false");}
  }
  refresh.onclick=load;const ready=load();
- return {ready,refresh:load,destroy(){stopped=true;activeController?.abort();}};
+ return {ready,refresh:load,destroy(){stopped=true;activeController?.abort();suggestionView.destroy();}};
+}
+function mountSuggestions(host,request,doc){
+ function el(tag,cls,text){const n=doc.createElement(tag);if(cls)n.className=cls;if(text!=null)n.textContent=text;return n;}
+ if(!request){host.append(el("p","suggestion-muted","Melde dich online an, um Vorschläge einzureichen."));return {open(){},destroy(){}};}
+ const form=el("form","suggestion-form"),titleLabel=el("label",null,"Titel"),title=el("input"),bodyLabel=el("label",null,"Dein Vorschlag"),body=el("textarea"),send=el("button","suggestion-send","Vorschlag einreichen");
+ title.id="suggestion-title";titleLabel.htmlFor=title.id;title.type="text";title.required=true;title.minLength=3;title.maxLength=80;title.placeholder="Kurzer Titel";
+ body.id="suggestion-body";bodyLabel.htmlFor=body.id;body.required=true;body.minLength=10;body.maxLength=800;body.rows=3;body.placeholder="Was möchtest du verbessern?";send.type="submit";
+ const feedback=el("p","suggestion-status");feedback.setAttribute("role","status");feedback.setAttribute("aria-live","polite");
+ form.append(el("p","suggestion-muted","Dein Vorschlag ist nur für dich und die Spieladministration sichtbar."),titleLabel,title,bodyLabel,body,send,feedback);
+ const toolbar=el("div","suggestion-toolbar"),heading=el("h3",null,"Meine Vorschläge"),reviewButton=el("button","suggestion-action","Alle Vorschläge ansehen"),refresh=el("button","suggestion-action","↻ Aktualisieren");
+ reviewButton.type=refresh.type="button";reviewButton.hidden=true;toolbar.append(heading,refresh);
+ const status=el("p","suggestion-status"),list=el("div","suggestion-list"),more=el("button","suggestion-action","Weitere Vorschläge laden");more.type="button";more.hidden=true;status.setAttribute("role","status");status.setAttribute("aria-live","polite");list.setAttribute("aria-label","Eingereichte Vorschläge");
+ host.append(form,toolbar,reviewButton,status,list,more);
+ let dead=false,opened=false,review=false,loading=false,sending=false,offset=0,loadGeneration=0,controller=null,submitController=null,pendingId=null,pendingSignature=null;
+ function draw(entries){for(const row of entries){
+  if(!row||typeof row.title!=="string"||typeof row.body!=="string")continue;
+  const card=el("details","news-article suggestion-article"),summary=el("summary","news-summary"),copy=el("span","news-summary-copy"),arrow=el("span","news-arrow");arrow.setAttribute("aria-hidden","true");
+  const when=dateValue(row.created_at);if(when!==null)copy.append(el("span","news-date",dateFormatter.format(when)+(review&&typeof row.author==="string"?" · "+row.author:"")));
+  copy.append(el("span","news-headline",row.title),el("span","news-excerpt",excerpt(row.body)));summary.append(copy,arrow);const copyBody=el("div","news-body");copyBody.append(el("p",null,row.body));card.append(summary,copyBody);list.append(card);
+ }}
+ async function load(append=false){
+  if(dead||loading)return;loading=true;refresh.disabled=reviewButton.disabled=more.disabled=true;
+  const generation=++loadGeneration;controller=new AbortController();status.textContent="Vorschläge werden geladen …";
+  try{const data=await request(review?"suggestionsReview":"suggestionsList",{offset:append?offset:0},controller.signal);if(dead||generation!==loadGeneration)return;
+   if(!Array.isArray(data?.suggestions))throw Error("Vorschläge konnten nicht geladen werden.");
+   if(!append){list.replaceChildren();offset=0;}draw(data.suggestions);offset+=data.suggestions.length;
+   reviewButton.hidden=!data.canReview;more.hidden=!data.hasMore;status.textContent=offset?"":review?"Noch keine Vorschläge eingegangen.":"Du hast noch keine Vorschläge eingereicht.";
+  }catch(e){if(!dead&&generation===loadGeneration)status.textContent=e.message||"Vorschläge momentan nicht verfügbar.";}
+  finally{if(generation===loadGeneration){loading=false;refresh.disabled=reviewButton.disabled=more.disabled=false;controller=null;}}
+ }
+ refresh.onclick=()=>load();more.onclick=()=>load(true);reviewButton.onclick=()=>{review=!review;heading.textContent=review?"Alle Vorschläge":"Meine Vorschläge";reviewButton.textContent=review?"Meine Vorschläge ansehen":"Alle Vorschläge ansehen";list.replaceChildren();offset=0;more.hidden=true;load();};
+ form.onsubmit=async e=>{e.preventDefault();if(dead||sending)return;
+  const t=title.value.trim(),b=body.value.trim();if(t.length<3||t.length>80||b.length<10||b.length>800){feedback.textContent="Titel: 3–80 Zeichen; Beschreibung: 10–800 Zeichen.";return;}
+  const signature=JSON.stringify([t,b]);if(signature!==pendingSignature){pendingSignature=signature;pendingId=globalThis.crypto?.randomUUID?.()||Date.now().toString(36)+Math.random().toString(36).slice(2);}
+  sending=true;send.disabled=title.disabled=body.disabled=true;feedback.textContent="Vorschlag wird eingereicht …";submitController=new AbortController();
+  try{const data=await request("suggestionsSubmit",{id:pendingId,title:t,body:b},submitController.signal);if(dead)return;if(!data?.ok)throw Error("Vorschlag konnte nicht gespeichert werden.");
+   title.value=body.value="";pendingId=pendingSignature=null;feedback.textContent="Dein Vorschlag wurde eingereicht. Vielen Dank!";
+   if(loading){controller?.abort();loading=false;}if(!dead)await load();
+  }catch(e){if(!dead)feedback.textContent=e.message||"Vorschlag konnte nicht eingereicht werden. Bitte erneut versuchen.";}
+  finally{sending=false;send.disabled=title.disabled=body.disabled=false;submitController=null;}
+ };
+ return {open(){if(!opened){opened=true;load();}},destroy(){dead=true;controller?.abort();submitController?.abort();}};
 }
 const api={cacheKey,dateValue,normalize,readCache,saveCache,excerpt,mount};
 root.AxtNews=api;if(typeof module!=="undefined")module.exports=api;

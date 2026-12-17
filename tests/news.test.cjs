@@ -45,3 +45,21 @@ test("news artwork and module are bundled and the menu style is isolated",()=>{
  assert.ok(read("index.html").indexOf('src="news.js"')<read("index.html").indexOf('src="menu.js"'));
  assert.match(read("menu.js"),/AxtNews\.mount\(host,signal=>api\("news"/);assert.match(read("menu.js"),/classList\.toggle\("news-panel",which==="news"\)/);assert.match(read("style.css"),/\.menu-panel\.news-panel/);
 });
+test("news and suggestions toggle independently from the fixed banner; suggestion data is requested only on demand",async()=>{
+ const host=element("root"),actions=[],source=async(action,args)=>{actions.push({action,args});return {suggestions:[first],hasMore:false,canReview:false}};
+ const page=N.mount(host,async()=>({announcements:[first]}),{storage:storage(),document:doc,suggestionApi:source});await page.ready;
+ const sections=select(host,"news-sections").children,news=sections[0],suggestions=sections[1],toggle=section=>select(section,"news-section-toggle");
+ assert.equal(news.dataset.open,"true");assert.equal(suggestions.dataset.open,"false");assert.equal(actions.length,0);
+ toggle(suggestions).onclick();await new Promise(r=>setImmediate(r));assert.equal(news.dataset.open,"false");assert.equal(suggestions.dataset.open,"true");assert.equal(actions[0].action,"suggestionsList");assert.equal(select(host,"suggestion-article").tag,"details");
+ toggle(suggestions).onclick();assert.equal(suggestions.dataset.open,"false");assert.equal(news.dataset.open,"false");toggle(news).onclick();assert.equal(news.dataset.open,"true");page.destroy();
+ const css=fs.readFileSync(path.join(__dirname,"../public/style.css"),"utf8");assert.match(css,/\.news-section-suggestions,\.news-list\{overflow-y:auto;overflow-x:hidden;overscroll-behavior:contain/);assert.match(css,/\.news-panel #panelContent\{[^}]*height:100%;overflow:hidden/);
+});
+test("suggestion form keeps the draft on failure, reuses its retry ID, and clears only after a successful server response",async()=>{
+ const host=element("root"),sent=[];let fail=true;
+ const source=async(action,args)=>{if(action==="suggestionsSubmit"){sent.push(args);if(fail)throw Error("Keine Verbindung");return {ok:true};}return {suggestions:[],hasMore:false,canReview:false};};
+ const page=N.mount(host,async()=>({announcements:[]}),{storage:storage(),document:doc,suggestionApi:source});await page.ready;
+ select(select(host,"news-sections").children[1],"news-section-toggle").onclick();await new Promise(r=>setImmediate(r));
+ const form=select(host,"suggestion-form"),title=form.children.find(n=>n.tag==="input"),body=form.children.find(n=>n.tag==="textarea"),submit=()=>form.onsubmit({preventDefault(){}});
+ title.value="Vorschlag";body.value="Dies ist ein Vorschlag.";await submit();assert.equal(title.value,"Vorschlag");assert.equal(body.value,"Dies ist ein Vorschlag.");assert.match(select(form,"suggestion-status").textContent,/Keine Verbindung/);
+ fail=false;await submit();assert.equal(sent[0].id,sent[1].id);assert.equal(title.value,"");assert.equal(body.value,"");assert.match(select(form,"suggestion-status").textContent,/eingereicht/);page.destroy();
+});
